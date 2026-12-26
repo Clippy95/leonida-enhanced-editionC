@@ -136,7 +136,12 @@ static void weather(void) {
     struct wr_ask t = { WR_MS, WR_MS / 2, 0.5f }; memcpy(image + WF_TARGET + 4, &t, sizeof t); word(WF_TARGET, 43); g_wc_late.weather = 0;
     looks(20); assert(is("Weather", CHECK_WAITS, "Thunderstorm, pin -1, changing, 50 %"));
     looks(42); assert(is("Weather", CHECK_WRONG, "changing"));                       /* it does not get to its end */
-    word(WF_TARGET, -1); b.change = 0; b.owned = 44; memcpy(image + WR_BOX, &b, sizeof b); word(WF_PINNED, 43); assert(is("Weather", CHECK_OK, "Thunderstorm, pin 43"));
+    word(WF_TARGET, -1); b.change = 0; b.owned = 44; memcpy(image + WR_BOX, &b, sizeof b); word(WF_PINNED, 43);
+    uint64_t types = 0x1000, clouds = 0x2000, ours = g_base + SK_BOX + 0x180;
+    word(WX_TYPES, 46); word(WX_TYPES + 4, 1); memcpy(image + WX_TYPES + 0x38, &types, 8); memcpy(image + WX_TYPES + 0x18, &clouds, 8);
+    memset(table, 0, sizeof table); g_wc_late.weather = 0; assert(is("Weather", CHECK_WAITS, "Thunderstorm, pin 43, its sky is not closed"));
+    looks(42); assert(is("Weather", CHECK_WRONG, "its sky is not closed"));
+    memcpy(table + 43 * 0x38 + 0x28, &ours, 8); assert(is("Weather", CHECK_OK, "Thunderstorm, pin 43, closed sky"));
     word(WF_PINNED, 24); g_wr_busy = 1;
     looks(40);
     assert(is("Weather", CHECK_WAITS, "the game sets its own now"));

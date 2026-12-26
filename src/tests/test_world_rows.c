@@ -16,12 +16,12 @@
 static uint64_t g_base = 0x400000;
 static int g_own = 1, g_on[48], hooked, hook_bad, write_bad, logs, live_writes, writes, notes;
 static char last_note[256];
-static unsigned char weather[0x800], clock_data[32], story[16], box[0x40], vals[0x100], heap[0x8000];
+static unsigned char weather[0x800], clock_data[32], story[16], box[0x40], vals[0x100], heap[0x8000], skies[0x300];
 static void *region(uint64_t a, size_t n) {
     const struct { uint64_t addr; void *data; size_t len; } blocks[] = {
         {g_base + WX_TYPES, weather, sizeof weather}, {g_base + WF_CLOCK, clock_data, sizeof clock_data},
         {g_base + WF_FLAGS, story, sizeof story}, {g_base + 0xE818600u, box, sizeof box},
-        {g_base + OWNTOG_VAL_0, vals, sizeof vals}, {0x1000, heap, sizeof heap},
+        {g_base + OWNTOG_VAL_0, vals, sizeof vals}, {g_base + 0xE81B400u, skies, sizeof skies}, {0x1000, heap, sizeof heap},
     };
     for (unsigned i = 0; i < sizeof blocks / sizeof *blocks; i++)
         if (n <= blocks[i].len && a - blocks[i].addr <= blocks[i].len - n)
@@ -32,8 +32,9 @@ static void put(uint64_t a, const void *p, size_t n) { void *d = region(a, n); a
 static void i32(uint32_t rva, int32_t v) { put(g_base + rva, &v, 4); }
 static int32_t get(uint32_t rva) { int32_t v; void *s = region(g_base + rva, 4); assert(s); memcpy(&v, s, 4); return v; }
 static void u64(uint64_t a, uint64_t v) { put(a, &v, 8); }
+static uint64_t no_write;                       /* a write there fails */
 static int cf_prd(void *c, uint64_t a, void *p, size_t n) { (void)c; void *s = region(a, n); if (!s) return -1; memcpy(p, s, n); return 0; }
-static int cf_pwr(void *c, uint64_t a, const void *p, size_t n) { (void)c; put(a, p, n); writes++; return 0; }
+static int cf_pwr(void *c, uint64_t a, const void *p, size_t n) { (void)c; if (a == no_write) return -1; put(a, p, n); writes++; return 0; }
 static int cfg_index(const char *k) { return !strcmp(k, "Rain fix"); }
 static int64_t now_ms(void) { return 0; }
 static int64_t wf_latest_save(void) { return 0; }
@@ -90,16 +91,50 @@ static void game(void) {                        /* one second of the game: the r
     }
     put(g_base + WR_CUR, &w, sizeof w);
 }
-static void run(int seconds) { while (seconds--) { world_tick(); game(); } }
+/* The sky of a type: record 0 cloudless, 1 the rain's, 2 the storm's, 3 the hurricane's. Rain looks: 1 none, 2 light, 3 of Rain, 4 heavy. */
+#define SKIES 0x6000u
+static struct rf_type *type_at(int t) { return (struct rf_type *)region(0x1000 + (uint64_t)t * 0x38, 0x38); }
+static uint64_t own_cloud(int t) { return SKIES + 0x170u * (t == 45 ? 3 : t == 43 ? 2 : t == 35 || t == 36 || t == 44 ? 1 : 0); }
+static uint32_t own_rain(int t) { return t == 44 ? 2 : t == 36 ? 3 : t == 35 || t == 43 || t == 45 ? 4 : 1; }
+static uint8_t records[4 * 0x170];
+static int closed(int t) {                      /* 1 = by the copy, whole and with the hurricane's map; 0 = the type as the game made it */
+    const struct rf_type *e = type_at(t);
+    if (e->cloud == own_cloud(t)) { assert(e->modifier == own_rain(t)); return 0; }
+    uint64_t at = e->cloud - (g_base + 0xE81B400u);
+    assert(!(at % 0x180) && at < sizeof skies && e->modifier == (t == 44 ? 3 : own_rain(t)));
+    const uint8_t *own = records + (own_cloud(t) - SKIES);
+    assert(!memcmp(skies + at, own, 0x154) && !memcmp(skies + at + 0x154, records + 3 * 0x170 + 0x154, 8) && !memcmp(skies + at + 0x15C, own + 0x15C, 0x14));
+    return 1;
+}
+static int skies_right(void) {                  /* after the payload's look: only what the row has in the sky or asked for is closed */
+    struct wr_block w; memcpy(&w, region(g_base + WR_CUR, sizeof w), sizeof w);
+    const struct wr_box *b = (const struct wr_box *)box;
+    int n = 0;
+    assert(!memcmp(region(SKIES, sizeof records), records, sizeof records));   /* the game's own records never change */
+    for (int t = 0; t < TYPES; t++) {
+        if (!closed(t)) continue;
+        int ours = w.pin == t && (b->owned == (uint32_t)t + 1 || b->change == (uint32_t)t + 1), ask = b->req && b->type == t, change = b->change == (uint32_t)t + 1 && w.target == t;
+        assert(ours || ask || change);
+        n++;
+    }
+    return n;
+}
+static void run(int seconds) { while (seconds--) { world_tick(); skies_right(); game(); } }
 static int sky(void) { return get(WR_CUR); }
 static void fresh(void) {
     static const uint8_t pick[WR_N] = { 0, 21, 27, 32, 31, 24, 25, 40, 20, 36, 35, 44, 43, 45 };
-    memset(weather, 0, sizeof weather); memset(box, 0, sizeof box); memset(vals, 0, sizeof vals); memset(heap, 0, sizeof heap);
+    memset(weather, 0, sizeof weather); memset(box, 0, sizeof box); memset(vals, 0, sizeof vals); memset(heap, 0, sizeof heap); memset(skies, 0, sizeof skies);
+    no_write = 0;
     hooked = hook_bad = write_bad = live_writes = writes = notes = logs = 0; sched = 19;
     now_c = (struct wf_clock){0,17,7,2019,16,0,0,0};
     put(g_base + WF_CLOCK, &now_c, sizeof now_c);
     i32(WX_TYPES, TYPES); i32(WX_TYPES + 4, 25); u64(g_base + WX_TYPES + 0x38, 0x1000);
     for (int v = 1; v < WR_N; v++) { uint32_t h = joaat_l(WR_KEY[v]); put(0x1000 + pick[v] * 0x38ull, &h, 4); }
+    u64(g_base + WX_TYPES + 0x18, SKIES);
+    for (unsigned i = 0; i < sizeof records; i++) records[i] = (uint8_t)(i * 7 + i / 0x170 * 31);
+    memcpy(records + 3 * 0x170 + 0x154, SK_MAP, 8);
+    put(SKIES, records, sizeof records);
+    for (int t = 0; t < TYPES; t++) { type_at(t)->cloud = own_cloud(t); type_at(t)->modifier = own_rain(t); if (!type_at(t)->name) type_at(t)->name = 0x1000u + (uint32_t)t; }
     i32(PIN, -1); i32(WF_TARGET, -1); i32(WR_CUR + 0x58, -1); i32(WR_CUR + 0x5C, -1); i32(WR_OVER, -1);
     i32(WR_CUR, sched); i32(WR_CUR + 4, sched);
     i32(WF_SETS - 8, 181); i32(WF_SETS + 8, 4); u64(g_base + WF_SETS, 0x3000);
@@ -193,6 +228,63 @@ static void names(void) {                       /* the same order as the names o
     assert(!strcmp(all, "Sunny|Clouds|Summer haze|Overcast|Fog|Thick fog|Drizzle|Light rain|Rain|Heavy rain|Rain and thunder|Thunderstorm|Hurricane|") && !strcmp(WR_NAME[HURRICANE], "Hurricane"));
     for (int i = 1; i < WR_N; i++) for (int k = 1; k < i; k++) assert(strcmp(WR_KEY[i], WR_KEY[k]));   /* none twice */
 }
+/* The storms' closed sky (storm_sky.h). Every second of every test above is looked at too, see skies_right. */
+static void storms(void) {
+    assert(SK_MAP[0] == joaat_l("cloudmap_4_hurricaneclouds_a") && SK_MAP[1] == joaat_l("cloudmap_4_hurricaneclouds_b"));
+    assert(SK_HURRICANE == joaat_l("am_hurricane") && SK_RAINS == joaat_l("am_rain"));
+    static const int storm[][2] = { {RAIN, 36}, {HEAVY_RAIN, 35}, {RAIN_AND_THUNDER, 44}, {THUNDERSTORM, 43} };
+    for (unsigned i = 0; i < 4; i++) {
+        int t = storm[i][1];
+        fresh(); i32(ROW_WX, storm[i][0]); world_tick();
+        assert(closed(t) && BOX->req && skies_right() == 1); game();   /* there before anything of it is in the sky */
+        run(500); assert(sky() == t && closed(t) && skies_right() == 1);
+        i32(ROW_WX, STORY); run(3 + LONG - 3); assert(get(WF_TARGET) == t && closed(t));   /* until the last of it is gone */
+        run(5); assert(sky() == 19 && !closed(t) && !skies_right() && !hooked);
+        int w = writes; run(50); assert(writes == w);
+    }
+    for (int v = 1; v < WR_N; v++) {                      /* the other kinds keep the game's sky */
+        int is = 0; for (unsigned i = 0; i < 4; i++) is |= storm[i][0] == v;
+        fresh(); i32(ROW_WX, v); run(60); assert(skies_right() == is);
+    }
+    fresh(); i32(ROW_WX, RAIN); run(60); i32(ROW_WX, THUNDERSTORM); run(12);     /* from storm to storm: both, then the new one */
+    assert(sky() == 36 && get(WF_TARGET) == 43 && closed(36) && closed(43)); run(LONG); assert(!closed(36) && closed(43));
+    i32(ROW_WX, RAIN_AND_THUNDER); run(8); i32(ROW_WX, RAIN); run(3); i32(ROW_WX, HEAVY_RAIN); run(2 * LONG);
+    assert(sky() == 35 && closed(35) && skies_right() == 1);
+    i32(ROW_WX, SUNNY); run(10); assert(closed(35)); run(LONG); assert(!skies_right());
+
+    fresh(); i32(ROW_WX, RAIN); run(60); i32(PIN, 24); i32(WR_CUR, 24); i32(WR_CUR + 4, 24);   /* a mission: its weather has the game's sky */
+    run(1); assert(!skies_right()); run(60); i32(PIN, -1); run(6 + LONG); assert(sky() == 36 && closed(36));
+    i32(WF_TARGET, 36); run(1); assert(!skies_right()); i32(WF_TARGET, -1); run(2 + LONG);      /* it fades to the same type */
+    i32(WR_OVER, 36); run(1); assert(!skies_right()); i32(WR_OVER, -1); run(6 + LONG); assert(closed(36));
+    i32(WR_CUR + 0x58, 21); i32(WR_CUR + 0x5C, 36); run(1); assert(!skies_right()); i32(WR_CUR + 0x58, -1); i32(WR_CUR + 0x5C, -1);
+
+    fresh(); i32(ROW_WX, RAIN_AND_THUNDER); run(60);      /* a load: the game makes its types anew */
+    type_at(44)->cloud = own_cloud(44); type_at(44)->modifier = own_rain(44); run(1); assert(closed(44) && skies_right() == 1);
+    world_reset(); run(5); assert(closed(44)); i32(ROW_WX, STORY); world_reset(); run(5 + LONG); assert(!skies_right());   /* a new payload puts it back too */
+    fresh(); i32(ROW_WX, RAIN_AND_THUNDER); run(60);      /* and what Rain Fix sees is the game's own */
+    static struct rf_type all[TYPES]; memcpy(all, type_at(0), sizeof all); sk_own(all, TYPES);
+    for (int t = 0; t < TYPES; t++) assert(all[t].cloud == own_cloud(t) && all[t].modifier == own_rain(t));
+
+    fresh(); records[3 * 0x170 + 0x155] ^= 1; put(SKIES, records, sizeof records);   /* other maps: not the records we know */
+    i32(ROW_WX, RAIN); logs = 0; run(60); assert(sky() == 36 && !skies_right() && g_wr_nosky && logs < 6);
+    fresh(); i32(ROW_WX, RAIN); run(60);                  /* new types with another sky each: nothing old is written over it, and Rain Fix sees it */
+    static struct rf_type load[TYPES]; type_at(36)->cloud = SKIES; memcpy(load, type_at(0), sizeof load); sk_own(load, TYPES); assert(load[36].cloud == SKIES);
+    i32(PIN, -1); i32(ROW_WX, STORY); world_reset(); for (int i = 0; i < 30; i++) { world_tick(); game(); } assert(type_at(36)->cloud == SKIES && !((struct sk_slot *)skies)->type);
+    fresh(); { uint32_t other = 7; memcpy(type_at(36), &other, 4); } i32(ROW_WX, HEAVY_RAIN); run(60); assert(sky() == 35 && !skies_right() && g_wr_nosky);   /* no am_rain */
+    for (int i = 0; i < 3; i++) {                         /* a sky that is none of the game's records: below, behind, between them */
+        fresh(); uint64_t odd = i == 0 ? SKIES - 0x170 : i == 1 ? SKIES + 25 * 0x170 : SKIES + 8; type_at(36)->cloud = odd; i32(ROW_WX, RAIN);
+        for (int k = 0; k < 9; k++) { world_tick(); game(); }
+        assert(type_at(36)->cloud == odd && g_wr_nosky);
+    }
+    fresh(); type_at(36)->cloud = 0x4000; i32(ROW_WX, RAIN); for (int i = 0; i < 9; i++) { world_tick(); game(); }
+    assert(type_at(36)->cloud == 0x4000 && g_wr_nosky && get(WF_TARGET) == 36);
+    for (int k = 0; k < 3; k++) {                         /* a write that fails: tried again, never half */
+        fresh(); no_write = k == 0 ? g_base + 0xE81B400u : k == 1 ? 0x1000 + 36 * 0x38 + 0x28 : g_base + 0xE81B400u + 0x178;
+        i32(ROW_WX, RAIN); run(40); assert(sky() == 36 && closed(36) == (k == 2));
+        if (k < 2) { no_write = 0; run(1); assert(closed(36)); continue; }
+        i32(ROW_WX, STORY); run(5 + LONG); assert(!closed(36)); no_write = 0; run(1); i32(ROW_WX, HEAVY_RAIN); run(60); assert(skies_right() == 1);
+    }
+}
 static void clock_rows(void) {
     fresh(); i32(ROW_TD, 7); run(1); i32(ROW_TD, 3); run(3);
     assert(now_c.hour == 3 && now_c.minute < 5 && !hooked);
@@ -204,6 +296,7 @@ static void clock_rows(void) {
 int main(void) {
     names();
     weather_rows();
+    storms();
     clock_rows();
     puts("World row checks passed");
     return 0;

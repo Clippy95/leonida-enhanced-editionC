@@ -19,7 +19,7 @@
 static uint64_t g_base = 0x400000;
 static int g_on[2], writes;
 static int64_t timestamp;
-static unsigned char weather[0x800], world[0x10000], clock_data[32], story[16];
+static unsigned char weather[0x800], world[0x10000], clock_data[32], story[16], skies[0x300];
 static uint64_t unavailable;
 static void *region(uint64_t a, size_t n) {
     if (a == unavailable) return NULL;
@@ -28,6 +28,7 @@ static void *region(uint64_t a, size_t n) {
         {g_base + WF_CLOCK, clock_data, sizeof clock_data},
         {g_base + WF_FLAGS, story, sizeof story},
         {0x1000, world, sizeof world},
+        {g_base + 0xE81B400u, skies, sizeof skies},
     };
     for (unsigned i = 0; i < sizeof blocks / sizeof *blocks; i++)
         if (n <= blocks[i].len && a - blocks[i].addr <= blocks[i].len - n)
@@ -354,6 +355,17 @@ static void rain(void) {
     assert(!cf_prd(NULL, 0x4000, t, sizeof t));
     assert(t[2].cloud == 0x52e0 && t[3].cloud == 0x52e0 && t[4].cloud == 0x52e0);
     assert(!rf_undo() && writes == (WEATHER_OBSERVE ? 0 : 4));   /* nothing left to put back */
+
+    /* The Weather row holds the game's own rain with a closed sky: Rain Fix still finds its clouds, and leaves the row's alone. */
+    t[4] = (struct rf_type){.name = SK_RAINS, .modifier = 102, .cloud = 0x5000}; put(0x4000 + 4 * sizeof *t, t + 4, sizeof *t);
+    u32(0x4000, SK_HURRICANE); put(0x5000 + SK_MAPS, SK_MAP, sizeof SK_MAP);
+    assert(sk_on(1, SK_SKY | SK_RAIN) == 1 && sk_on(1, SK_SKY) == 1 && sk_has(1) && !sk_has(4) && !cf_prd(NULL, 0x4000, t, sizeof t));
+    assert(t[1].cloud == g_base + SK_BOX && t[1].modifier == t[4].modifier && t[1].modifier != 100);
+    writes = 0;
+    for (int i = 0; i < 3; i++) { timestamp += 70000; rain_tick(); }
+    assert(writes == (WEATHER_OBSERVE ? 0 : 2) && g_rf_reported == 3);
+    assert(!cf_prd(NULL, 0x4000, t, sizeof t) && t[1].cloud == g_base + SK_BOX && t[2].cloud == (WEATHER_OBSERVE ? 0x52e0 : 0x5170));
+    assert(!sk_off(0) && !sk_off(1) && !cf_prd(NULL, 0x4000, t, sizeof t) && t[1].cloud == 0x5170 && t[1].modifier == 100);
 }
 int main(void) {
     se_reset();

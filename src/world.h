@@ -121,13 +121,15 @@ static void weather_check(int runs) {
     if (!used) { check_value("Weather", CHECK_OK, "%s, pin %d", WR_NAME[0], w.pin); return; }
     if (wr_box_read(&b)) return;
     int ours = wr_ours(&w, &b), in = !ours && w.pin >= 0 && w.pin == wr_pinned(&w, &b) && !b.req;
+    int sky = WR_SKY[used] && in ? sk_has(w.pin) : -1;   /* -1 = it needs no closed sky */
+    in &= sky != 0;
     int most = 2 * (int)(WR_MS / 1000);        /* looks: another pick can wait for the end of the change before it */
     if (in || g_wr_busy || runs) check_late(&g_wc_late.weather, !in && !g_wr_busy, most);
     int late = g_wc_late.weather > most;
     char change[24] = "";
     if (ours) snprintf(change, sizeof change, ", changing, %.0f %%", (double)w.t.share * 100);
     check_value("Weather", g_wr_busy ? CHECK_WAITS : in ? CHECK_OK : late ? CHECK_WRONG : CHECK_WAITS, "%s, pin %d%s", WR_NAME[used], w.pin,
-                g_wr_busy ? ", the game sets its own now" : in ? "" : ours ? change : b.req ? ", asked, the game has not taken it yet" : ", not in yet");
+                g_wr_busy ? ", the game sets its own now" : in ? sky > 0 ? ", closed sky" : "" : !sky ? ", its sky is not closed" : ours ? change : b.req ? ", asked, the game has not taken it yet" : ", not in yet");
 }
 static void world_check(void) {
     struct wf_clock c;

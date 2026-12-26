@@ -139,7 +139,8 @@ Partly: switched on and checked in the game's memory or the log, not seen on scr
 - **Sky:** Sunny, Clouds, Summer haze, Overcast, Fog, Thick fog.
 - **Rain:** Drizzle, Light rain, Rain, Heavy rain.
 - **Storms:** Rain and thunder, Thunderstorm, Hurricane. Thunderstorm has the heaviest rain.
-- Light rain and Rain and thunder can take a few minutes until the rain begins. That is how the game makes them.
+- Rain, Heavy rain and the storms have a closed sky here. In the game's own the clouds leave gaps, and the sun comes out for minutes.
+- Light rain can take a few minutes until it begins. That is how the game makes it.
 - Summer haze is yellow-green in the game too. No Yellow Tint takes that out.
 
 ### Manifesticks

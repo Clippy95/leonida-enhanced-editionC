@@ -113,14 +113,16 @@ static int row_changed(struct row_pick *p, uint32_t v) {
 /* ------------------------------------------------------------ in the game */
 /* The row's options, in the order of its names in port/tabrows.py, and the game's weather type for each. All types that rain have a sky it
    falls from in the game's own data, so none hangs on Rain Fix. The game's "thunder storm" rains at 0.6 of the most there is, a few minutes
-   after it began: it is Rain and thunder. Its "tropical storm" has the rain of Heavy rain and Hurricane and the most lightning
-   of all with rain: Thunderstorm. */
+   after it began: it is Rain and thunder, with the rain of Rain. Its "tropical storm" has the rain of Heavy rain and Hurricane and the most
+   lightning of all with rain: Thunderstorm.
+   WR_SKY: the kinds whose own clouds leave holes, minutes of sun each, get a closed sky (storm_sky.h). */
 #define WR_N WN_N
 static const char *const WR_KEY[WR_N] = { NULL, "am_sunny", "am_clouds", "am_haze_su", "am_overcast", "am_fog",
     "am_veryfoggy", "am_drizzle", "am_shower_thick_sp", "am_rain", "am_heavyrain", "am_thunder_storm",
     "am_tropical_storm", "am_hurricane" };
 static const char *const WR_NAME[WR_N] = { "the game's weather", "Sunny", "Clouds", "Summer haze", "Overcast", "Fog",
     "Thick fog", "Drizzle", "Light rain", "Rain", "Heavy rain", "Rain and thunder", "Thunderstorm", "Hurricane" };
+static const uint8_t WR_SKY[WR_N] = { [9] = SK_SKY, [10] = SK_SKY, [11] = SK_SKY | SK_RAIN, [12] = SK_SKY };
 static struct wr_state g_wr;
 static struct row_pick g_wr_row, g_td_row;
 static int g_wr_busy, g_wr_told;  /* a script has the weather, and the player was told since the last pick */
@@ -128,11 +130,12 @@ static int g_wr_asked, g_wr_refused;   /* the row value of a request on its way 
 static int g_wr_shown;            /* the pick was announced: once, and again after a script's weather */
 static uint32_t g_wr_sets;        /* wr_box.sets when the request went out */
 static int g_wr_stuck;            /* the hook could not be taken out (logged once) */
+static int g_wr_nosky;            /* no closed sky in this game (logged once) */
 static void world_reset(void) {
     wr_init(&g_wr);
     memset(&g_wr_row, 0, sizeof g_wr_row); memset(&g_td_row, 0, sizeof g_td_row);
     g_wn_at = g_wn_told = g_wn_in = 0;
-    g_wr_busy = g_wr_told = g_wr_asked = g_wr_refused = g_wr_shown = g_wr_stuck = 0;
+    g_wr_busy = g_wr_told = g_wr_asked = g_wr_refused = g_wr_shown = g_wr_stuck = g_wr_nosky = 0;
 }
 static int wr_box_read(struct wr_box *b) { return !g_own || cf_prd(NULL, g_base + WR_BOX, b, sizeof *b); }
 /* The type the Weather row has pinned in this game, -1 = none. */
@@ -198,6 +201,26 @@ static int wr_view_read(struct wr_view *v, const struct wr_box *b) {
     v->clock = wf_seconds(&c);
     return 0;
 }
+/* The type is in the sky because of the row: its pin, or a change of ours to it or back from it. What a script brings is the script's. */
+static int wr_shown(const struct wr_view *v, int type) {
+    const struct wr_block *w = &v->w;
+    if (v->over == type || w->from == type || w->to == type || (w->target == type && !v->ours)) return 0;
+    return w->target == type || (v->owned == type && w->pin == type);
+}
+/* A closed sky for the storms the row has in the sky or is about to bring (set), their own one for every other. v = NULL: the row is at Story and
+   nothing of it is left. */
+static void wr_sky(const struct wr_view *v, int type, uint32_t used, int set) {
+    if (!g_own) return;
+    for (int k = 0; k < SK_N; k++) {
+        struct sk_slot s;
+        if (sk_slot(k, &s) == 1 && !(v && (wr_shown(v, (int)s.type - 1) || (set && (int)s.type - 1 == type))) && !sk_off(k))
+            lg("Weather row: type %u has its own sky again", s.type - 1);
+    }
+    if (!v || !WR_SKY[used] || !(set || wr_shown(v, type)) || sk_has(type)) return;
+    int r = sk_on(type, WR_SKY[used]);
+    if (r > 0) lg("Weather row: %s: closed sky for type %d", WR_NAME[used], type);
+    if (r < 0 && !g_wr_nosky) { g_wr_nosky = 1; lg("Weather row: no closed sky, this game's cloud records are not the ones we know"); }
+}
 static void weather_row(const struct wr_box *b) {
     int row = row_get(OWNTOG_TITLE_46, "vip_weather", OWNTOG_VAL_46, WR_N - 1);
     if (row < 0) return;
@@ -209,7 +232,7 @@ static void weather_row(const struct wr_box *b) {
     }
     if (b->req) return;                            /* the last request waits for the game's next weather update */
     uint32_t used = g_wr_row.used;
-    if (!used && !b->owned && !b->change && !g_wr_asked) { wr_init(&g_wr); g_wr_busy = 0; return; }
+    if (!used && !b->owned && !b->change && !g_wr_asked) { wr_init(&g_wr); g_wr_busy = 0; wr_sky(NULL, -1, 0, 0); return; }
     struct wr_view v;
     if (g_wr_asked) {
         int done = b->sets != g_wr_sets;
@@ -223,6 +246,7 @@ static void weather_row(const struct wr_box *b) {
     if (used && type == -1) return;                /* the weather table is being loaded */
     if (used && type < 0) { row_off(OWNTOG_VAL_46, WR_NAME[used], "this game does not have that weather"); g_wr_row.used = 0; return; }
     enum wr_action a = wr_decide(&g_wr, &v, type);
+    wr_sky(&v, type, used, a == WR_SET);
     if ((a == WR_BUSY) != g_wr_busy) {
         g_wr_busy = a == WR_BUSY;
         lg(g_wr_busy ? "Weather row: the game sets the weather itself (pin %d target %d hold %d override %d): %s waits"

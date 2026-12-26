@@ -221,6 +221,7 @@ struct rf_type {
     uint64_t cloud, rest;
 };
 _Static_assert(sizeof(struct rf_type) == 0x38 && offsetof(struct rf_type, cloud) == 0x28, "weather type");
+#include "storm_sky.h"
 static struct rf_key g_rf_key;
 static int64_t g_rf_at, g_rf_review;
 static int g_rf_reported;
@@ -340,6 +341,7 @@ static void rain_tick(void) {
     uint32_t cloud[64];
     size_t len = k.nt * sizeof *t;
     if (cf_prd(NULL, k.types, t, len)) return;
+    sk_own(t, k.nt);                       /* a storm of the Weather row: what it had before */
     if (now_ms() < g_rf_review && !memcmp(t, g_rf_seen, len)) return;
     if (cf_prd(NULL, k.names, names, k.nn * sizeof *names)) return;
     for (unsigned i = 0; i < k.nc; i++)

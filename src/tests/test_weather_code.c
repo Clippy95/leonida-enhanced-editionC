@@ -189,7 +189,7 @@ static void season(int set, int cycle, int offset) { I32(WF_ACTIVE) = set; I32(W
 __attribute__((unused)) static int is(int set, int cycle) { return I32(WF_ACTIVE) == set && I32(WF_ACTIVE + 4) == cycle; }
 __attribute__((unused)) static int payload_wrote(uint32_t rva) { int n = 0; for (int i = 0; i < nwrote; i++) n += wrote[i] == rva; return n; }
 static void game(void) {                                  /* a new game at the title screen, tables loaded */
-    static const uint32_t areas[][2] = { {WX_TYPES, 0x800}, {WF_CLOCK, 32}, {WF_FLAGS, 16}, {0xE818000, 0x1000}, {0xE820000, 0x4000}, {OWNTOG_VAL_0, 0x100} };
+    static const uint32_t areas[][2] = { {WX_TYPES, 0x800}, {WF_CLOCK, 32}, {WF_FLAGS, 16}, {0xE818000, 0x1000}, {0xE820000, 0x4000}, {OWNTOG_VAL_0, 0x100}, {0xE81B400, 0x300} };
     for (unsigned i = 0; i < sizeof areas / sizeof *areas; i++) memset(at(areas[i][0]), 0, areas[i][1]);
     lines_write(gWR, N_LINES(gWR), 0);
 #ifdef SE_KEY
@@ -200,7 +200,9 @@ static void game(void) {                                  /* a new game at the t
     stub(WR_SETCLOCK, (void *)game_setclock);
     way_on(WR_JE_TAKEN, &paths[0]); way_on(WR_JE_NEXT, &paths[1]);
     *(struct wf_clock *)at(WF_CLOCK) = (struct wf_clock){0,1,0,2019,12,0,0,0};
-    I32(WX_TYPES) = 46; I32(WX_TYPES + 4) = 25; *(uint64_t *)at(WX_TYPES + 0x38) = g_base + 0xE821000;
+    I32(WX_TYPES) = 46; I32(WX_TYPES + 4) = 2; *(uint64_t *)at(WX_TYPES + 0x38) = g_base + 0xE821000;
+    *(uint64_t *)at(WX_TYPES + 0x18) = g_base + 0xE822400; memcpy(at(0xE822400 + SK_MAPS), SK_MAP, sizeof SK_MAP);
+    for (int i = 0; i < 46; i++) *(struct rf_type *)at(0xE821000 + i * 0x38) = (struct rf_type){ .modifier = 7, .cloud = g_base + 0xE822400 + (i == 39 ? 0 : 0x170) };
     static const uint8_t place[WR_N] = { 0, 21, 34, 32, 35, 28, 25, 36, 37, 38, 31, 27, 33, 39 };
     for (int v = 1; v < WR_N; v++) *(uint32_t *)at(0xE821000 + place[v] * 0x38u) = joaat_l(WR_KEY[v]);
     *(uint16_t *)at(WF_SETS - 8) = 181; *(uint16_t *)at(WF_SETS + 8) = 4; *(uint64_t *)at(WF_SETS) = g_base + 0xE822000;
@@ -251,9 +253,9 @@ static void requests(int fix) {                          /* without and with the
     assert(most < 7 * FRAME);
     assert(I32(WF_PINNED) == -1 && B->target == -1 && !BOX->owned && live_state(gWR, N_LINES(gWR)) == 0);
     /* a payload restart in the middle, both ways */
-    I32(OWNTOG_VAL_46) = 12; seconds(8); world_reset(); wf_reset(); seconds(20); assert(I32(WF_PINNED) == 33 && BOX->owned == 34);
+    I32(OWNTOG_VAL_46) = 12; seconds(8); world_reset(); wf_reset(); seconds(20); assert(I32(WF_PINNED) == 33 && BOX->owned == 34 && sk_has(33));
     uint32_t sets = BOX->sets;
-    I32(OWNTOG_VAL_46) = 0; seconds(8); world_reset(); seconds(20); assert(BOX->sets == sets + 1 && I32(WF_PINNED) == -1 && B->target == -1 && live_state(gWR, N_LINES(gWR)) == 0);
+    I32(OWNTOG_VAL_46) = 0; seconds(8); world_reset(); seconds(20); assert(BOX->sets == sets + 1 && I32(WF_PINNED) == -1 && B->target == -1 && !sk_has(33) && live_state(gWR, N_LINES(gWR)) == 0);
 }
 /* a script takes the weather in the middle of our change: it has it at the next frame, and our pick comes back after it */
 static void scripts(void) {
