@@ -16,9 +16,9 @@ static int locked;
 void lock(void *l) { assert(l == &locked && !locked); locked = 1; }
 void unlock(void *l) { assert(l == &locked && locked); locked = 0; }
 
-/* ---- the game. The animation of the pills reports a use once, Adrenaline's a second time at its end, the baggie's own never */
-enum { PILLS = 0x995F2F8D, ADRENALINE = 0x515B8AA4, SMELLING = 0x152D08A3, CIGARETTES = 0x3C9C3511 };
-static u8 ped[0x28], other[8], model[0x68];
+/* ---- the game. The animation of the smelling salts reports a use once, Adrenaline's a second time at its end, the baggie's own never */
+enum { SALTS = 0x152D08A3, ADRENALINE = 0x515B8AA4, CIGARETTES = 0x3C9C3511 };
+static u8 ped[8], other[8];
 static int can, starts, bag, effects; static u32 item_seen, key_seen;
 static u64 native(int start, const u32 *what) {                  /* {ped, ped, what} -> yes or no; they lock, read, answer, and the one that starts unlocks through us */
     u64 args[3] = { 1, 7, (u64)what }, ret[1] = { 99 };
@@ -73,8 +73,8 @@ static void game(void) {
 }
 
 int main(void) {
-    static const u32 KEYS[] = { PILLS, ADRENALINE };
-    assert(BG_KEY == PILLS || BG_KEY == ADRENALINE);
+    static const u32 KEYS[] = { SALTS, ADRENALINE };
+    assert(BG_KEY == SALTS);
     for (int k = 0; k < 2; k++) {
         /* a baggie: the game gets it with the other item's key, and its report goes to the script. A second one does not */
         game(); S.key = KEYS[k]; assert(baggie() && item_seen == BAGGIE && key_seen == KEYS[k] && bag == 4 && !effects);
@@ -88,11 +88,6 @@ int main(void) {
         game(); baggie(); TIMER += 700; report(ped, 2, BAGGIE, 1); baggie(); assert(report(ped, 2, BAGGIE, 1) && !report(ped, 2, BAGGIE, 1) && !report(ped, 2, BAGGIE, 1) && effects == 2);
         game(); baggie(); baggie(); baggie(); for (int i = 0; i < 6; i++) report(ped, 2, BAGGIE, 1); assert(effects == 3 && S.held == 3);
     }
-    /* Jason has the smelling salts, whatever the payload's key; Lucia and a model we do not know have that key. The model is asked anew each time */
-    static const struct { u64 hash; u32 key; } WHO[] = { { 0xFBF1DAE41545B75D, SMELLING }, { 0x6B13B6B43F959856, PILLS }, { 0x1545B75D, PILLS }, { 0xFBF1DAE41545B75D, SMELLING } };
-    game(); AT(ped, 0x20, u8 *) = model;
-    for (int i = 0; i < 4; i++) { AT(model, 0x60, u64) = WHO[i].hash; assert(baggie() && key_seen == WHO[i].key && item_seen == BAGGIE && report(ped, 2, BAGGIE, 1) && effects == i + 1 && S.key == PILLS); }
-    assert(start(CIGARETTES, OWN_KEY) && key_seen == OWN_KEY); AT(ped, 0x20, u8 *) = 0; PLAYER = 0; assert(baggie() && key_seen == PILLS);
     /* he cannot do it now: nothing starts, the baggie stays, and no report is owed for it */
     game(); can = 0; assert(said(NULL) && strstr(checked, "may: no") && !baggie() && bag == 5 && !S.started && !S.open && said(NULL) && strstr(checked, "0 used, 0 reported, 0 second reports kept back, the game asked if he may: yes")); can = 1; starts = 0; assert(!baggie() && bag == 5 && !S.started && !S.open);
     starts = 1; assert(baggie() && report(ped, 2, BAGGIE, 1) && !report(ped, 2, BAGGIE, 1) && effects == 1);
@@ -102,9 +97,9 @@ int main(void) {
     report(ped, 2, BAGGIE, 1); TIMER += 59999; assert(!report(ped, 2, BAGGIE, 1)); TIMER++; assert(report(ped, 2, BAGGIE, 1) && !S.open && S.reported == 2);
     game(); assert(report(ped, 2, BAGGIE, 1) && !S.open); baggie(); TIMER = 100; assert(report(ped, 2, BAGGIE, 1) && !S.open); baggie(); assert(S.open == 1);   /* also when the clock starts again */
     /* other items, another key, no item, no arguments: not ours, and what is open stays open */
-    game(); assert(start(CIGARETTES, OWN_KEY) && key_seen == OWN_KEY && start(CIGARETTES, PILLS) && key_seen == PILLS && start(BAGGIE, ADRENALINE) && key_seen == ADRENALINE && !S.started && !S.answer && !S.what[0]);
+    game(); assert(start(CIGARETTES, OWN_KEY) && key_seen == OWN_KEY && start(CIGARETTES, SALTS) && key_seen == SALTS && start(BAGGIE, ADRENALINE) && key_seen == ADRENALINE && !S.started && !S.answer && !S.what[0]);
     assert(!native(0, 0) && !native(1, 0)); { u64 ret[1]; struct call c = { 0, ret, 0 }; asked(&locked, &c); started(&locked); } assert(!S.started);
-    baggie(); start(CIGARETTES, PILLS); assert(S.started == 1 && S.open == 1);
+    baggie(); start(CIGARETTES, SALTS); assert(S.started == 1 && S.open == 1);
     /* other reports: another ped, another item, another kind of event, not a use */
     assert(report(other, 2, BAGGIE, 1) && report(ped, 2, CIGARETTES, 1) && report(ped, 1, BAGGIE, 1) && report(ped, 3, BAGGIE, 1) && !report(ped, 2, BAGGIE, 0) && S.open == 1 && !S.reported);
     assert(report(ped, 2, BAGGIE, 1) && !S.open && report(other, 2, BAGGIE, 1) && report(ped, 2, CIGARETTES, 1) && report(ped, 2, CIGARETTES, 1) && report(ped, 1, BAGGIE, 1) && report(ped, 3, BAGGIE, 1) && !S.held);
