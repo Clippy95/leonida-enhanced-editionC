@@ -126,8 +126,9 @@ static void ri_label(void) {
     ri_label_fine(obj);
     /* The On flag alone can stay set in a silent car (see radio_stall.h). */
     uint64_t ro = 0, em = 0; uint8_t on = 0; char song[128] = {0}, t[RI_LBL_N], now[RI_LBL_N];
-    enum radio_signal signal = RADIO_UNKNOWN;
-    if (!rc_rd(g_base + RADIO_OBJECT, &ro, 8) && ro && !rc_rd(ro + 0x1008, &on, 1) &&
+    enum radio_signal signal = RADIO_UNKNOWN; uint8_t tf[2];
+    /* Not judged while the game is paused: the pause menu takes the emitter away, and the song would be gone from a wheel opened right after it. */
+    if (!rc_rd(g_base + UI_TIME_FLAGS, tf, 2) && !tf[1] && !rc_rd(g_base + RADIO_OBJECT, &ro, 8) && ro && !rc_rd(ro + 0x1008, &on, 1) &&
         (!on || !rc_rd(ro + 0xF90, &em, 8))) signal = radio_signal(on, !!em);
     radio_observe(&g_display, signal, now_ms());
     if (signal == RADIO_UNKNOWN) return;
