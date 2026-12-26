@@ -2,14 +2,15 @@
 ; The game has the counter, its screen (persistent_assets/fps_counter) and its three texts, all behind one byte (FP_ON). The payload
 ; sets that byte. The numbers the game works out are wrong: it takes the start times of its last five frames for lengths.
 ; Site FP_SITE (`lea rax, [rip + ring]`, 7 B, in the counter's update) -> jmp here + nop nop. The update runs once per HUD update in
-; the main thread and only gets there while FP_ON is 1. It has aligned rsp and pushed its registers; from the ways out on only rbx (the
-; counter), rbp and r13 (the stack check) are still needed, so everything else is free here and calls are fine.
+; the main thread and only gets there while FP_ON is 1. It has aligned rsp and pushed its registers; from the ways out on only rbp and
+; r13 (the stack check) are still needed, and r15 at FP_SHOW, so everything else is free here and calls are fine. rbx = the counter.
 ;   numbers  every half second, over all frames in it:
 ;              FPS  frames of the main loop / the time between their starts
 ;              CPU  1000 / the ms the main thread worked per frame: the game's own number, its waits for the render thread taken off
-;              GPU  1000 / the ms between the two time stamps the GPU writes at the start and the end of a frame
-;            CPU and GPU are the FPS each of them alone would allow. 0 = the game had no number.
-;   FP_PRINT the game's own code from there on: three texts "%5.1f" from xmm0, [rbp-0x60] and [rbp-0x58], and the screen
+;            CPU is the FPS it alone would allow. 0 = the game had no number.
+;   texts    written as the game does it, "%5.1f"; then FP_SHOW, the game's own code: they go to the screen. The third text stands behind
+;            "GPU:", which is in the screen's file. It gets a dash: the time between the GPU's two time stamps of a frame (the game's
+;            own number) holds its wait for the frame limit too, so it said 40 at a bare ceiling with 40 FPS.
 ;   off      WANT 0: the screen goes the way the game itself takes it down when its HUD closes, then the byte goes to 0
 ; Idea of the working counter: ps5-mvfg by Swordpdf (GPL-3.0), whose patch repairs FPS and CPU from the same ring.
 ; nasm -f bin -o fps_counter.bin fps_counter.asm
@@ -21,12 +22,9 @@ BITS 64
 %define TIME0   0x08              ; u64 its start in ticks, 0 = none yet
 %define CPU_SUM 0x10              ; f32 ms, then u32 how many
 %define CPU_N   0x14
-%define GPU_SUM 0x18
-%define GPU_N   0x1C
-%define FPS     0x20              ; f64, what is shown
-%define CPU     0x28
-%define GPU     0x30
-%define SHOWN   0x38              ; u32 half seconds done
+%define FPS     0x18              ; f64, what is shown
+%define CPU     0x20
+%define SHOWN   0x28              ; u32 half seconds done
 org CAVE
 %define R(a) rel $$ + ((a) - CAVE)
 %define T(a) $$ + (a) - CAVE
@@ -46,23 +44,10 @@ org CAVE
         mov     esi, [R(FP_FRAME)]
         vmovss  xmm1, [rcx + 0x18]      ; main thread, ms
         vucomiss xmm1, xmm4
-        jbe     .gpu                    ; 0, negative or no number
+        jbe     .time                   ; 0, negative or no number
         vaddss  xmm1, xmm1, [r12 + CPU_SUM]
         vmovss  [r12 + CPU_SUM], xmm1
         inc     dword [r12 + CPU_N]
-.gpu:   mov     rax, [R(FP_GPU)]
-        test    rax, rax
-        jz      .time
-        vmovss  xmm1, [rax + 0x38]      ; GPU, ms
-        vucomiss xmm1, xmm4
-        jbe     .time                   ; 0 = its time stamps are not there
-        mov     eax, 0x447A0000         ; 1000.0: a time stamp from another frame
-        vmovd   xmm2, eax
-        vucomiss xmm1, xmm2
-        ja      .time
-        vaddss  xmm1, xmm1, [r12 + GPU_SUM]
-        vmovss  [r12 + GPU_SUM], xmm1
-        inc     dword [r12 + GPU_N]
 
 .time:  mov     rax, rdx
         cmp     qword [r12 + TIME0], 0
@@ -90,21 +75,35 @@ org CAVE
         vcvtss2sd xmm0, xmm4, [r12 + CPU_SUM]
         call    .per
         vmovsd  [r12 + CPU], xmm2
-        mov     eax, [r12 + GPU_N]
-        vcvtss2sd xmm0, xmm4, [r12 + GPU_SUM]
-        call    .per
-        vmovsd  [r12 + GPU], xmm2
         inc     dword [r12 + SHOWN]
 .start: mov     [r12 + FRAME0], esi
         mov     [r12 + TIME0], rdx
-        vmovups [r12 + CPU_SUM], xmm4
+        vmovlps [r12 + CPU_SUM], xmm4
 
-.print: vmovsd  xmm0, [r12 + CPU]
-        vmovsd  [rbp - 0x60], xmm0
-        vmovsd  xmm0, [r12 + GPU]
-        vmovsd  [rbp - 0x58], xmm0
+.print: lea     r14, [rbp - 0x50]       ; the game's place for a text
         vmovsd  xmm0, [r12 + FPS]
-        jmp     T(FP_PRINT)
+        lea     r15, [rbx + 0x18]
+        call    .text
+        vmovsd  xmm0, [r12 + CPU]
+        lea     r15, [rbx + 0x20]
+        call    .text
+        mov     dword [r14], '-'
+        lea     rdi, [rbx + 0x28]
+        mov     rsi, r14
+        call    T(FP_ASSIGN)
+        lea     r15, [rbx + 0x10]
+        jmp     T(FP_SHOW)
+
+.text:  sub     rsp, 8
+        mov     rdi, r14
+        lea     rsi, [R(FP_FLOAT)]
+        mov     al, 1
+        call    T(FP_FORMAT)
+        mov     rdi, r15
+        mov     rsi, r14
+        call    T(FP_ASSIGN)
+        add     rsp, 8
+        ret
 
 .per:   vxorps  xmm2, xmm2, xmm2        ; xmm2 = 1000 * eax / xmm0, 0 for none
         test    eax, eax
@@ -142,8 +141,7 @@ org CAVE
         call    T(FP_UNBIND)
         vxorps  xmm4, xmm4, xmm4
         vmovups [r12 + TIME0], xmm4      ; the next time starts from nothing: times, sums, numbers
-        vmovups [r12 + GPU_SUM], xmm4
-        vmovups [r12 + CPU], xmm4
+        vmovups [r12 + FPS], xmm4
         mov     byte [R(FP_ON + 2)], 0
         mov     byte [R(FP_ON)], 0      ; last: from now on nothing comes here
         jmp     T(FP_EXIT)

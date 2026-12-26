@@ -92,8 +92,8 @@ ROWS = [
     (27, "vip_pssr_exposure", "PSSR Auto Exposure",
      "PS5 Pro with PSSR only: less sky flashing when you drive fast." + NEXT, "performance", 0x3E4, 0),
     (55, "vip_fps_counter", "FPS Counter",
-     "The game's own counter at the bottom of the screen, the average of each half second. CPU (main thread only) and GPU: the FPS "
-     "each alone would reach. If both are above FPS, the frame limit or something else holds the game back.", "performance", 0x3E3, 0),
+     "The game's own counter at the bottom of the screen, the average of each half second. CPU is the FPS the game's main thread alone "
+     "would reach. If it is above FPS, the graphics or the frame limit hold the game back. There is no number for GPU.", "performance", 0x3E3, 0),
     (57, "vip_keep_shadows", "Keep Shadow Quality",
      "The game makes shadows coarser when a lot happens or you drive fast: you see it as a square around you. This keeps them as they are. "
      "It can cost some FPS.", "performance", 0x3E2, 0),

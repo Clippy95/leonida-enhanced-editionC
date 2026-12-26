@@ -9,11 +9,11 @@
 struct fp_box {                     /* asm/fps_counter.asm */
     uint32_t want, frame0;
     uint64_t time0;
-    struct { float sum; uint32_t n; } cpu, gpu;
-    double fps, cpu_fps, gpu_fps;   /* as shown */
+    struct { float sum; uint32_t n; } cpu;
+    double fps, cpu_fps;            /* as shown */
     uint32_t shown, pad;            /* half seconds done */
 };
-_Static_assert(sizeof(struct fp_box) == 0x40 && offsetof(struct fp_box, fps) == 0x20 && offsetof(struct fp_box, shown) == 0x38, "layout of asm/fps_counter.asm");
+_Static_assert(sizeof(struct fp_box) == 0x30 && offsetof(struct fp_box, fps) == 0x18 && offsetof(struct fp_box, shown) == 0x28, "layout of asm/fps_counter.asm");
 
 static uint32_t g_fp_shown;         /* half seconds at the last tick */
 static int g_fp_still;              /* ticks in a row without a new one */
@@ -59,6 +59,6 @@ static void fp_tick(void) {
     g_fp_still = b.shown == g_fp_shown ? g_fp_still + 1 : 0;
     g_fp_shown = b.shown;
     if (g_fp_still > 3) check_value("FPS counter", CHECK_WAITS, "the game does not draw it now (a menu, a loading screen?), %u half seconds so far", b.shown);
-    else check_value("FPS counter", CHECK_OK, "%.1f FPS, CPU %.1f, GPU %.1f", b.fps, b.cpu_fps, b.gpu_fps);
+    else check_value("FPS counter", CHECK_OK, "%.1f FPS, CPU %.1f", b.fps, b.cpu_fps);
 }
 #endif
