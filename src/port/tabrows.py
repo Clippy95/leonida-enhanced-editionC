@@ -57,8 +57,8 @@ MOVED = {
 # shared one text (label 0x7F70E965), which started "(off by default)" even on a row that showed On. No Motion Blur's
 # text said the game's own setting only lowers the blur; at 0 it removes it.
 RETEXT = {
-    0xA9D5ACF6: ("vip_gyro_aim_desc", "Hold L2 on foot and turn the controller to aim. In a vehicle it works while your weapon is "
-                 "out, without L2. The Gyro rows below set where it works, how fast it turns and which way."),
+    0xA9D5ACF6: ("vip_gyro_aim_desc", "Hold L2 on foot and turn the controller to aim. In a vehicle it works without L2, while "
+                 "you shoot and for about a second after it. The Gyro rows below set where it works, how fast it turns and which way."),
     0x94EE7B37: ("vip_gyro_tp_desc", "Gyro aim works in third person."),
     0x69E0111F: ("vip_gyro_fp_desc", "Gyro aim works in first person, also when aiming down sights (R3)."),
     0x9C011DBD: ("vip_gyro_sens_desc", "How fast gyro aim turns left and right. 10 = 1:1 (1 to 30)."),
@@ -111,8 +111,8 @@ ROWS = [
      "R3 + D-pad Left: a free camera you fly with the sticks. R3 + D-pad Left again to go back. "
      "The right stick follows the game's Inverted Controls setting.", "camera", 0x3D5, 0),
     (58, "vip_prone", "Prone",
-     "Tap Circle twice to lie down and crawl. Circle gets you up to a crouch, twice to your feet. Aiming lifts you to a "
-     "crouch: no shooting while lying. It works on foot, wherever Circle makes you crouch.", "camera", 0x3D4, 0),
+     "Tap Circle twice to lie down and crawl. One press of X puts you on your feet, one of Circle gets you up to a crouch. Aiming lifts you "
+     "to a crouch too: no shooting while lying. It works on foot, wherever Circle makes you crouch.", "camera", 0x3D4, 0),
     (31, "vip_weather_fix", "Weather Fix",
      "Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix.", "weather", 0x3E8, 0),
     (32, "vip_rain_fix", "Rain Fix",
