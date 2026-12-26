@@ -1,26 +1,59 @@
 /* The names on the Weather row. The row is a list row of the game's settings menu (tabrows.py, LISTS): it shows option n of an option
-   list, and the list holds the key of that option's text. The list is one of the game's own that no row of the game uses. Its ten keys are
-   changed to keys of our own labels, so none of the game's texts is answered by us: one of the ten is in a second list too.
-   Heap data of the running game: looked up as the game does it (0x1E158B7, in 01.002.001 0x1F68727: an array sorted by id), all ten or none.
-   Included by world_rows.h; tested in tests/test_weather_names.c. */
+   list, and the list holds the key of that option's text. The game finds a list by its number in an array sorted by it (0x1E158B7, in
+   01.002.001 0x1F68727). We take the number of one of the game's own lists that no row of the game uses, but that has ten options only: so
+   the array gets a list of ours for that number, with as many options as the row has and the keys of our own labels. The game's list stays
+   as it is, nobody comes to it any more.
+   Our list lies in the own block and is of a class of our own: the game's nine functions, but the two that take a list down do nothing.
+   When the game reads its lists anew it takes every one in the array down first (0x8BB1C40, in 01.002.001 0x8C46930), and ours is none it could free.
+   One pointer is written, last, and only over the list we know. Included by world_rows.h; tested in tests/test_weather_names.c. */
 #ifndef LEONIDA_WEATHER_NAMES_H
 #define LEONIDA_WEATHER_NAMES_H
 
-#define WN_LIST 0x6D126853u
-#define WN_N    10
-static const uint32_t WN_GAME[WN_N] = { 0x3EE7FD18, 0x2C1D9043, 0xE15BD158, 0x3D5DFBCB, 0x1BB37A9B, 0x68292FDC, 0x4A995F1D, 0x7E01B79A,
-                                        0x24403D9D, 0xF4C2B832 };   /* the same in both versions */
+#define WN_LIST  0x6D126853u
+#define WN_N     17                 /* options of the row, as in tabrows.py */
+#define WN_BOX   0xE818E00u         /* struct wn_own */
+#define WN_OLD   10
+static const uint32_t WN_GAME[WN_OLD] = { 0x3EE7FD18, 0x2C1D9043, 0xE15BD158, 0x3D5DFBCB, 0x1BB37A9B, 0x68292FDC, 0x4A995F1D, 0x7E01B79A,
+                                          0x24403D9D, 0xF4C2B832 };   /* the texts of the game's list, the same in both versions */
+#define WN_SLOTS 9                  /* functions of the class */
 struct wn_list { uint64_t vt; uint32_t refs; uint8_t has_default, a[3]; uint32_t default_key, b, groups, c; uint64_t at; };
-struct wn_group { int8_t full[16]; struct { uint32_t option, key; } o[16]; };   /* full: below 0 = that place is empty */
+/* A hash table: an option's group is in bits 7 up of its hash, full = the low 7 bits; -128 = that place is empty, and the search ends in
+   a group that has one. */
+struct wn_group { int8_t full[16]; struct { uint32_t option, key; } o[16]; };
+struct wn_own { uint64_t vt[WN_SLOTS], pad; struct wn_list list; uint64_t pad2; struct wn_group g[2]; };
 _Static_assert(sizeof(struct wn_list) == 0x28 && offsetof(struct wn_list, groups) == 0x18 && sizeof(struct wn_group) == 0x90, "the game's option list");
+_Static_assert(sizeof(struct wn_own) == 0x1A0 && WN_N <= 28, "its place in the own block, and an empty place in each group");
 
 static uint32_t wn_key(int option) {
     char s[24];
     snprintf(s, sizeof s, "vip_weather_%d", option);
     return joaat_l(s);
 }
-/* The list, 0 = not there (yet). */
-static uint64_t wn_find(void) {
+static uint32_t wn_hash(uint32_t x) {   /* as the game's lookup works it out (0x51CF92B, 01.002.001 0x52F08AB) */
+    x = (x ^ x >> 16) * 0x85EBCA6B;
+    x = (x ^ x >> 13) * 0xC2B2AE35;
+    return x ^ x >> 16;
+}
+/* Our list as it has to lie there. 0 = made. */
+static int wn_make(struct wn_own *w) {
+    memset(w, 0, sizeof *w);
+    if (cf_prd(NULL, g_base + LISTS_CLASS, w->vt, sizeof w->vt)) return -1;
+    for (int i = 0; i < WN_SLOTS; i++) if (w->vt[i] <= g_base) return -1;
+    w->vt[0] = w->vt[1] = w->vt[2];     /* that one only says 1 */
+    w->list = (struct wn_list){ .vt = g_base + WN_BOX, .groups = 2, .at = g_base + WN_BOX + offsetof(struct wn_own, g) };
+    memset(w->g[0].full, -128, 16);
+    memset(w->g[1].full, -128, 16);
+    for (int o = 0; o < WN_N; o++) {
+        uint32_t h = wn_hash((uint32_t)o), g = h >> 7 & 1, i = 0;
+        while (w->g[g].full[i] >= 0) if (++i == 16) { i = 0; g ^= 1; }
+        w->g[g].full[i] = (int8_t)(h & 0x7F);
+        w->g[g].o[i].option = (uint32_t)o;
+        w->g[g].o[i].key = wn_key(o);
+    }
+    return 0;
+}
+/* The place in the array that points to the list, 0 = not there (yet). */
+static uint64_t wn_find(uint64_t *list) {
     uint64_t root = 0, table = 0;
     uint16_t n = 0;
     if (cf_prd(NULL, g_base + LISTS_ROOT, &root, 8) || !root || cf_prd(NULL, root + 8, &table, 8) || cf_prd(NULL, root + 0x10, &n, 2) || !table) return 0;
@@ -28,38 +61,38 @@ static uint64_t wn_find(void) {
         struct { uint32_t id, a; uint64_t list; } e;
         uint32_t mid = (lo + hi) / 2;
         if (cf_prd(NULL, table + mid * sizeof e, &e, sizeof e)) return 0;
-        if (e.id == WN_LIST) return e.list;
+        if (e.id == WN_LIST) { *list = e.list; return e.list ? table + mid * sizeof e + 8 : 0; }
         if (e.id < WN_LIST) lo = mid + 1; else hi = mid;
     }
     return 0;
 }
-/* 1 = the ten names are in, 0 = the list is not there yet, -1 = it is not the list we know (nothing written) or a write failed. */
-static int wn_put(void) {
+/* The game's own list for that number: its class, and exactly the ten options we know. */
+static int wn_known(uint64_t list) {
     struct wn_list l;
-    uint64_t list = wn_find(), at[WN_N] = {0};
-    if (!list) return 0;
-    if (cf_prd(NULL, list, &l, sizeof l) || l.vt != g_base + LISTS_CLASS || l.has_default || !l.groups || l.groups > 8 || !l.at) return -1;
-    int n = 0, ours = 0;
+    uint32_t seen = 0;
+    if (cf_prd(NULL, list, &l, sizeof l) || l.vt != g_base + LISTS_CLASS || l.has_default || !l.groups || l.groups > 8 || !l.at) return 0;
     for (uint32_t g = 0; g < l.groups; g++) {
         struct wn_group b;
-        uint64_t va = l.at + g * sizeof b;
-        if (cf_prd(NULL, va, &b, sizeof b)) return -1;
+        if (cf_prd(NULL, l.at + g * sizeof b, &b, sizeof b)) return 0;
         for (uint32_t i = 0; i < 16; i++) {
             if (b.full[i] < 0) continue;
             uint32_t o = b.o[i].option;
-            if (o >= WN_N || at[o]) return -1;
-            if (b.o[i].key == wn_key((int)o)) ours++;
-            else if (b.o[i].key != WN_GAME[o]) return -1;
-            at[o] = va + offsetof(struct wn_group, o) + i * sizeof b.o[0] + 4;
-            n++;
+            if (o >= WN_OLD || seen >> o & 1 || b.o[i].key != WN_GAME[o]) return 0;
+            seen |= 1u << o;
         }
     }
-    if (n != WN_N) return -1;
-    for (int o = 0; o < WN_N && ours != WN_N; o++) {
-        uint32_t k = wn_key(o);
-        if (cf_pwr(NULL, at[o], &k, 4)) return -1;
-    }
-    return 1;
+    return seen == (1u << WN_OLD) - 1;
+}
+/* 1 = the names are in, 0 = the list is not there yet, -1 = it is not the list we know (nothing written) or a write failed. */
+static int wn_put(void) {
+    struct wn_own want, is;
+    uint64_t list = 0, at = wn_find(&list), ours = g_base + WN_BOX + offsetof(struct wn_own, list);
+    if (!at) return 0;
+    if ((list != ours && !wn_known(list)) || wn_make(&want)) return -1;
+    if (cf_prd(NULL, g_base + WN_BOX, &is, sizeof is)) return -1;
+    if (memcmp(&is, &want, sizeof is) &&
+        (cf_pwr(NULL, g_base + WN_BOX, &want, sizeof want) || cf_prd(NULL, g_base + WN_BOX, &is, sizeof is) || memcmp(&is, &want, sizeof is))) return -1;
+    return list == ours || !cf_pwr(NULL, at, &ours, 8) ? 1 : -1;
 }
 static int g_wn_told, g_wn_in;    /* tries without the names; the last look found them in */
 static int64_t g_wn_at;           /* the next look */

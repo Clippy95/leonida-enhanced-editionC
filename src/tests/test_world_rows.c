@@ -55,6 +55,7 @@ static void game_cont(void) {}
 #define PIN    WF_PINNED
 #define ROW_WX OWNTOG_VAL_46
 #define ROW_TD OWNTOG_VAL_47
+enum { STORY, SUNNY, CLOUDS, SUMMER_HAZE, OVERCAST, DARK_CLOUDS, MIST, FOG, THICK_FOG, DRIZZLE, LIGHT_RAIN, RAIN, HEAVY_RAIN, DRY_LIGHTNING, RAIN_AND_THUNDER, THUNDERSTORM, HURRICANE };
 static int sched = 19;                          /* the type the season's schedule has now */
 static struct wf_clock now_c;
 static void game(void) {                        /* one second of the game: the request hook, the schedule, the timed change */
@@ -92,7 +93,7 @@ static void game(void) {                        /* one second of the game: the r
 static void run(int seconds) { while (seconds--) { world_tick(); game(); } }
 static int sky(void) { return get(WR_CUR); }
 static void fresh(void) {
-    static const uint8_t pick[WR_N] = { 0, 21, 27, 31, 24, 40, 36, 35, 43, 45 };
+    static const uint8_t pick[WR_N] = { 0, 21, 27, 32, 31, 29, 22, 24, 25, 40, 20, 36, 35, 42, 41, 43, 45 };
     memset(weather, 0, sizeof weather); memset(box, 0, sizeof box); memset(vals, 0, sizeof vals); memset(heap, 0, sizeof heap);
     hooked = hook_bad = write_bad = live_writes = writes = notes = logs = 0; sched = 19;
     now_c = (struct wf_clock){0,17,7,2019,16,0,0,0};
@@ -120,7 +121,7 @@ static void fresh(void) {
 static void weather_rows(void) {
     fresh(); run(20);
     assert(!hooked && !live_writes && !writes);           /* rows at 0: nothing is written, no hook */
-    i32(ROW_WX, 3); run(1); i32(ROW_WX, 5); run(1); i32(ROW_WX, 8); run(4);
+    i32(ROW_WX, OVERCAST); run(1); i32(ROW_WX, DRIZZLE); run(1); i32(ROW_WX, THUNDERSTORM); run(4);
     assert(sky() == 19 && get(WF_TARGET) == 43 && BOX->sets == 1 && notes == 1);   /* only the one it stopped at */
     assert(!strcmp(last_note, "Weather: changing to Thunderstorm"));
     run(LONG); assert(sky() == 43 && get(PIN) == 43 && BOX->owned == 44);
@@ -128,7 +129,7 @@ static void weather_rows(void) {
 
     i32(PIN, 24); i32(WR_CUR, 24); i32(WR_CUR + 4, 24);   /* a mission pins fog */
     run(600); assert(sky() == 24 && get(PIN) == 24 && notes == 2);
-    i32(ROW_WX, 6); run(60); assert(sky() == 24 && notes == 3);   /* another pick waits too, said once more */
+    i32(ROW_WX, RAIN); run(60); assert(sky() == 24 && notes == 3);   /* another pick waits too, said once more */
     i32(PIN, -1); run(2); assert(sky() == 19 && get(WF_TARGET) == -1);   /* the mission lets go: a moment for its next command */
     run(3 + LONG); assert(sky() == 36);
 
@@ -147,49 +148,50 @@ static void weather_rows(void) {
     i32(ROW_WX, 0); run(4); assert(hooked && get(WF_TARGET) == 36 && get(PIN) == -1);   /* on its way back */
     run(LONG); assert(get(PIN) == -1 && get(WF_TARGET) == -1 && sky() == 21 && !hooked && !BOX->owned && !BOX->change);   /* off: all gone */
 
-    fresh(); i32(ROW_WX, 8); run(8);                     /* the day moves in the middle of a change: ours goes soon */
+    fresh(); i32(ROW_WX, THUNDERSTORM); run(8);                     /* the day moves in the middle of a change: ours goes soon */
     i32(WF_DAYOFS, 5); sched = 31; run(6); assert(sky() == 31 && get(WF_TARGET) == -1 && get(PIN) == -1);
     run(60); assert(sky() == 31 && notes == 2); sched = 26; run(6 + LONG); assert(sky() == 43);
 
-    fresh(); i32(ROW_WX, 8); run(5 + LONG); world_reset(); run(10);   /* payload restart: the pin is known as ours */
+    fresh(); i32(ROW_WX, THUNDERSTORM); run(5 + LONG); world_reset(); run(10);   /* payload restart: the pin is known as ours */
     assert(BOX->sets == 1 && sky() == 43);
     i32(PIN, 24); i32(WR_CUR, 24); i32(WR_CUR + 4, 24); i32(ROW_WX, 0); run(5);   /* off during a mission: its lock stays */
     assert(get(PIN) == 24 && !BOX->owned && !hooked);
-    fresh(); i32(ROW_WX, 8); run(5 + LONG); i32(WF_TARGET, 24); i32(ROW_WX, 0); run(30);   /* off while a script fades: its end first */
+    fresh(); i32(ROW_WX, THUNDERSTORM); run(5 + LONG); i32(WF_TARGET, 24); i32(ROW_WX, 0); run(30);   /* off while a script fades: its end first */
     assert(get(PIN) == 43 && get(WF_TARGET) == 24); i32(WF_TARGET, -1); run(4 + LONG); assert(get(PIN) == -1 && !hooked);
 
-    fresh(); i32(WF_TARGET, 3); i32(ROW_WX, 1); run(5); assert(!hooked && sky() == 19);   /* picked during a transition */
+    fresh(); i32(WF_TARGET, 3); i32(ROW_WX, SUNNY); run(5); assert(!hooked && sky() == 19);   /* picked during a transition */
     i32(WF_TARGET, -1); run(6 + LONG); assert(sky() == 21);
 
-    fresh(); hook_bad = 1; i32(ROW_WX, 2); run(5);        /* another mod's bytes at the site: refused, row back to 0 */
+    fresh(); hook_bad = 1; i32(ROW_WX, CLOUDS); run(5);        /* another mod's bytes at the site: refused, row back to 0 */
     assert(!get(ROW_WX) && sky() == 19 && !live_writes && notes == 1);
     fresh(); hook_bad = 1; logs = 0; run(100);            /* another mod's hook there and every row at 0: not our business */
     assert(!logs && !writes);
-    fresh(); i32(ROW_WX, 2); run(5 + LONG); hook_bad = 1; hooked = 0; i32(ROW_WX, 0); run(3);   /* the hook lost: at once, nothing stays */
+    fresh(); i32(ROW_WX, CLOUDS); run(5 + LONG); hook_bad = 1; hooked = 0; i32(ROW_WX, 0); run(3);   /* the hook lost: at once, nothing stays */
     assert(get(PIN) == -1 && !BOX->owned && !BOX->change);
-    fresh(); i32(ROW_WX, 2); run(8); hook_bad = 1; hooked = 0; i32(ROW_WX, 0); run(3);          /* and in the middle of a change */
+    fresh(); i32(ROW_WX, CLOUDS); run(8); hook_bad = 1; hooked = 0; i32(ROW_WX, 0); run(3);          /* and in the middle of a change */
     assert(get(PIN) == -1 && get(WF_TARGET) == -1 && !BOX->change);
-    fresh(); i32(ROW_WX, 2); run(5 + LONG); write_bad = 1; logs = 0; i32(ROW_WX, 0); run(100);   /* ours cannot go out: said once */
+    fresh(); i32(ROW_WX, CLOUDS); run(5 + LONG); write_bad = 1; logs = 0; i32(ROW_WX, 0); run(100);   /* ours cannot go out: said once */
     assert(hooked && logs == 3);
     write_bad = 0; run(2); assert(!hooked);
 
     fresh(); put(0x1000 + 45 * 0x38, "none", 4);          /* a game without Hurricane: said once, the row goes back */
-    i32(ROW_WX, 8); run(5 + LONG); i32(ROW_WX, 9); run(5 + LONG);
+    i32(ROW_WX, THUNDERSTORM); run(5 + LONG); i32(ROW_WX, HURRICANE); run(5 + LONG);
     assert(!get(ROW_WX) && notes == 2 && strstr(last_note, "Hurricane: not available") && sky() == 19 && !hooked);
 
-    fresh(); i32(ROW_WX, 8); run(5 + LONG); assert(notes == 1); /* set again and again: announced once */
+    fresh(); i32(ROW_WX, THUNDERSTORM); run(5 + LONG); assert(notes == 1); /* set again and again: announced once */
     for (int i = 0; i < 20; i++) { i32(WR_CUR, 19); run(4 + LONG); }
     assert(notes == 1 && BOX->sets > 10);
 
-    fresh(); i32(ROW_WX, 8); run(5 + LONG);              /* a request refused with the same type still owned: not done */
+    fresh(); i32(ROW_WX, THUNDERSTORM); run(5 + LONG);              /* a request refused with the same type still owned: not done */
     i32(WR_CUR, 19); world_tick(); world_tick(); world_tick(); world_tick();
     assert(BOX->req == 1);
     i32(PIN, 24); game(); logs = 0; world_tick(); assert(BOX->refused == 1 && logs && notes == 2 && !strstr(last_note, "Weather: changing"));
 }
 static void names(void) {                       /* the same order as the names on the row, see test_weather_names.c */
-    char all[200] = "";
+    char all[300] = "";
     for (int i = 1; i < WR_N; i++) strcat(strcat(all, WR_NAME[i]), "|");
-    assert(!strcmp(all, "Sunny|Clouds|Overcast|Fog|Drizzle|Rain|Heavy rain|Thunderstorm|Hurricane|"));
+    assert(!strcmp(all, "Sunny|Clouds|Summer haze|Overcast|Dark clouds|Mist|Fog|Thick fog|Drizzle|Light rain|Rain|Heavy rain|Dry lightning|Rain and thunder|Thunderstorm|Hurricane|") && !strcmp(WR_NAME[HURRICANE], "Hurricane"));
+    for (int i = 1; i < WR_N; i++) for (int k = 1; k < i; k++) assert(strcmp(WR_KEY[i], WR_KEY[k]));   /* none twice */
 }
 static void clock_rows(void) {
     fresh(); i32(ROW_TD, 7); run(1); i32(ROW_TD, 3); run(3);

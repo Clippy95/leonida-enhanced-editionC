@@ -52,6 +52,7 @@ own    | 0xE818800 | 0xE818980   | Unlock hidden settings |          | tab code:
 own    | 0xE818A00 | 0xE818C80   | FPS counter            |          | asm/fps_counter.asm
 own    | 0xE818C80 | 0xE818CC0   | FPS counter            |          | state (fps_counter.h struct fp_box)
 own    | 0xE818D00 | 0xE818D80   | No Yellow Tint         |          | asm/yellow_tint.asm
+own    | 0xE818E00 | 0xE818FA0   | World rows             |          | the Weather row's option list (weather_names.h struct wn_own)
 own    | 0xE81B000 | 0xE81B100   | Prone                  |          | asm/prone.asm
 own    | 0xE81B100 | 0xE81B120   | Prone                  |          | state (prone.h struct pr_box)
 own    | 0xE81C000 | 0xE81C100   | ATM cash steps         |          | object hook asm/cash_alloc.asm (site 0xDD9A4D, 01.002.001: 0xF9A6E1)

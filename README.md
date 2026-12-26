@@ -92,7 +92,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | Weather fix | on | Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix. | Yes |
 | Rain fix | on | Rain days really rain, under a dark, cloudy sky. Without it the forecast says rain but the sky and roads stay dry, because the season rain types have no rain clouds. The 01.003 game update did not fix this. | Yes |
 | Water Sun Fix | off | The sun's path on water dims when clouds cover the sun. It can take about half a minute to show after you switch it on. | Yes |
-| Weather | Story | Pick a weather by name: Sunny, Clouds, Overcast, Fog, Drizzle, Rain, Heavy rain, Thunderstorm or Hurricane. Story = the game's own. The sky changes over about 20 seconds. A mission's weather goes first, and your pick returns after it. | Yes |
+| Weather | Story | Pick a weather by name, see [the list](#weather). Story = the game's own. The sky changes over about 20 seconds. A mission's weather goes first, and your pick returns after it. | Partly |
 | Time of Day | 0 | 1 to 23 sets the clock to that hour at once, 0 leaves it alone. It also changes the clock during a mission, and saves keep the new time. | Yes |
 | Close game fix | on for 01.002.001, off for 01.003.001 | Close Game after loading a save no longer hangs with CE-108255-1. GTA VI 01.003.001 closed without it in every test. A setting you already have stays as it is. | Yes |
 | Remote Play vibration fix | off | Controller vibration over Remote Play. | Partly |
@@ -134,6 +134,14 @@ Limits of Menu Music on 2 (radio):
 
 "Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). 01.002.001 got a shorter test on the same console. Yes: seen working or measured in the game.
 Partly: switched on and checked in the game's memory or the log, not seen on screen.
+
+### Weather
+
+- **Sky:** Sunny, Clouds, Summer haze, Overcast, Dark clouds (windy, no rain), Mist, Fog, Thick fog.
+- **Rain:** Drizzle, Light rain, Rain, Heavy rain.
+- **Storms:** Dry lightning (no rain), Rain and thunder, Thunderstorm, Hurricane. Thunderstorm has the heaviest rain and the most lightning.
+- Rain and thunder can take a few minutes until the rain begins. That is how the game makes it.
+- Summer haze is yellow-green in the game too. No Yellow Tint takes that out.
 
 ### Manifesticks
 
