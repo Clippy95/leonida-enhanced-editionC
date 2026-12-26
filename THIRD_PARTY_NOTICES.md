@@ -19,7 +19,8 @@ licence; the licence texts are in the files or folders named.
 | PS5 Payload SDK (crt, libc, stubs, headers) | [ps5-payload-dev/sdk](https://github.com/ps5-payload-dev/sdk) v0.50, its crt from commit `dfcd88c` | GPL-3.0 or later; files in `include/freebsd` BSD | Toolchain; its crt and libc objects are linked into every ELF | the SDK repository |
 
 Methods credited without code taken: the 120 Hz timing idea from [Swordpdf/ps5-mvfg](https://github.com/Swordpdf/ps5-mvfg)
-(GPL-3.0); frame-rate, resolution and motion blur research by [HSgod](https://github.com/HSgod/ps5-fpsunlocker-gta6).
+(GPL-3.0), and from it too that a row can show names through an option list the game does not use, and which lists those are;
+frame-rate, resolution and motion blur research by [HSgod](https://github.com/HSgod/ps5-fpsunlocker-gta6).
 The Close game fix byte comes from [Eizovoid/gta-vi-ps5-patches](https://github.com/Eizovoid/gta-vi-ps5-patches). The place
 Uncensored changes was found by ZiZc3 (VI-Patch), and clearing only the two bits it needs is exploitizm's idea. The
 idea for No Yellow Tint, to take the game's color temperature and tint, is keiranross's (nofilter). The

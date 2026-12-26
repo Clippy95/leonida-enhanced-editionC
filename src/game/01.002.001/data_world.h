@@ -20,6 +20,8 @@
 #define RF_MOD_N           0xD797168u
 #define RF_RAIN_VAR        0x1F4u   /* 500: number of the rain level in a weather look, read at 0x7C46999 for type +0x0C */
 #define WR_CUR             0xD796D10u   /* struct wr_block */
+#define LISTS_ROOT         0xE768928u   /* -> the option lists of the settings menu: sorted array at +8, u16 how many at +0x10 */
+#define LISTS_CLASS        0xA3BB0F0u   /* their class: option number -> text key */
 #define WR_OVER            0xD796F98u   /* i32 scripted override type, -1 none: it beats the pin (0x151C960) */
 #define WR_JE_TAKEN        0x151C835u
 #define WR_JE_NEXT         0x151BF32u

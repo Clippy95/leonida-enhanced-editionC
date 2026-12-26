@@ -14,8 +14,8 @@ game's data:
   so the defines are the same with and without it, and vipatch.c's row_here() finds nothing there.
 
 Record formats (decoded from the 1.2.0 data, notes/ee200-tabrows.md): a title record is 20 u32 words {page, page,
-section label, section priority, title label = joaat(key), description label, kind 0 bool / 1 uint, 0, 0, row
-priority, min, max, step, 0...}; a row object is 104 bytes of links the game's menu code follows to the value and the
+section label, section priority, title label = joaat(key), description label, kind 0 bool / 1 uint / 2 list, option list, 0, row
+priority, min, max, step, whole number min, max, 0...}; a row object is 104 bytes of links the game's menu code follows to the value and the
 title record; sections sort by priority (high first), rows inside a section by row priority.
 """
 import struct
@@ -47,7 +47,7 @@ def joaat(s):
 # World is the 1.2.0 World section's label.
 SECTIONS = {name: (joaat("vip_sec_" + name), text, prio) for name, text, prio in (
     ("performance", "Performance", 10), ("picture", "Picture", 8), ("camera", "Camera", 7), ("screen", "Screen", 6),
-    ("world", "World", 5), ("driving", "Driving", 4), ("radio", "Radio", 3), ("system", "System", 2))}
+    ("weather", "Weather", 5), ("world", "World", 4), ("driving", "Driving", 3), ("radio", "Radio", 2), ("system", "System", 1))}
 # 1.2.0 rows that move: title hash -> (section, row priority)
 MOVED = {
     0x948A2432: ("radio", 0x3E5),   # Radio Volume, was Experimental
@@ -107,11 +107,11 @@ ROWS = [
      "R3 + D-pad Left: a free camera you fly with the sticks. R3 + D-pad Left again to go back. "
      "The right stick follows the game's Inverted Controls setting.", "camera", 0x3D5, 0),
     (31, "vip_weather_fix", "Weather Fix",
-     "Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix.", "world", 0x3E8, 0),
+     "Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix.", "weather", 0x3E8, 0),
     (32, "vip_rain_fix", "Rain Fix",
-     "Rain days and showers get their rain clouds back, so rain falls at the strength the game sets.", "world", 0x3E7, 0),
+     "Rain days and showers get their rain clouds back, so rain falls at the strength the game sets.", "weather", 0x3E7, 0),
     (49, "vip_water_sun", "Water Sun Fix",
-     "The sun's path on water dims when clouds cover the sun. Under a clear sky nothing changes.", "world", 0x3E4, 0),
+     "The sun's path on water dims when clouds cover the sun. Under a clear sky nothing changes.", "weather", 0x3E4, 0),
     (33, "vip_no_criminal_profile", "No Criminal Profile",
      "Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when your save loads, and "
      "the next save keeps that for good. A good one can still drop to zero." + NEXT, "world", 0x3E6, 0),
@@ -160,13 +160,18 @@ ROWS = [
      "Tells you after the jailbreak when a newer Leonida is out. It only looks, it installs nothing.", "system", 0x3DC, 0),
     # Not settings: 0 in every new game (src/world_rows.h).
     (46, "vip_weather", "Weather",
-     "0 = the game's weather. 1 Sunny, 2 Clear, 3 Scattered clouds, 4 Clouds, 5 Overcast, 6 Haze, 7 Misty, 8 Fog, "
-     "9 Drizzle, 10 Showers, 11 Rain, 12 Heavy rain, 13 Thunderstorm, 14 Tropical storm, 15 Hurricane, 16 Hail, "
-     "17 Sandstorm. A mission's weather goes first.", "world", 0x3EB, 17),
+     "Stays until you pick Story or close the game. A mission's weather goes first, yours comes back after it. In this order: Story, Sunny, "
+     "Clouds, Overcast, Fog, Drizzle, Rain, Heavy rain, Thunderstorm, Hurricane.", "weather", 0x3EB, 9),
     (47, "vip_time_of_day", "Time of Day",
      "1-23 sets the clock to that hour of the same day at once, during a mission too. An earlier hour turns the clock "
-     "back. Time keeps running, and saves keep the new time. 0 = leave the clock alone.", "world", 0x3EA, 23),
+     "back. Time keeps running, and saves keep the new time. 0 = leave the clock alone.", "weather", 0x3EA, 23),
 ]
+
+# Rows that show a name instead of their number: the row's key -> the game's option list the row uses and the names, option 0 up. The list is
+# one no row of the game shows; weather_names.h puts the keys of these labels (row key _0, _1, ...) into it while the game runs.
+LISTS = {
+    "vip_weather": (0x6D126853, ("Story", "Sunny", "Clouds", "Overcast", "Fog", "Drizzle", "Rain", "Heavy rain", "Thunderstorm", "Hurricane")),
+}
 
 # Texts that are not true for every version: version -> {key of the row: description}. 01.002.001 does not put a wrong
 # season right by itself, so Weather Fix does it there.
@@ -258,8 +263,10 @@ def label_area(labels, vtable):
     return area, {LABELS + 16 + 16 * i for i in range(n)} | set(range(objs, strings, 8))
 
 
-def title_record(sec, prio, title, desc, order, maxv):
+def title_record(sec, prio, title, desc, order, maxv, options=0):
     w = [PAGE, PAGE, sec, prio, title, desc, 1 if maxv else 0, 0, 0, order, 0, maxv, 1 if maxv else 0] + [0] * 7
+    if options:                                    # kind 2: the list's option texts; its range is in the words for whole numbers too
+        w[6], w[7], w[14] = 2, options, maxv
     return bytearray(struct.pack("<20I", *w))
 
 
@@ -366,7 +373,15 @@ def extend(data, pointers, values, old_list, left_out, texts):
         if key in left_out:
             continue
         new += [(th, text_ok(title)), (dh, text_ok(texts.get(key, desc)))]
-        records.append((rec_at, title_record(SECTIONS[sec][0], SECTIONS[sec][2], th, dh, order, maxv)))
+        options, names = LISTS.get(key, (0, ()))
+        if options and len(names) != maxv + 1:
+            raise ValueError(f"{key}: a name for each of its values")
+        for i, name in enumerate(names):
+            h = joaat(f"{key}_{i}")
+            if h in hashes or any(h == x for x, _ in new):
+                raise ValueError(f"label hash {h:#x} of {key} option {i} is taken")
+            new.append((h, text_ok(name)))
+        records.append((rec_at, title_record(SECTIONS[sec][0], SECTIONS[sec][2], th, dh, order, maxv, options)))
         objects.append((key, value, rec_at, maxv))
     if len({r[0] for r in ROWS}) != len(ROWS) or min(r[0] for r in ROWS) <= 22 or max(r[0] for r in ROWS) >= SLOTS:
         raise ValueError("row slots must be unique, above the inert slots 21 and 22, and below SLOTS")

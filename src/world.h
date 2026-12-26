@@ -117,7 +117,7 @@ static void weather_check(int runs) {
     struct wr_box b;
     struct wr_block w;
     uint32_t used = g_wr_row.used;
-    if (used >= 18 || phys_rw(g_base + WR_CUR, &w, sizeof w, 0)) return;
+    if (used >= WR_N || phys_rw(g_base + WR_CUR, &w, sizeof w, 0)) return;
     if (!used) { check_value("Weather", CHECK_OK, "%s, pin %d", WR_NAME[0], w.pin); return; }
     if (wr_box_read(&b)) return;
     int ours = wr_ours(&w, &b), in = !ours && w.pin >= 0 && w.pin == wr_pinned(&w, &b) && !b.req;
@@ -141,7 +141,7 @@ static void world_check(void) {
     rain_check();
     water_check();
     weather_check(runs);
-    if (g_wr_row.used != g_wc_row[0] && g_wr_row.used < 18) check_row("Weather", WR_NAME[g_wc_row[0] = g_wr_row.used]);
+    if (g_wr_row.used != g_wc_row[0] && g_wr_row.used < WR_N) check_row("Weather", WR_NAME[g_wc_row[0] = g_wr_row.used]);
     if (g_td_row.used != g_wc_row[1]) {
         char b[12];
         snprintf(b, sizeof b, "%u", g_wc_row[1] = g_td_row.used);

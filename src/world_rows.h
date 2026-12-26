@@ -11,6 +11,7 @@
 #include "data_world.h"
 
 #include "weather_runtime.h"
+#include "weather_names.h"
 
 #define WR_BACK 3                 /* polls (seconds) without a script's weather before the pick comes back */
 #define WR_MS    20003.0f         /* a change takes this long; an odd length, so that a script's change does not look like ours */
@@ -98,7 +99,7 @@ static enum wr_action wr_decide(struct wr_state *s, const struct wr_view *v, int
     return WR_SET;
 }
 
-/* A new row value counts once it stands still for a poll, so scrolling to 13 does not run through twelve weathers. A
+/* A new row value counts once it stands still for a poll, so scrolling to 8 does not run through seven weathers. A
    value already there at the first look is from before a payload restart: it is in use. */
 struct row_pick { uint32_t seen, used; int have; };
 static int row_changed(struct row_pick *p, uint32_t v) {
@@ -110,12 +111,12 @@ static int row_changed(struct row_pick *p, uint32_t v) {
 }
 
 /* ------------------------------------------------------------ in the game */
-static const char *const WR_KEY[18] = { NULL, "am_sunny", "am_clear", "am_scattered_clouds", "am_clouds", "am_overcast",
-    "am_haze", "am_misty", "am_fog", "am_drizzle", "am_shower", "am_rain", "am_heavyrain", "am_thunder_storm",
-    "am_tropical_storm", "am_hurricane", "hail", "sandstorm" };
-static const char *const WR_NAME[18] = { "the game's weather", "Sunny", "Clear", "Scattered clouds", "Clouds", "Overcast",
-    "Haze", "Misty", "Fog", "Drizzle", "Showers", "Rain", "Heavy rain", "Thunderstorm", "Tropical storm", "Hurricane",
-    "Hail", "Sandstorm" };
+/* The row's options, in the order of its names in port/tabrows.py. */
+#define WR_N WN_N
+static const char *const WR_KEY[WR_N] = { NULL, "am_sunny", "am_clouds", "am_overcast", "am_fog", "am_drizzle", "am_rain", "am_heavyrain",
+    "am_thunder_storm", "am_hurricane" };
+static const char *const WR_NAME[WR_N] = { "the game's weather", "Sunny", "Clouds", "Overcast", "Fog", "Drizzle", "Rain", "Heavy rain",
+    "Thunderstorm", "Hurricane" };
 static struct wr_state g_wr;
 static struct row_pick g_wr_row, g_td_row;
 static int g_wr_busy, g_wr_told;  /* a script has the weather, and the player was told since the last pick */
@@ -126,6 +127,7 @@ static int g_wr_stuck;            /* the hook could not be taken out (logged onc
 static void world_reset(void) {
     wr_init(&g_wr);
     memset(&g_wr_row, 0, sizeof g_wr_row); memset(&g_td_row, 0, sizeof g_td_row);
+    g_wn_at = g_wn_told = g_wn_in = 0;
     g_wr_busy = g_wr_told = g_wr_asked = g_wr_refused = g_wr_shown = g_wr_stuck = 0;
 }
 static int wr_box_read(struct wr_box *b) { return !g_own || cf_prd(NULL, g_base + WR_BOX, b, sizeof *b); }
@@ -193,8 +195,9 @@ static int wr_view_read(struct wr_view *v, const struct wr_box *b) {
     return 0;
 }
 static void weather_row(const struct wr_box *b) {
-    int row = row_get(OWNTOG_TITLE_46, "vip_weather", OWNTOG_VAL_46, 17);
+    int row = row_get(OWNTOG_TITLE_46, "vip_weather", OWNTOG_VAL_46, WR_N - 1);
     if (row < 0) return;
+    weather_names();
     if (row_changed(&g_wr_row, (uint32_t)row)) {
         lg("Weather row: %s", WR_NAME[row]);
         if (!row) notify("Weather: %s", WR_NAME[0]);

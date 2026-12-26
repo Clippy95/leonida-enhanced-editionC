@@ -201,7 +201,8 @@ static void game(void) {                                  /* a new game at the t
     way_on(WR_JE_TAKEN, &paths[0]); way_on(WR_JE_NEXT, &paths[1]);
     *(struct wf_clock *)at(WF_CLOCK) = (struct wf_clock){0,1,0,2019,12,0,0,0};
     I32(WX_TYPES) = 46; I32(WX_TYPES + 4) = 25; *(uint64_t *)at(WX_TYPES + 0x38) = g_base + 0xE821000;
-    for (int v = 1; v < 18; v++) *(uint32_t *)at(0xE821000 + (uint32_t)(20 + v) * 0x38) = joaat_l(WR_KEY[v]);
+    static const uint8_t place[WR_N] = { 0, 21, 34, 35, 28, 36, 37, 38, 33, 39 };
+    for (int v = 1; v < WR_N; v++) *(uint32_t *)at(0xE821000 + place[v] * 0x38u) = joaat_l(WR_KEY[v]);
     *(uint16_t *)at(WF_SETS - 8) = 181; *(uint16_t *)at(WF_SETS + 8) = 4; *(uint64_t *)at(WF_SETS) = g_base + 0xE822000;
     for (uint32_t i = 0; i < 4; i++) {
         *(struct wf_set *)at(0xE822000 + i * 24) = (struct wf_set){ .name = SETS[i], .n = 2, .cycles = g_base + 0xE822100 + i * 80 };
@@ -224,7 +225,7 @@ static void load(int hour, uint32_t flag, int set, int cycle, int offset) {
 static void requests(int fix) {                          /* without and with the Weather fix */
     game(); g_on[0] = fix; load(16, SUMMER, 2, 0, 0);
     seconds(5); assert(live_state(gWR, N_LINES(gWR)) == 0 && !nwrote);
-    look_at(33); I32(OWNTOG_VAL_46) = 13; seconds(12);
+    look_at(33); I32(OWNTOG_VAL_46) = 8; seconds(12);
     assert(live_state(gWR, N_LINES(gWR)) == 1 && !strcmp(last_note, "Weather: changing to Thunderstorm"));
     assert(I32(WF_PINNED) == -1 && B->cur == 19 && part(33) > 0.4 && part(33) < 0.6);    /* half way, the schedule goes on below */
     seconds(12);
@@ -239,18 +240,18 @@ static void requests(int fix) {                          /* without and with the
     assert(I32(WF_PINNED) == -1 && B->cur == 26 && B->target == -1 && !BOX->change && most < FRAME && live_state(gWR, N_LINES(gWR)) == 0);
 
     /* switched back and forth in the middle: it turns round where it is */
-    look_at(33); I32(OWNTOG_VAL_46) = 13; seconds(12); I32(OWNTOG_VAL_46) = 0; seconds(6);
-    assert(part(33) > 0.2 && part(33) < 0.4); I32(OWNTOG_VAL_46) = 13; seconds(4); assert(part(33) > 0.3 && B->t.length > 0);
+    look_at(33); I32(OWNTOG_VAL_46) = 8; seconds(12); I32(OWNTOG_VAL_46) = 0; seconds(6);
+    assert(part(33) > 0.2 && part(33) < 0.4); I32(OWNTOG_VAL_46) = 8; seconds(4); assert(part(33) > 0.3 && B->t.length > 0);
     seconds(20); assert(I32(WF_PINNED) == 33 && most < FRAME && BOX->sets == 5);
     /* another pick in the middle of a change: that one ends soon, then the next */
-    I32(OWNTOG_VAL_46) = 1; seconds(8); I32(OWNTOG_VAL_46) = 8; look_at(21); seconds(8);
+    I32(OWNTOG_VAL_46) = 1; seconds(8); I32(OWNTOG_VAL_46) = 4; look_at(21); seconds(8);
     assert(BOX->change == 29 && I32(WF_PINNED) == 21 && BOX->owned == 22 && most < 7 * FRAME);
     seconds(20); assert(I32(WF_PINNED) == 28 && BOX->owned == 29);
     I32(OWNTOG_VAL_46) = 1; seconds(8); look_at(28); I32(OWNTOG_VAL_46) = 0; seconds(30);   /* and the game's weather over two of ours */
     assert(most < 7 * FRAME);
     assert(I32(WF_PINNED) == -1 && B->target == -1 && !BOX->owned && live_state(gWR, N_LINES(gWR)) == 0);
     /* a payload restart in the middle, both ways */
-    I32(OWNTOG_VAL_46) = 13; seconds(8); world_reset(); wf_reset(); seconds(20); assert(I32(WF_PINNED) == 33 && BOX->owned == 34);
+    I32(OWNTOG_VAL_46) = 8; seconds(8); world_reset(); wf_reset(); seconds(20); assert(I32(WF_PINNED) == 33 && BOX->owned == 34);
     uint32_t sets = BOX->sets;
     I32(OWNTOG_VAL_46) = 0; seconds(8); world_reset(); seconds(20); assert(BOX->sets == sets + 1 && I32(WF_PINNED) == -1 && B->target == -1 && live_state(gWR, N_LINES(gWR)) == 0);
 }
@@ -258,7 +259,7 @@ static void requests(int fix) {                          /* without and with the
 static void scripts(void) {
     enum { PIN_ONLY, NOW, FADE, HOLDS, OVERRIDE, SAME, ENDS, CASES };
     for (int back = 0; back < 2; back++) for (int k = 0; k < CASES; k++) {
-        game(); g_on[0] = 0; load(16, SUMMER, 2, 0, 0); I32(OWNTOG_VAL_46) = 13;
+        game(); g_on[0] = 0; load(16, SUMMER, 2, 0, 0); I32(OWNTOG_VAL_46) = 8;
         if (back) { seconds(30); I32(OWNTOG_VAL_46) = 0; }
         seconds(9); assert(BOX->change == 34 && (B->t.length < 0) == back);
         if (k == PIN_ONLY) I32(WF_PINNED) = 24;
@@ -295,7 +296,7 @@ static void odd_state(void) {
         {WR_OVER, 900}, {WR_CUR + 0x58, 46}, {WF_HOLD, -5}, {WF_DAYOFS, 4000}, {WX_TYPES, 513}, {WX_TYPES + 4, 0}, {WR_CUR + 0x40, 7} };
     for (unsigned i = 0; i < sizeof bad / sizeof *bad; i++) {
         game(); g_on[0] = 0; load(16, SUMMER, 2, 0, 0); seconds(1);
-        I32(OWNTOG_VAL_46) = 13; I32(OWNTOG_VAL_47) = 7;
+        I32(OWNTOG_VAL_46) = 8; I32(OWNTOG_VAL_47) = 7;
         int32_t was = I32(bad[i].rva);
         for (int k = 0; k < 5; k++) { I32(bad[i].rva) = bad[i].v; ms += 1000; world_tick(); }
         assert(!nwrote && live_state(gWR, N_LINES(gWR)) == 0 && strstr(logs, "looks wrong"));
