@@ -349,6 +349,16 @@ static const struct pline gYT[] = {
   {0xe818d00, 61, "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "b90000403fc5f96ec1c5fa5d056736f8fe8b0d29faf7fec5fa110488b90000003fc5f96ec1c5fa5d054f36f8fe8b0d11faf7fec5fa110488e9946fcdf2"},
   {0x14efcab, 8, "c5fa1005c5c62a0c", "e95090320d909090"},
 };
+/* Keep Shadow Quality: in fast action the game lowers three of its picture values to save time, and its shadow setup reads each
+   of them at one place. There it gets their normal value: the sun's shadow not in low resolution (0), its quality not limited (0,
+   the value dir_shadow_quality_override), two cascades for shadows of lamps (2.0 from the game's own constants, light_shadow_num_local_cascades).
+   Three whole instructions; the game itself has every mix of them while it changes over. */
+#define SQ_TWO     0x9C7B9A8u       /* f32 2.0, read-only */
+static const struct pline gSQ[] = {
+  {0x621d43a, 8, "c5fa102556c45707", "3e3e3ec4e15857e4"},
+  {0x621d559, 8, "c5fa10051bc45707", "c5fa100547e4a503"},
+  {0x621d92e, 8, "c5fa100d5abf5707", "3e3e3ec4e17057c9"},
+};
 /* FPS counter (asm/fps_counter.asm, fps_counter.h): the game's own hidden counter */
 #define FP_ON      0xAFAD140u       /* u8 show it, u8 asked for (the game's hidden start option), u8 screen made */
 #define FP_PRINT   0x1751F5Au       /* the update's code behind its numbers */

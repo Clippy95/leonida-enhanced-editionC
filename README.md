@@ -106,6 +106,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | No Vignette, No lens flare, No Bloom | off | Picture options, switched live in the tab. | Yes |
 | No Dark Edges, No depth of field, No Motion Blur, No Camera Shake | off | Picture options, switched live in the tab. The blur behind the radio wheel stays. | Yes |
 | FPS Counter | off | The game's own hidden counter at the bottom of the screen: FPS, CPU and GPU, the average of each half second. CPU and GPU are the FPS each of them alone would reach. CPU is the game's main thread only. If both are above FPS, the frame limit or something else holds the game back. Switched live in the tab. | Not yet |
+| Keep Shadow Quality | off | The game makes shadows coarser when a lot happens or you drive fast, seen as a square of other shadow around you. This keeps them as they are. It can cost some FPS. Switched live in the tab. | Not yet |
 | No Heat Haze | off | No shimmering air over hot roads and in the distance on hot days. Switched live in the tab. | Not yet |
 | No Yellow Tint | off | Takes the yellow-green tint out of hazy summer weather. Normal sunny weather keeps its colors; a very warm evening gets a little cooler. Switched live in the tab. | Not yet |
 | Skip intro logos | off | Skips the Rockstar logo movie. | Yes |

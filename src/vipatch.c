@@ -1183,6 +1183,8 @@ static int hhr_set(int v) { return live_set("No Heat Haze", v); }
 #include "fps_counter.h"
 static int ytr_get(void) { return g_own ? live_get("No Yellow Tint") : -1; }
 static int ytr_set(int v) { return live_set("No Yellow Tint", v); }
+static int sqr_get(void) { return live_get("Keep shadow quality"); }
+static int sqr_set(int v) { return live_set("Keep shadow quality", v); }
 static int exr_get(void) { return live_get("Explosion dismemberment"); }
 static int exr_set(int v) { return live_set("Explosion dismemberment", v); }
 #if HAS_CLOTHES
@@ -1238,6 +1240,7 @@ static const struct orow OROWS[] = {
       { "PS5 preset on PS5 Pro with PSSR", "PS5 preset on PS5 Pro with TAA" }, OR_PRO, NULL, NULL },
     { OWNTOG_TITLE_27, OWNTOG_VAL_27, "vip_pssr_exposure", "PSSR auto exposure", { "PSSR auto exposure" }, NULL, NULL, NULL },
     { OWNTOG_TITLE_55, OWNTOG_VAL_55, "vip_fps_counter", "FPS counter", { "FPS counter" }, NULL, fpr_get, fpr_set },
+    { OWNTOG_TITLE_57, OWNTOG_VAL_57, "vip_keep_shadows", "Keep Shadow Quality", { "Keep shadow quality" }, NULL, sqr_get, sqr_set },
     { OWNTOG_TITLE_54, OWNTOG_VAL_54, "vip_no_heat_haze", "No Heat Haze", { "No Heat Haze" }, NULL, hhr_get, hhr_set },
     { OWNTOG_TITLE_56, OWNTOG_VAL_56, "vip_no_yellow_tint", "No Yellow Tint", { "No Yellow Tint" }, NULL, ytr_get, ytr_set },
     { OWNTOG_TITLE_29, OWNTOG_VAL_29, "vip_first_person", "First person", { "First person" }, NULL, NULL, NULL },

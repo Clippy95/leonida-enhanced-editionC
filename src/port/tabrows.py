@@ -94,6 +94,9 @@ ROWS = [
     (55, "vip_fps_counter", "FPS Counter",
      "The game's own counter at the bottom of the screen, the average of each half second. CPU (main thread only) and GPU: the FPS "
      "each alone would reach. If both are above FPS, the frame limit or something else holds the game back.", "performance", 0x3E3, 0),
+    (57, "vip_keep_shadows", "Keep Shadow Quality",
+     "The game makes shadows coarser when a lot happens or you drive fast: you see it as a square around you. This keeps them as they are. "
+     "It can cost some FPS.", "performance", 0x3E2, 0),
     (54, "vip_no_heat_haze", "No Heat Haze",
      "No shimmering air over hot roads and in the distance on hot days.", "picture", 0x3DF, 0),
     (56, "vip_no_yellow_tint", "No Yellow Tint",
@@ -184,7 +187,7 @@ TEXTS = {
 # Every row, by the key its title hash is made of, and what it needs of a version's folder (patch groups, HAS_... parts).
 NEEDS = {
     "vip_no_vignette": "g3", "vip_no_dark_edges": "gD", "vip_no_dof": "g4", "vip_no_lens_flare": "gL",
-    "vip_no_motion_blur": "gMB", "vip_no_bloom": "gNB", "vip_no_heat_haze": "gHH", "vip_no_yellow_tint": "gYT", "vip_fps_counter": "gFP", "vip_color_filter": "gCFS", "vip_filter_strength": "gCFS",
+    "vip_no_motion_blur": "gMB", "vip_no_bloom": "gNB", "vip_no_heat_haze": "gHH", "vip_no_yellow_tint": "gYT", "vip_fps_counter": "gFP", "vip_keep_shadows": "gSQ", "vip_color_filter": "gCFS", "vip_filter_strength": "gCFS",
     "vip_ultrawide": "gW21 gW32", "vip_fp_fov": "gV", "vip_tp_fov": "gV", "vip_no_cam_shake": "gCS",
     "vip_first_person": "g2", "vip_freecam": "gFC",
     "vip_gyro": "gGY", "vip_gyro_tp": "gGY", "vip_gyro_fp": "gGY", "vip_gyro_sens": "gGY", "vip_gyro_sens_y": "gGY",

@@ -21,6 +21,8 @@ licence; the licence texts are in the files or folders named.
 Methods credited without code taken: the 120 Hz timing idea from [Swordpdf/ps5-mvfg](https://github.com/Swordpdf/ps5-mvfg)
 (GPL-3.0), and from it too that a row can show names through an option list the game does not use, and which lists those are;
 frame-rate, resolution and motion blur research by [HSgod](https://github.com/HSgod/ps5-fpsunlocker-gta6).
+Which three values Keep Shadow Quality holds, and where the game reads them, comes from OverkillLabs3's research in
+[ViceTuner](https://github.com/HSgod/ViceTuner) by HSgod (GPL-3.0), its Quality Lock.
 The Close game fix byte comes from [Eizovoid/gta-vi-ps5-patches](https://github.com/Eizovoid/gta-vi-ps5-patches). The place
 Uncensored changes was found by ZiZc3 (VI-Patch), and clearing only the two bits it needs is exploitizm's idea. The
 idea for No Yellow Tint, to take the game's color temperature and tint, is keiranross's (nofilter). The
