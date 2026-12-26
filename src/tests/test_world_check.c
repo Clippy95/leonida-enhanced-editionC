@@ -78,7 +78,7 @@ static void season(void) {
     looks(11);
     assert(is("Weather fix", CHECK_WRONG, "day offset 0, pin -1"));            /* long after the load and nothing explains it */
     static const struct { int32_t pin, target, hold; const char *why; } HELD[] = {
-        { 24, -1, 0, "a script holds the weather" }, { -1, 27, 0, "a script is changing the weather" }, { -1, -1, 99, "holds the weather for a while" } };
+        { 24, -1, 0, "a script holds the weather" }, { -1, 27, 0, "the weather is changing" }, { -1, -1, 99, "holds the weather for a while" } };
     for (unsigned i = 0; i < sizeof HELD / sizeof *HELD; i++) {                /* however long a mission holds it */
         AGAIN(); w->clock.minute = 30; w->pin = HELD[i].pin; w->target = HELD[i].target; w->hold = HELD[i].hold;
         looks(500); assert(is("Weather fix", CHECK_WAITS, HELD[i].why));
@@ -130,9 +130,13 @@ static void weather(void) {
     g_wr_row.used = 13;                                        /* picked in the pause menu: the game's clock stands still */
     memcpy(image + WR_BOX, &b, sizeof b);
     paused(500); assert(is("Weather", CHECK_WAITS, "Thunderstorm, pin -1, asked, the game has not taken it yet"));
-    looks(12);
+    looks(42);
     assert(is("Weather", CHECK_WRONG, "has not taken it"));    /* it runs and does not take it */
-    b.req = 0; b.owned = 44; memcpy(image + WR_BOX, &b, sizeof b); word(WF_PINNED, 43); assert(is("Weather", CHECK_OK, "Thunderstorm, pin 43"));
+    b = (struct wr_box){ .change = 44, .length = WR_MS }; memcpy(image + WR_BOX, &b, sizeof b);
+    struct wr_ask t = { WR_MS, WR_MS / 2, 0.5f }; memcpy(image + WF_TARGET + 4, &t, sizeof t); word(WF_TARGET, 43); g_wc_late.weather = 0;
+    looks(20); assert(is("Weather", CHECK_WAITS, "Thunderstorm, pin -1, changing, 50 %"));
+    looks(42); assert(is("Weather", CHECK_WRONG, "changing"));                       /* it does not get to its end */
+    word(WF_TARGET, -1); b.change = 0; b.owned = 44; memcpy(image + WR_BOX, &b, sizeof b); word(WF_PINNED, 43); assert(is("Weather", CHECK_OK, "Thunderstorm, pin 43"));
     word(WF_PINNED, 24); g_wr_busy = 1;
     looks(40);
     assert(is("Weather", CHECK_WAITS, "the game sets its own now"));

@@ -146,16 +146,14 @@ static void wf_applied(struct wf_state *s, enum wf_action action) {
     }
 }
 
+/* A cloud record is one of the game's skies, named like its file w_cloudscape_*. Rain falls only under one that covers the
+   sky. A type that rains under one of these four gets the sky of the game's own rain, however light its rain is: under
+   w_cloudscape_thicklayer (Overcast) it rains too, but the sun still throws shadows. */
 #define RF_RAIN_NAME 0x54a69840u
-#define RF_OVERCAST_NAME 0xbb898d2du
-#define RF_RAIN_CLOUD 0xd1171f87u
-#define RF_OVERCAST_CLOUD 0x147a144fu
+#define RF_RAIN_CLOUD 0xd1171f87u           /* w_cloudscape_mixed_heavy */
 static int rf_dry(uint32_t cloud) {
-    return cloud == 0xa2db479fu || cloud == 0x6c98f28eu ||
-           cloud == 0x40ef5bd1u || cloud == 0x591dc3dau;
+    return cloud == 0xa2db479fu || cloud == 0x6c98f28eu ||      /* clear, scattered_clouds */
+           cloud == 0x40ef5bd1u || cloud == 0x591dc3dau;        /* thinlayer, mixed */
 }
-static uint32_t rf_cloud(uint32_t from, float rain) {
-    if (!rf_dry(from) || !(rain > 0 && rain <= 1)) return from;
-    return rain >= 0.8f ? RF_RAIN_CLOUD : RF_OVERCAST_CLOUD;
-}
+static int rf_moves(uint32_t from, float rain) { return rf_dry(from) && rain > 0 && rain <= 1; }
 #endif

@@ -71,7 +71,7 @@ static void game_cont(void) { stops--; }
 
 /* ---------------------------------------------------------------- the game */
 #define I32(rva) (*(int32_t *)at(rva))
-static int locked, switches, settypes, paths[2];
+static int locked, switches, paths[2];
 static uint32_t lock_at;
 #define ALIGNED() assert(!((uintptr_t)__builtin_frame_address(0) & 15))
 /* a stand-in leaves nothing in the registers a function may use */
@@ -89,7 +89,6 @@ __attribute__((unused)) static void game_switch(uint32_t set, uint32_t cycle) {
     }
     TRASH();
 }
-static void game_settype(uint32_t type, uint32_t zero) { ALIGNED(); assert(locked && lock_at == WR_SCRIPTCS && !zero && type < 46); settypes++; TRASH(); }
 static void game_setclock(uint32_t h, uint32_t m, uint32_t s) {
     ALIGNED(); assert(locked && lock_at == WR_CLOCKCS && h < 24 && !m && !s);
     struct wf_clock *c = (struct wf_clock *)at(WF_CLOCK); c->hour = (int)h; c->minute = c->second = c->ms = 0; TRASH();
@@ -141,12 +140,41 @@ static void frame(void) {
     for (int i = 0; i < 15; i++) assert(g_in[i] == g_out[i]);
 }
 static int sched = 19;
+#define B ((struct wr_block *)at(WR_CUR))
+#define BOX ((struct wr_box *)at(WR_BOX))
+/* how much of the type is in the sky */
+static double part(int type) {
+    double under = B->cur == type, over = B->target == type;
+    return B->target < 0 ? under : under + (over - under) * (double)B->t.share;
+}
+/* The game's timed change, once per frame after the update (0x14BEC0F in 01.003.001, 0x14EDC86 in 01.002.001), as its
+   instructions do it: vfmadd, vdivss, vminss, vsubss, vblendvps, then the compare with 1. */
+static int watched; static double was, most;           /* the type whose part must not jump; its largest step */
+static void game_change(void) {
+    if (B->target >= 0) {
+        B->t.left = -1000.0f * (1 / 60.0f) + B->t.left;
+        float r = B->t.left / B->t.length;
+        B->t.share = r < 0 ? 1.0f : 1.0f - (1.0f < r ? 1.0f : r);
+        if (B->t.share == 1.0f) {
+            assert(*(uint16_t *)at(WR_FLAGS) == 0x100);  /* pins at the end; without it the game moves the day */
+            I32(WF_HOLD) = 0; B->cur = B->next = B->pin = B->target;
+            B->target = -1; memset(&B->t, 0, sizeof B->t);
+        }
+    }
+    double now = part(watched), step = now > was ? now - was : was - now;
+    if (step > most) most = step;
+    was = now;
+}
+static void look_at(int type) { watched = type; was = part(type); most = 0; }
 static void seconds(int n) {
     struct wf_clock *c = (struct wf_clock *)at(WF_CLOCK);
     while (n--) {
-        for (int f = 0; f < 60; f++) frame();
+        for (int f = 0; f < 60; f++) {
+            frame();
+            if (I32(WF_PINNED) < 0) B->cur = B->next = sched;
+            game_change();
+        }
         c->second += 29; if (c->second > 59) { c->second -= 60; c->minute++; } if (c->minute > 59) { c->minute = 0; c->hour++; } if (c->hour > 23) { c->hour = 0; c->day++; }
-        if (I32(WF_PINNED) < 0) I32(WR_CUR) = I32(WR_CUR + 4) = sched;
         ms += 1000;
         wf_tick(); world_tick();
     }
@@ -169,7 +197,7 @@ static void game(void) {                                  /* a new game at the t
     memset(at(SE_KEY), 0, 8);
 #endif
     stub(GAME_LOCK, (void *)game_lock); stub(GAME_UNLOCK, (void *)game_unlock);
-    stub(WR_SETTYPE, (void *)game_settype); stub(WR_SETCLOCK, (void *)game_setclock);
+    stub(WR_SETCLOCK, (void *)game_setclock);
     way_on(WR_JE_TAKEN, &paths[0]); way_on(WR_JE_NEXT, &paths[1]);
     *(struct wf_clock *)at(WF_CLOCK) = (struct wf_clock){0,1,0,2019,12,0,0,0};
     I32(WX_TYPES) = 46; I32(WX_TYPES + 4) = 25; *(uint64_t *)at(WX_TYPES + 0x38) = g_base + 0xE821000;
@@ -180,8 +208,8 @@ static void game(void) {                                  /* a new game at the t
         for (uint32_t k = 0; k < 2; k++) *(struct wf_cycle *)at(0xE822100 + i * 80 + k * 40) = (struct wf_cycle){ .name = CYCLES[i][k], .n = 52, .days = 1 };
     }
     I32(WF_FLAGS) = 32; *(uint64_t *)at(WF_FLAGS + 8) = g_base + 0xE820000;
-    I32(WF_PINNED) = I32(WF_TARGET) = I32(WR_OVER) = I32(WR_BLEND) = I32(WR_BLEND + 4) = -1;
-    g_on[0] = 1; switches = settypes = nwrote = stubborn = 0; logs[0] = last_note[0] = 0; sched = 19;
+    I32(WF_PINNED) = I32(WF_TARGET) = I32(WR_OVER) = B->from = B->to = -1;
+    g_on[0] = 1; switches = nwrote = stubborn = 0; logs[0] = last_note[0] = 0; sched = 19;
     se_reset(); wf_reset(); world_reset();
 }
 static void load(int hour, uint32_t flag, int set, int cycle, int offset) {
@@ -192,28 +220,79 @@ static void load(int hour, uint32_t flag, int set, int cycle, int offset) {
 #define SPRING1 0x35c1167eu
 
 /* ---------------------------------------------------------------- the rows' requests */
-static void requests(void) {
-    game(); g_on[0] = 0; load(16, SUMMER, 2, 0, 0);
+#define FRAME (1.2 / (WR_MS / 1000 * 60))               /* the part of a change that one frame does */
+static void requests(int fix) {                          /* without and with the Weather fix */
+    game(); g_on[0] = fix; load(16, SUMMER, 2, 0, 0);
     seconds(5); assert(live_state(gWR, N_LINES(gWR)) == 0 && !nwrote);
-    I32(OWNTOG_VAL_46) = 13; seconds(5);
-    assert(live_state(gWR, N_LINES(gWR)) == 1 && settypes == 1);
-    assert(I32(WF_PINNED) == 33 && I32(WR_CUR) == 33 && I32(WR_CUR + 4) == 33 && I32(WF_TARGET) == -1 && !I32(WF_HOLD));
-    assert(*at(WR_SNAP) == 1 && *(uint16_t *)at(WR_FLAGS) == 0x100 && !strcmp(last_note, "Weather: Thunderstorm"));
+    look_at(33); I32(OWNTOG_VAL_46) = 13; seconds(12);
+    assert(live_state(gWR, N_LINES(gWR)) == 1 && !strcmp(last_note, "Weather: changing to Thunderstorm"));
+    assert(I32(WF_PINNED) == -1 && B->cur == 19 && part(33) > 0.4 && part(33) < 0.6);    /* half way, the schedule goes on below */
+    seconds(12);
+    assert(I32(WF_PINNED) == 33 && B->cur == 33 && B->next == 33 && B->target == -1 && BOX->owned == 34 && !BOX->change);
+    assert(most < FRAME);                                        /* and never a jump */
+    seconds(100); assert(BOX->sets == 1);
     I32(OWNTOG_VAL_47) = 7; seconds(3); assert(((struct wf_clock *)at(WF_CLOCK))->hour == 7);
-    I32(WF_PINNED) = 24; I32(OWNTOG_VAL_46) = 0; seconds(4);     /* a script's pin by now: it stays */
-    assert(I32(WF_PINNED) == 24 && !((struct wr_box *)at(WR_BOX))->owned);
-    I32(WF_PINNED) = -1; I32(OWNTOG_VAL_46) = 1; seconds(8); assert(I32(WF_PINNED) == 21);
-    I32(OWNTOG_VAL_46) = 0; seconds(4); assert(I32(WF_PINNED) == -1 && live_state(gWR, N_LINES(gWR)) == 0);
+
+    look_at(33); I32(OWNTOG_VAL_46) = 0; seconds(12);            /* back to the schedule, which has moved on by then */
+    assert(I32(WF_PINNED) == -1 && !BOX->owned && part(33) > 0.4 && part(33) < 0.6 && live_state(gWR, N_LINES(gWR)) == 1);
+    sched = 26; seconds(14);
+    assert(I32(WF_PINNED) == -1 && B->cur == 26 && B->target == -1 && !BOX->change && most < FRAME && live_state(gWR, N_LINES(gWR)) == 0);
+
+    /* switched back and forth in the middle: it turns round where it is */
+    look_at(33); I32(OWNTOG_VAL_46) = 13; seconds(12); I32(OWNTOG_VAL_46) = 0; seconds(6);
+    assert(part(33) > 0.2 && part(33) < 0.4); I32(OWNTOG_VAL_46) = 13; seconds(4); assert(part(33) > 0.3 && B->t.length > 0);
+    seconds(20); assert(I32(WF_PINNED) == 33 && most < FRAME && BOX->sets == 5);
+    /* another pick in the middle of a change: that one ends soon, then the next */
+    I32(OWNTOG_VAL_46) = 1; seconds(8); I32(OWNTOG_VAL_46) = 8; look_at(21); seconds(8);
+    assert(BOX->change == 29 && I32(WF_PINNED) == 21 && BOX->owned == 22 && most < 7 * FRAME);
+    seconds(20); assert(I32(WF_PINNED) == 28 && BOX->owned == 29);
+    I32(OWNTOG_VAL_46) = 1; seconds(8); look_at(28); I32(OWNTOG_VAL_46) = 0; seconds(30);   /* and the game's weather over two of ours */
+    assert(most < 7 * FRAME);
+    assert(I32(WF_PINNED) == -1 && B->target == -1 && !BOX->owned && live_state(gWR, N_LINES(gWR)) == 0);
+    /* a payload restart in the middle, both ways */
+    I32(OWNTOG_VAL_46) = 13; seconds(8); world_reset(); wf_reset(); seconds(20); assert(I32(WF_PINNED) == 33 && BOX->owned == 34);
+    uint32_t sets = BOX->sets;
+    I32(OWNTOG_VAL_46) = 0; seconds(8); world_reset(); seconds(20); assert(BOX->sets == sets + 1 && I32(WF_PINNED) == -1 && B->target == -1 && live_state(gWR, N_LINES(gWR)) == 0);
+}
+/* a script takes the weather in the middle of our change: it has it at the next frame, and our pick comes back after it */
+static void scripts(void) {
+    enum { PIN_ONLY, NOW, FADE, HOLDS, OVERRIDE, SAME, ENDS, CASES };
+    for (int back = 0; back < 2; back++) for (int k = 0; k < CASES; k++) {
+        game(); g_on[0] = 0; load(16, SUMMER, 2, 0, 0); I32(OWNTOG_VAL_46) = 13;
+        if (back) { seconds(30); I32(OWNTOG_VAL_46) = 0; }
+        seconds(9); assert(BOX->change == 34 && (B->t.length < 0) == back);
+        if (k == PIN_ONLY) I32(WF_PINNED) = 24;
+        if (k == NOW) { B->cur = B->next = B->pin = 24; B->target = -1; memset(&B->t, 0, sizeof B->t); }
+        if (k == FADE || k == SAME) { B->target = k == FADE ? 24 : 33; B->t = (struct wr_ask){ 8000, 8000, 0 }; }
+        if (k == HOLDS) I32(WF_HOLD) = 0x7000000;
+        if (k == OVERRIDE) { I32(WR_OVER) = 24; B->cur = B->next = 24; }
+        if (k == ENDS) { *at(WR_RELPEND) = 1; I32(WR_CMD) = 0x41200000; frame(); assert(BOX->change && !*at(WR_RELPEND) && !I32(WR_CMD)); continue; }
+        frame();
+        assert(!BOX->change);
+        if (k == FADE || k == SAME) assert(B->target >= 0 && B->t.length == 8000);
+        else assert(B->target == -1 && (k == HOLDS || k == OVERRIDE || B->pin == 24));
+        if (k == HOLDS || k == OVERRIDE) continue;
+        seconds(40);
+        assert(B->target == -1 && B->pin == (k == SAME ? 33 : 24) && !BOX->change);
+        assert(back || k == SAME || strstr(last_note, "the game sets its own now"));
+        B->pin = -1; seconds(30); assert(B->cur == (back ? sched : 33));
+    }
+    game(); lines_write(gWR, N_LINES(gWR), 1);                   /* this very frame draws with the share asked for */
+    *BOX = (struct wr_box){ .req = 1, .type = 5, .expect = -1, .ask = { -WR_MS, -9000, 0.55f } };
+    frame(); assert(B->target == 5 && B->t.length == -WR_MS && B->t.left == -9000 && B->t.share == 0.55f && BOX->sets == 1);
     /* asked for, then a script takes the weather before the frame: refused in the game */
-    lines_write(gWR, N_LINES(gWR), 1);
-    *(struct wr_box *)at(WR_BOX) = (struct wr_box){ .req = 1, .type = 5, .expect = -1 };
-    I32(WF_PINNED) = 24; settypes = 0; frame();
-    assert(!settypes && I32(WF_PINNED) == 24 && ((struct wr_box *)at(WR_BOX))->refused == 1 && !((struct wr_box *)at(WR_BOX))->req);
+    for (int k = 0; k < 2; k++) {
+        game(); lines_write(gWR, N_LINES(gWR), 1);
+        *BOX = (struct wr_box){ .req = 1, .type = 5, .expect = -1, .ask = { WR_MS, WR_MS, 0 } };
+        if (k) { B->target = 24; B->t = (struct wr_ask){ 8000, 8000, 0 }; } else I32(WF_PINNED) = 24;
+        frame();
+        assert(!BOX->change && BOX->refused == 1 && !BOX->req && (k ? B->target == 24 && B->t.length == 8000 : I32(WF_PINNED) == 24 && B->target == -1));
+    }
 }
 #ifdef WR_LOOK_FIRST
 static void odd_state(void) {
     static const struct { uint32_t rva; int32_t v; } bad[] = { {WR_CUR, 46}, {WR_CUR + 4, -1}, {WF_TARGET, 46}, {WF_PINNED, -2},
-        {WR_OVER, 900}, {WR_BLEND, 46}, {WF_HOLD, -5}, {WF_DAYOFS, 4000}, {WX_TYPES, 513}, {WX_TYPES + 4, 0}, {WR_CUR + 0x40, 7} };
+        {WR_OVER, 900}, {WR_CUR + 0x58, 46}, {WF_HOLD, -5}, {WF_DAYOFS, 4000}, {WX_TYPES, 513}, {WX_TYPES + 4, 0}, {WR_CUR + 0x40, 7} };
     for (unsigned i = 0; i < sizeof bad / sizeof *bad; i++) {
         game(); g_on[0] = 0; load(16, SUMMER, 2, 0, 0); seconds(1);
         I32(OWNTOG_VAL_46) = 13; I32(OWNTOG_VAL_47) = 7;
@@ -221,7 +300,7 @@ static void odd_state(void) {
         for (int k = 0; k < 5; k++) { I32(bad[i].rva) = bad[i].v; ms += 1000; world_tick(); }
         assert(!nwrote && live_state(gWR, N_LINES(gWR)) == 0 && strstr(logs, "looks wrong"));
         assert(!strstr(strstr(logs, "looks wrong") + 1, "looks wrong"));   /* said once */
-        I32(bad[i].rva) = was; seconds(6); assert(settypes == 1);
+        I32(bad[i].rva) = was; seconds(6); assert(BOX->sets == 1);
     }
 }
 #endif
@@ -289,7 +368,9 @@ static void taken(void) {
 int main(void) {
     void *p = mmap((void *)0x100000000ull, 0xE840000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     assert(p != MAP_FAILED); g_base = (uint64_t)(uintptr_t)p;
-    requests();
+    requests(0);
+    requests(1);
+    scripts();
 #ifdef WR_LOOK_FIRST
     odd_state();
 #endif

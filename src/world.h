@@ -65,7 +65,7 @@ static const char *wf_why(const struct wf_state *s) {
     const struct wf_sample *w = &s->prev;
     int story = 0;
     if (w->step >= WF_STEPS || w->cycle_name == wf_story[w->step].cycle) return NULL;
-    if (w->target >= 0) return "a script is changing the weather";
+    if (w->target >= 0) return "the weather is changing (a script or the Weather row)";
     if (w->hold) return "a script holds the weather for a while";
     if (w->pin >= 0) return "a script holds the weather";
     for (int i = 0; i < WF_STEPS; i++) story |= wf_story[i].cycle == w->cycle_name;
@@ -115,16 +115,19 @@ static void water_check(void) {
 }
 static void weather_check(int runs) {
     struct wr_box b;
-    int32_t pin = -1;
+    struct wr_block w;
     uint32_t used = g_wr_row.used;
-    if (used >= 18 || phys_rw(g_base + WF_PINNED, &pin, 4, 0)) return;
-    if (!used) { check_value("Weather", CHECK_OK, "%s, pin %d", WR_NAME[0], pin); return; }
+    if (used >= 18 || phys_rw(g_base + WR_CUR, &w, sizeof w, 0)) return;
+    if (!used) { check_value("Weather", CHECK_OK, "%s, pin %d", WR_NAME[0], w.pin); return; }
     if (wr_box_read(&b)) return;
-    int in = pin >= 0 && pin == (int)b.owned - 1 && !b.req;
-    if (in || g_wr_busy || runs) check_late(&g_wc_late.weather, !in && !g_wr_busy, 10);
-    int late = g_wc_late.weather > 10;
-    check_value("Weather", g_wr_busy ? CHECK_WAITS : in ? CHECK_OK : late ? CHECK_WRONG : CHECK_WAITS, "%s, pin %d%s", WR_NAME[used], pin,
-                g_wr_busy ? ", the game sets its own now" : in ? "" : b.req ? ", asked, the game has not taken it yet" : ", not in yet");
+    int ours = wr_ours(&w, &b), in = !ours && w.pin >= 0 && w.pin == wr_pinned(&w, &b) && !b.req;
+    int most = 2 * (int)(WR_MS / 1000);        /* looks: another pick can wait for the end of the change before it */
+    if (in || g_wr_busy || runs) check_late(&g_wc_late.weather, !in && !g_wr_busy, most);
+    int late = g_wc_late.weather > most;
+    char change[24] = "";
+    if (ours) snprintf(change, sizeof change, ", changing, %.0f %%", (double)w.t.share * 100);
+    check_value("Weather", g_wr_busy ? CHECK_WAITS : in ? CHECK_OK : late ? CHECK_WRONG : CHECK_WAITS, "%s, pin %d%s", WR_NAME[used], w.pin,
+                g_wr_busy ? ", the game sets its own now" : in ? "" : ours ? change : b.req ? ", asked, the game has not taken it yet" : ", not in yet");
 }
 static void world_check(void) {
     struct wf_clock c;
