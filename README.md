@@ -105,6 +105,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | Color filter | off | Eleven color looks, with a strength row. | Yes |
 | No Vignette, No lens flare, No Bloom | off | Picture options, switched live in the tab. | Yes |
 | No Dark Edges, No depth of field, No Motion Blur, No Camera Shake | off | Picture options, switched live in the tab. The blur behind the radio wheel stays. | Yes |
+| No Heat Haze | off | No shimmering air over hot roads and in the distance on hot days. Switched live in the tab. | Not yet |
 | Skip intro logos | off | Skips the Rockstar logo movie. | Yes |
 | Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. See [Update check](#update-check). | Yes |
 | No criminal profile | off | Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when a save loads, and the next save keeps that for good. A good one can still drop to zero. | Yes |

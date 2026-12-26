@@ -1239,6 +1239,8 @@ static int kpr_get(void) { return g_own ? live_get("Cash keypad") : -1; }
 static int kpr_set(int v) { return live_set("Cash keypad", v); }
 static int gdr_get(void) { return live_get("Gore dead bodies"); }
 static int gdr_set(int v) { return live_set("Gore dead bodies", v); }
+static int hhr_get(void) { return live_get("No Heat Haze"); }
+static int hhr_set(int v) { return live_set("No Heat Haze", v); }
 static int exr_get(void) { return live_get("Explosion dismemberment"); }
 static int exr_set(int v) { return live_set("Explosion dismemberment", v); }
 #if HAS_CLOTHES
@@ -1293,6 +1295,7 @@ static const struct orow OROWS[] = {
     { OWNTOG_TITLE_26, OWNTOG_VAL_26, "vip_pro_preset", "PS5 Pro preset",
       { "PS5 preset on PS5 Pro with PSSR", "PS5 preset on PS5 Pro with TAA" }, OR_PRO, NULL, NULL },
     { OWNTOG_TITLE_27, OWNTOG_VAL_27, "vip_pssr_exposure", "PSSR auto exposure", { "PSSR auto exposure" }, NULL, NULL, NULL },
+    { OWNTOG_TITLE_54, OWNTOG_VAL_54, "vip_no_heat_haze", "No Heat Haze", { "No Heat Haze" }, NULL, hhr_get, hhr_set },
     { OWNTOG_TITLE_29, OWNTOG_VAL_29, "vip_first_person", "First person", { "First person" }, NULL, NULL, NULL },
     { OWNTOG_TITLE_30, OWNTOG_VAL_30, "vip_freecam", "Freecam", { "Freecam" }, NULL, fcr_get, fcr_set },
     { OWNTOG_TITLE_31, OWNTOG_VAL_31, "vip_weather_fix", "Weather fix", { "Weather fix" }, NULL, wfr_get, wfr_set },

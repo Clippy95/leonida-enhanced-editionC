@@ -91,6 +91,8 @@ ROWS = [
      "performance", 0x3E5, 2),
     (27, "vip_pssr_exposure", "PSSR Auto Exposure",
      "PS5 Pro with PSSR only: less sky flashing when you drive fast." + NEXT, "performance", 0x3E4, 0),
+    (54, "vip_no_heat_haze", "No Heat Haze",
+     "No shimmering air over hot roads and in the distance on hot days.", "picture", 0x3DF, 0),
     (28, "vip_tp_fov", "Third Person FOV",
      "0 = Off: the game's own view. 1-74 widens or narrows the third-person view: 14 = 100 %, each step 5 % "
      "(35 % to 400 %). The value is also saved in fov.txt. Not used while Ultrawide is on.", "camera", 0x3E2, 74),
@@ -171,7 +173,7 @@ TEXTS = {
 # Every row, by the key its title hash is made of, and what it needs of a version's folder (patch groups, HAS_... parts).
 NEEDS = {
     "vip_no_vignette": "g3", "vip_no_dark_edges": "gD", "vip_no_dof": "g4", "vip_no_lens_flare": "gL",
-    "vip_no_motion_blur": "gMB", "vip_no_bloom": "gNB", "vip_color_filter": "gCFS", "vip_filter_strength": "gCFS",
+    "vip_no_motion_blur": "gMB", "vip_no_bloom": "gNB", "vip_no_heat_haze": "gHH", "vip_color_filter": "gCFS", "vip_filter_strength": "gCFS",
     "vip_ultrawide": "gW21 gW32", "vip_fp_fov": "gV", "vip_tp_fov": "gV", "vip_no_cam_shake": "gCS",
     "vip_first_person": "g2", "vip_freecam": "gFC",
     "vip_gyro": "gGY", "vip_gyro_tp": "gGY", "vip_gyro_fp": "gGY", "vip_gyro_sens": "gGY", "vip_gyro_sens_y": "gGY",

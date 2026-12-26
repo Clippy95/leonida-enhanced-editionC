@@ -333,6 +333,12 @@ static const struct pline gD[] = {
   {0x64b754b, 8, "c5fa10058d2b2e07", "c5fa10058df67d03"},
   {0x64b7559, 9, "c5f8c605822b2e074c", "c5f8c6057ef67d034c"},
 };
+/* No Heat Haze: the two places that ask 0x62A98F0 whether one of the frame's heat haze layers is on, the post effects and
+   the upscaler, take "no" for an answer: call -> mov eax, 0. The game then goes its own way without haze. */
+static const struct pline gHH[] = {
+  {0x3837eff, 5, "e8ec19a702", "b800000000"},
+  {0x642ab86, 5, "e865ede7ff", "b800000000"},
+};
 /* Gore dead bodies: the "can this ped be dismembered" check 0x6036FC0 refuses bodies 10 s (cmp ecx, 10000) after death;
    the limit becomes 0x7FFFFFFF. */
 static const struct pline gGD[] = {
