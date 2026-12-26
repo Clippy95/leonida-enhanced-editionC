@@ -4,7 +4,7 @@
 #define LEONIDA_BAGGIE_H
 #include "data_baggie.h"
 
-#define BG_KEY 0x995F2F8Du                         /* whose animation he plays: pills. Adrenaline is 0x515B8AA4; nothing else changes with it */
+#define BG_KEY 0x995F2F8Du                         /* whose animation Lucia plays: pills. Jason has the smelling salts (baggie.c) */
 #define BG_S 0xE817000u
 struct bg_state { uint32_t key, started, reported, held, at, open; uint64_t answer; uint32_t what; };   /* baggie/baggie.c struct state, its beginning; what: the baggie's number from the first question on */
 static struct { pid_t pid; int in; struct bg_state s; } g_bg;  /* the game this belongs to; 1 = in, -1 = not possible (told); as last read */
