@@ -97,7 +97,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | Close game fix | on for 01.002.001, off for 01.003.001 | Close Game after loading a save no longer hangs with CE-108255-1. GTA VI 01.003.001 closed without it in every test. A setting you already have stays as it is. | Yes |
 | Remote Play vibration fix | off | Controller vibration over Remote Play. | Partly |
 | First person | off | R3 + D-pad Right switches first and third person. | Yes |
-| Freecam | off | R3 + D-pad Left: a free camera. | Yes |
+| Freecam | off | R3 + D-pad Left: a free camera. The right stick follows the game's own setting Inverted Controls: Look. | Yes |
 | Gyro aim | off | Hold L2 on foot and turn the controller to aim. | Partly |
 | FOV | on | Third and first person field of view, both live in the tab. | Yes (third person) |
 | Ultrawide 21:9 / 32:9 | off | For ultrawide monitors set to stretch. | Yes |

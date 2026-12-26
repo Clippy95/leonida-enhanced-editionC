@@ -3,7 +3,7 @@
 ;
 ; While it is on:
 ;   left stick  = move (forward / back / sideways, where the camera looks)
-;   right stick = look
+;   right stick = look (turned round where the game's setting Inverted Controls: Look says so)
 ;   R1 / L1     = up / down (world vertical)
 ;   R2 (analog) = faster, up to x5        L2 (analog) = slower, down to x0.1
 ;   D-pad Up / Down = base speed x2 / /2 (0.25 .. 128 m/s, kept by the payload in /data/leonida-ee/freecam.txt)
@@ -71,6 +71,7 @@ org CAVE
 %define ST_SPEED  0x60          ; f32 m/s (0 = default); the payload sets it from freecam.txt and saves it back
 %define ST_LOOK   0x64          ; f32 rad/s at full stick (0 = default)
 %define ST_NTOG   0x68          ; u32 number of switches (the payload shows a notification)
+%define ST_INV    0x6C          ; u32 the game's Inverted Controls: Look, from the payload: bit 0 up / down, bit 1 left / right
 %define ST_TMP    0x70          ; 4 x f32 scratch
 
 %define B_TOGGLE  0x8400        ; R3 + Left
@@ -173,11 +174,20 @@ update:
         jne     .lk
         KF      xmm6, 2.0
 .lk:    vmulss  xmm6, xmm6, xmm7
-        vmulss  xmm0, xmm6, [rdi+0x40]          ; RX
+        mov     ecx, [rsi+ST_INV]
+        mov     eax, ecx
+        shl     eax, 30                         ; bit 1 = the sign of RX
+        and     eax, 0x80000000
+        xor     eax, [rdi+0x40]                 ; RX
+        vmovd   xmm0, eax
+        vmulss  xmm0, xmm6, xmm0
         vmovss  xmm1, [rsi+ST_YAW]
         vsubss  xmm1, xmm1, xmm0
         vmovss  [rsi+ST_YAW], xmm1
-        vmulss  xmm0, xmm6, [rdi+0x44]          ; RY (up = -1)
+        shl     ecx, 31                         ; bit 0 = the sign of RY
+        xor     ecx, [rdi+0x44]                 ; RY (up = -1)
+        vmovd   xmm0, ecx
+        vmulss  xmm0, xmm6, xmm0
         vmovss  xmm1, [rsi+ST_PITCH]
         vsubss  xmm1, xmm1, xmm0
         KF      xmm8, 1.5

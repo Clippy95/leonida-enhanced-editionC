@@ -99,7 +99,8 @@ ROWS = [
     (29, "vip_first_person", "First Person",
      "R3 + D-pad Right switches between first and third person." + NEXT, "camera", 0x3DE, 0),
     (30, "vip_freecam", "Freecam",
-     "R3 + D-pad Left: a free camera you fly with the sticks. R3 + D-pad Left again to go back.", "camera", 0x3D5, 0),
+     "R3 + D-pad Left: a free camera you fly with the sticks. R3 + D-pad Left again to go back. "
+     "The right stick follows the game's Inverted Controls setting.", "camera", 0x3D5, 0),
     (31, "vip_weather_fix", "Weather Fix",
      "Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix.", "world", 0x3E8, 0),
     (32, "vip_rain_fix", "Rain Fix",

@@ -4,7 +4,7 @@
 #ifndef LEONIDA_FREECAM_H
 #define LEONIDA_FREECAM_H
 #define FCCFG    DIR_ "/freecam.txt"
-struct fcst { uint32_t on, prev, npad, ncam, ncamon, supp; float yaw, pitch, pos[4], right[4], fwd[4], up[4], speed, look; uint32_t ntog; };
+struct fcst { uint32_t on, prev, npad, ncam, ncamon, supp; float yaw, pitch, pos[4], right[4], fwd[4], up[4], speed, look; uint32_t ntog, inv; };
 static int g_fc_init; static uint32_t g_fc_tog; static float g_fc_speed, g_fc_look;
 static void fc_save(float speed, float look) {
     FILE *f = fopen(FCCFG, "w");
@@ -29,6 +29,15 @@ static void fc_read(float *speed, float *look) {
     }
     fclose(f);
 }
+/* The game's setting Inverted Controls: Look: 0 as it is, 1 up / down, 2 left / right, 3 both. A new player's starts as the PS5's own choice for games.
+   -1 = not read. The settings end in a mark, the second one on a PS5 set to performance. */
+#define FC_SET_LOOK 0x9ECu
+#define FC_SET_END  0xEA0u
+static int fc_inverted(void) {
+    uint64_t o = settings_obj(); uint32_t v = 0, end = 0;
+    if (!o || phys_rw(o + FC_SET_LOOK, &v, 4, 0) || phys_rw(o + FC_SET_END, &end, 4, 0) || (end != 0xCAFED00Du && end != 0xCAFEBABEu) || v > 3) return -1;
+    return (int)v;
+}
 static void fc_tick(void) {
     const struct pgroup *g = NULL;
     for (int i = 0; i < (int)(sizeof GROUPS / sizeof GROUPS[0]); i++) if (GROUPS[i].l == gFC) g = &GROUPS[i];
@@ -36,6 +45,12 @@ static void fc_tick(void) {
     struct fcst s;
     if (phys_rw(g_base + FC_S, &s, sizeof s, 0)) return;
     check_ran("Freecam", s.npad);
+    static int no_look;
+    int inv = fc_inverted();
+    if (inv >= 0 && (uint32_t)inv != s.inv && !phys_rw(g_base + FC_S + offsetof(struct fcst, inv), &inv, 4, 1))
+        lg("Freecam: looks around as the game's Inverted Controls: Look says (%s)", inv == 3 ? "both inverted" : inv == 2 ? "left / right inverted" : inv ? "up / down inverted" : "not inverted");
+    if (inv < 0 && !no_look) lg("Freecam: the game's Look setting is not readable yet: looks around as before");
+    no_look = inv < 0;
     if (!g_fc_init) {
         fc_read(&g_fc_speed, &g_fc_look);
         phys_rw(g_base + FC_S + offsetof(struct fcst, speed), &g_fc_speed, 4, 1);

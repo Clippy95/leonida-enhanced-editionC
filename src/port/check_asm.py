@@ -90,6 +90,18 @@ def check_calls(header, group):
             raise SystemExit(f"{group}: the call at {site} does not lead to the code for the function it called")
 
 
+def check_freecam(header):
+    """Freecam's two jumps: the pad's leads to the start of the cave, the camera's to cam_hook, which moves whenever the code in front of it changes."""
+    lines = body(header, "gFC")
+    if lines is None:
+        return
+    (at, _, code), *sites = ROW.findall(lines)
+    cam = bytes.fromhex(code).index(bytes.fromhex("c35056488d35")) + 1      # behind a ret: push rax, push rsi, lea rsi
+    for (site, _, new), entry in zip(sites, (0, cam), strict=True):
+        if int(site, 16) + 5 + int.from_bytes(bytes.fromhex(new)[1:5], "little", signed=True) != int(at, 16) + entry:
+            raise SystemExit(f"gFC: the jump at {site} does not lead to its hook in the cave")
+
+
 def check_asm(folder, compiled=False):
     header, nasm, checked = headers(folder), game_addr.nasm(folder), 0
     # Store and station code use several ranges. Padding between them is
@@ -140,6 +152,7 @@ def check_asm(folder, compiled=False):
             if out.read_bytes() != expected:
                 raise SystemExit(f"{name}.asm differs from {group} at {base:#x}")
         check_calls(header, "gSTK")
+        check_freecam(header)
         # code the payload writes itself: the loader in shared.h, the radio's two in data_radio.h
         blobs = [("asm/ownload", bytes.fromhex(re.search(r'char OL_HEX\[\] = "([0-9a-f]+)"', header)[1]))]
         if len(blobs[0][1]) > 128:
