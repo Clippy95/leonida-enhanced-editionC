@@ -109,7 +109,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | FPS Counter | off | The game's own hidden counter at the bottom of the screen: FPS and CPU, the average of each half second. CPU is the FPS the game's main thread alone would reach. If it is above FPS, the graphics or the frame limit hold the game back. GPU shows a dash: the game's own number for it is the frame limit most of the time. Switched live in the tab. | Yes |
 | Keep Shadow Quality | off | The game makes shadows coarser when a lot happens or you drive fast, seen as a square of other shadow around you. This keeps them as they are. It can cost some FPS. Switched live in the tab. | Partly |
 | No Heat Haze | off | No shimmering air over hot roads and in the distance on hot days. Switched live in the tab. | Yes |
-| No Yellow Tint | off | Takes the yellow-green tint out of hot, humid weather: summer haze, and storms on hot days. Very warm evenings get a little cooler. Sunny weather, cool rain, mist and overcast skies keep their colors. Switched live in the tab. | Yes |
+| No Yellow Tint | off | Takes the yellow-green tint out of hot summer days with a clear or hazy sky. Rain, storms, dark clouds, mist and normal sunny weather keep the game's colors. Switched live in the tab. | Partly |
 | Skip intro logos | off | Skips the Rockstar logo movie. | Yes |
 | Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. See [Update check](#update-check). | Yes |
 | No criminal profile | off | Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when a save loads, and the next save keeps that for good. A good one can still drop to zero. | Yes |

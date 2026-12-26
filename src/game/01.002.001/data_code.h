@@ -339,14 +339,16 @@ static const struct pline gHH[] = {
   {0x3837eff, 5, "e8ec19a702", "b800000000"},
   {0x642ab86, 5, "e865ede7ff", "b800000000"},
 };
-/* No Yellow Tint (asm/yellow_tint.asm): the temperature stays at or under that of sunny weather, the tint only while the temperature is high */
+/* No Yellow Tint (asm/yellow_tint.asm): both values stay at or under those of sunny weather while it is hot, dry and without thunder */
 #define YT_TEMP    0xD79C378u       /* f32 colour temperature of the picture */
 #define YT_TINT    0xD79C37Cu       /* f32 its tint, from violet to green */
 #define YT_TEMP_AT 0xD798740u       /* u32 their places among the shaders' values */
 #define YT_TINT_AT 0xD798744u
+#define YT_RAIN    0xD79A87Cu       /* f32 gpu_fx_density: 1 in every weather with rain, 0 in dry ones */
+#define YT_THUNDER 0xD79A770u       /* f32 vfx_thunder_chance */
 #define YT_BACK    0x14EFCD1u       /* the game's code behind the two */
 static const struct pline gYT[] = {
-  {0xe818d00, 107, "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "c5fa100553000000c5fa5d056836f8fe8b0d2afaf7fec5fa110488c5fa10053c000000c5fa5c054d36f8fec5fa590530000000c5fa58052c000000c5fa5f0524000000c5fa5d053136f8fe8b0df3f9f7fec5fa110488e9766fcdf20000403fcdcc4c3f000020410000003f"},
+  {0xe818d00, 151, "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "c5fa10257b000000c5da5c256836f8fec5da59256f000000c5d057edc5d25fe4c5da5825541bf8fec5da5825401af8fec5da5825381af8fec5da59054f000000c5fa580543000000c5fa5d052836f8fe8b0deaf9f7fec5fa110488c5da590530000000c5fa580528000000c5fa5d050936f8fe8b0dcbf9f7fec5fa110488e94e6fcdf2cdcc4c3f000048420000403f0000803e0000003f"},
   {0x14efcab, 8, "c5fa1005c5c62a0c", "e95090320d909090"},
 };
 /* Keep Shadow Quality: in fast action the game lowers three of its picture values to save time, and its shadow setup reads each
