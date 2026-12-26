@@ -202,8 +202,8 @@ static void wf_tick(void) {
     else if (action != WF_EXPIRED) notify("%s: released a weather lock a script left behind", who);
 }
 
-/* Rain changes only the cloud record pointer. Type names and cloud names
-   identify the two donors independently of their indices. */
+/* Rain changes only the cloud record pointer. The names of the type and of its
+   cloud record identify the game's own rain independently of their indices. */
 #define RF_MAXT 512
 #define RF_RECS  (WX_TYPES + 0x18)
 #define RF_REMAP (WX_TYPES + 0x54)
@@ -301,22 +301,19 @@ static int rf_index(const struct rf_key *k, uint64_t p) {
     uint64_t rel = p - k->clouds;
     return p >= k->clouds && rel < k->nc * 0x170ull && !(rel % 0x170) ? (int)(rel / 0x170) : -1;
 }
-static int rf_donor(const struct rf_key *k, const struct rf_name *names, const struct rf_type *t,
-                    const uint32_t *cloud, uint32_t base, uint32_t expected) {
+/* The cloud record of the game's own rain, -1 = not there or not what it should be. */
+static int rf_donor(const struct rf_key *k, const struct rf_name *names, const struct rf_type *t, const uint32_t *cloud) {
     uint32_t key = 0;
     int donor = -1;
-    for (unsigned i = 0; i < k->nn; ++i) if (names[i].from == base) {
+    for (unsigned i = 0; i < k->nn; ++i) if (names[i].from == RF_RAIN_NAME) {
         if (key || !names[i].to) return -1;
         key = names[i].to;
     }
     if (!key) return -1;
     for (unsigned i = 0; i < k->nt; ++i) if (t[i].name == key) {
         int r = rf_index(k, t[i].cloud);
-        if (donor >= 0 || r < 0 || cloud[r] != expected) return -1;
-        if (base == RF_RAIN_NAME) {
-            float level;
-            if (rf_level(k, t[i].modifier, &level) || level < 0.8f) return -1;
-        }
+        float level;
+        if (donor >= 0 || r < 0 || cloud[r] != RF_RAIN_CLOUD || rf_level(k, t[i].modifier, &level) || level < 0.8f) return -1;
         donor = r;
     }
     return donor;
@@ -347,41 +344,38 @@ static void rain_tick(void) {
     if (cf_prd(NULL, k.names, names, k.nn * sizeof *names)) return;
     for (unsigned i = 0; i < k.nc; i++)
         if (cf_prd(NULL, k.clouds + i * 0x170ull, &cloud[i], 4)) return;
-    int rr = rf_donor(&k, names, t, cloud, RF_RAIN_NAME, RF_RAIN_CLOUD);
-    int ro = rf_donor(&k, names, t, cloud, RF_OVERCAST_NAME, RF_OVERCAST_CLOUD);
-    if (rr < 0 || ro < 0 || rr == ro) {
-        if (g_rf_reported != 2)
-            lg("Rain fix: waiting for verified RAIN and OVERCAST, indices %d/%d, var %u", rr, ro, RF_RAIN_VAR);
+    int donor = rf_donor(&k, names, t, cloud);
+    if (donor < 0) {
+        if (g_rf_reported != 2) lg("Rain fix: waiting for the game's own rain and its clouds, var %u", RF_RAIN_VAR);
         g_rf_reported = 2;
         return;
     }
     int planned = 0, missing = 0, changed = 0, failed = 0;
-    static int target[RF_MAXT];
+    static uint8_t moves[RF_MAXT];
     for (unsigned i = 0; i < k.nt; ++i) {
-        target[i] = -1;
+        moves[i] = 0;
         int from = rf_index(&k, t[i].cloud);
         if (from < 0 || !rf_dry(cloud[from]) || !t[i].name) continue;
         float rain;
         if (rf_level(&k, t[i].modifier, &rain)) { missing++; continue; }
-        uint32_t want = rf_cloud(cloud[from], rain);
-        if (want == cloud[from]) continue;
-        target[i] = want == RF_RAIN_CLOUD ? rr : ro;
+        if (!rf_moves(cloud[from], rain)) continue;
+        moves[i] = 1;
         if (g_rf_reported != 3)
-            lg("Rain fix: type %u (%08x) rain %.2f, cloud %d -> %d", i, t[i].name, (double)rain, from, target[i]);
+            lg("Rain fix: type %u (%08x) rain %.2f, cloud %d -> %d", i, t[i].name, (double)rain, from, donor);
         planned++;
     }
     if (rf_tables(&check) || memcmp(&check, &k, sizeof k)) { rf_reset(); return; }
     if (!WEATHER_OBSERVE) for (unsigned i = 0; i < k.nt; ++i) {
-        if (target[i] < 0) continue;
+        if (!moves[i]) continue;
         struct rf_type cur;
         uint64_t at = k.types + i * sizeof *t;
-        uint64_t to = k.clouds + target[i] * 0x170ull, back;
+        uint64_t to = k.clouds + (unsigned)donor * 0x170ull, back;
         uint32_t before, after;
         int source = rf_index(&k, t[i].cloud);
         if (source < 0 || cf_prd(NULL, at, &cur, sizeof cur) || cur.name != t[i].name ||
             cur.modifier != t[i].modifier || cur.cloud != t[i].cloud ||
             cf_prd(NULL, cur.cloud, &before, 4) || before != cloud[source] ||
-            cf_prd(NULL, to, &after, 4) || after != cloud[target[i]] ||
+            cf_prd(NULL, to, &after, 4) || after != RF_RAIN_CLOUD ||
             cf_pwr(NULL, at + 0x28, &to, 8) || cf_prd(NULL, at + 0x28, &back, 8) || back != to) {
             failed++;
             continue;
@@ -391,8 +385,8 @@ static void rain_tick(void) {
         changed++;
     }
     if (g_rf_reported != 3 || changed || failed)
-        lg("Rain fix: %u types, %u clouds, %u modifiers, %u redirects, RAIN %d OVERCAST %d, %d planned, %d changed, %d unavailable, %d failed%s",
-           k.nt, k.nc, k.count, k.redirects, rr, ro, planned, changed, missing, failed,
+        lg("Rain fix: %u types, %u clouds, %u modifiers, %u redirects, rain clouds %d, %d planned, %d changed, %d unavailable, %d failed%s",
+           k.nt, k.nc, k.count, k.redirects, donor, planned, changed, missing, failed,
            WEATHER_OBSERVE ? " (observe only)" : "");
     g_rf_reported = 3;
     g_rf_left = missing + failed;

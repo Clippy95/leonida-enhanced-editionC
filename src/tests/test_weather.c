@@ -281,17 +281,15 @@ static void rows(void) {
 
 static void rain(void) {
     writes = 0;
-    assert(rf_cloud(0x6c98f28eu, 0.8f) == RF_RAIN_CLOUD);
-    assert(rf_cloud(0x6c98f28eu, 0.799f) == RF_OVERCAST_CLOUD);
-    assert(rf_cloud(0x6c98f28eu, NAN) == 0x6c98f28eu);
-    assert(rf_cloud(0x6c98f28eu, 0.0f) == 0x6c98f28eu);
-    assert(rf_cloud(0x6c98f28eu, 2.0f) == 0x6c98f28eu);
-    assert(rf_cloud(1234, 1.0f) == 1234);
+    const uint32_t scattered = 0x6c98f28eu, thicklayer = 0x147a144fu;
+    assert(rf_moves(scattered, 1.0f) && rf_moves(scattered, 0.2f));
+    assert(!rf_moves(scattered, NAN) && !rf_moves(scattered, 0.0f) && !rf_moves(scattered, 2.0f));
+    assert(!rf_moves(thicklayer, 0.6f) && !rf_moves(RF_RAIN_CLOUD, 0.2f));   /* the game's own drizzle and rain stay */
     u32(g_base + WX_TYPES, 5);
     u32(g_base + WX_TYPES + 4, 3);
     u64(g_base + WX_TYPES + 0x38, 0x4000);
     u64(g_base + RF_RECS, 0x5000);
-    u32(0x5000, RF_OVERCAST_CLOUD);
+    u32(0x5000, thicklayer);
     u32(0x5170, RF_RAIN_CLOUD);
     u32(0x52e0, 0x6c98f28eu);
     struct rf_type t[5] = {
@@ -302,7 +300,7 @@ static void rain(void) {
     put(0x4000, t, sizeof t);
     u32(g_base + RF_REMAP, 2);
     u64(g_base + RF_REMAP + 4, 0x6000);
-    const struct rf_name names[] = {{RF_OVERCAST_NAME,11}, {RF_RAIN_NAME,12}};
+    const struct rf_name names[] = {{0xbb898d2du,11}, {RF_RAIN_NAME,12}};
     put(0x6000, names, sizeof names);
     u64(g_base + CF_DICT_PTR, 0x7000);
     u32(g_base + CF_DICT_N, 2);
@@ -325,7 +323,7 @@ static void rain(void) {
     assert(writes == 0); /* A wrong rain ID must fail donor verification. */
     u32(0x9000, RF_RAIN_VAR);
     u32(0x9100, RF_RAIN_VAR);
-    u32(0x5170, RF_OVERCAST_CLOUD);
+    u32(0x5170, thicklayer);
     timestamp += 5000;
     rain_tick();
     assert(writes == 0);
@@ -340,7 +338,7 @@ static void rain(void) {
     assert(writes == (WEATHER_OBSERVE ? 0 : 2));
     assert(!cf_prd(NULL, 0x4000, t, sizeof t));
     assert(t[2].cloud == (WEATHER_OBSERVE ? 0x52e0 : 0x5170));
-    assert(t[3].cloud == (WEATHER_OBSERVE ? 0x52e0 : 0x5000));
+    assert(t[3].cloud == (WEATHER_OBSERVE ? 0x52e0 : 0x5170));
     assert(t[4].cloud == 0x52e0);
     timestamp += 70000;
     rain_tick();
