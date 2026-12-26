@@ -1180,6 +1180,7 @@ static int gdr_get(void) { return live_get("Gore dead bodies"); }
 static int gdr_set(int v) { return live_set("Gore dead bodies", v); }
 static int hhr_get(void) { return live_get("No Heat Haze"); }
 static int hhr_set(int v) { return live_set("No Heat Haze", v); }
+#include "fps_counter.h"
 static int exr_get(void) { return live_get("Explosion dismemberment"); }
 static int exr_set(int v) { return live_set("Explosion dismemberment", v); }
 #if HAS_CLOTHES
@@ -1234,6 +1235,7 @@ static const struct orow OROWS[] = {
     { OWNTOG_TITLE_26, OWNTOG_VAL_26, "vip_pro_preset", "PS5 Pro preset",
       { "PS5 preset on PS5 Pro with PSSR", "PS5 preset on PS5 Pro with TAA" }, OR_PRO, NULL, NULL },
     { OWNTOG_TITLE_27, OWNTOG_VAL_27, "vip_pssr_exposure", "PSSR auto exposure", { "PSSR auto exposure" }, NULL, NULL, NULL },
+    { OWNTOG_TITLE_55, OWNTOG_VAL_55, "vip_fps_counter", "FPS counter", { "FPS counter" }, NULL, fpr_get, fpr_set },
     { OWNTOG_TITLE_54, OWNTOG_VAL_54, "vip_no_heat_haze", "No Heat Haze", { "No Heat Haze" }, NULL, hhr_get, hhr_set },
     { OWNTOG_TITLE_29, OWNTOG_VAL_29, "vip_first_person", "First person", { "First person" }, NULL, NULL, NULL },
     { OWNTOG_TITLE_30, OWNTOG_VAL_30, "vip_freecam", "Freecam", { "Freecam" }, NULL, fcr_get, fcr_set },
@@ -1625,6 +1627,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
         hz_tick();
         rate_tick();
         if (IS_HERE(gFC)) fc_tick();
+        if (IS_HERE(gFP)) fp_tick();
         if (g_own && steering >= 0 && g_on[steering]) {
             uint32_t frames = 0;
             if (!phys_rw(g_base + 0xE803888u, &frames, sizeof frames, 0)) check_ran("Smooth steering", frames);

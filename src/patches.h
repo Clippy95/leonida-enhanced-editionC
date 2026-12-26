@@ -24,6 +24,7 @@ static const struct pline NOT_HERE[] = LEFT_OUT;
 SHAPE(gL, 4);     /* LENS_LINES of its own, then the force lines No Bloom shares (live_code.h) */
 SHAPE(gGY, 6);    /* the constants, the code, the site */
 SHAPE(gSS, 2);    /* the cave, the site */
+SHAPE(gFP, 2);    /* the cave, the site */
 SHAPE(gCAL, 2);   /* the cave, the site */
 SHAPE(gW21, 3);   /* the cave, the projection site, the aspect site */
 SHAPE(gW32, 3);
@@ -46,6 +47,7 @@ static const struct pgroup GROUPS[] = {
   {"No Motion Blur", 0, LINES(gMB)},
   {"No Bloom", 0, LINES(gNB)},
   {"No Heat Haze", 0, LINES(gHH)},
+  {"FPS counter", 0, LINES(gFP)},
   {"No Camera Shake", 0, LINES(gCS)},
   {"Freecam", 0, LINES(gFC)},
   {"Gyro aim", 0, LINES(gGY)},

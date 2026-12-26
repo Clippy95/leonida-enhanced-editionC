@@ -102,6 +102,19 @@ def check_freecam(header):
             raise SystemExit(f"gFC: the jump at {site} does not lead to its hook in the cave")
 
 
+def check_fps_counter(header):
+    """The FPS counter's jumps: the site's leads to the start of the cave, and its last jump to the way out of the game's update."""
+    lines = body(header, "gFP")
+    if lines is None:
+        return
+    (at, _, code), (site, _, new) = ROW.findall(lines)
+    at, code = int(at, 16), bytes.fromhex(code)
+    to = lambda a, b: a + 5 + int.from_bytes(b[1:5], "little", signed=True)
+    named = {n: int(v, 16) for n, v in re.findall(r"#define (FP_EXIT)\s+(0x[0-9A-F]+)u", header)}
+    if to(int(site, 16), bytes.fromhex(new)) != at or to(at + len(code) - 5, code[-5:]) != named["FP_EXIT"]:
+        raise SystemExit("gFP: a jump does not lead where it should")
+
+
 def check_asm(folder, compiled=False):
     header, nasm, checked = headers(folder), game_addr.nasm(folder), 0
     # Store and station code use several ranges. Padding between them is
@@ -111,6 +124,7 @@ def check_asm(folder, compiled=False):
         ("gV", [1], "asm/fov_fp"),
         ("gFC", [0], "asm/freecam"),
         ("gWR", [0], "asm/weather_req"),
+        ("gFP", [0], "asm/fps_counter"),
         ("gSE", [0], "asm/season"),
         ("gNCP", [0], "asm/profile_clamp_set"),
         ("gNCP", [1], "asm/profile_clamp_load"),
@@ -153,6 +167,7 @@ def check_asm(folder, compiled=False):
                 raise SystemExit(f"{name}.asm differs from {group} at {base:#x}")
         check_calls(header, "gSTK")
         check_freecam(header)
+        check_fps_counter(header)
         # code the payload writes itself: the loader in shared.h, the radio's two in data_radio.h
         blobs = [("asm/ownload", bytes.fromhex(re.search(r'char OL_HEX\[\] = "([0-9a-f]+)"', header)[1]))]
         if len(blobs[0][1]) > 128:
