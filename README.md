@@ -92,7 +92,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | Weather fix | on | Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix. | Yes |
 | Rain fix | on | Rain days really rain, under a dark, cloudy sky. Without it the forecast says rain but the sky and roads stay dry, because the season rain types have no rain clouds. The 01.003 game update did not fix this. | Yes |
 | Water Sun Fix | off | The sun's path on water dims when clouds cover the sun. It can take about half a minute to show after you switch it on. | Yes |
-| Weather | 0 | Pick one of 17 kinds of weather, 0 = the game's own. A mission's weather goes first, and your pick returns after it. | Yes |
+| Weather | 0 | Pick one of 17 kinds of weather, 0 = the game's own. The sky changes over about 20 seconds. A mission's weather goes first, and your pick returns after it. | Yes |
 | Time of Day | 0 | 1 to 23 sets the clock to that hour at once, 0 leaves it alone. It also changes the clock during a mission, and saves keep the new time. | Yes |
 | Close game fix | on for 01.002.001, off for 01.003.001 | Close Game after loading a save no longer hangs with CE-108255-1. GTA VI 01.003.001 closed without it in every test. A setting you already have stays as it is. | Yes |
 | Remote Play vibration fix | off | Controller vibration over Remote Play. | Partly |
