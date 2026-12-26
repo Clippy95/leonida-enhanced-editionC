@@ -131,7 +131,7 @@ Limits of Menu Music on 2 (radio):
 - After Photo Studio or the PS button it is silent until you close the menu.
 - A new radio volume counts once you close the menu.
 
-"Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). 01.002.001 got a shorter test on the same console. Yes: seen working or measured in the game.
+"Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). 01.002.001 got a shorter test on the same console, without the options that are new in 3.1.0. Yes: seen working or measured in the game.
 Partly: switched on and checked in the game's memory or the log, not seen on screen.
 
 ### Weather
