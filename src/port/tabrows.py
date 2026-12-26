@@ -92,8 +92,8 @@ ROWS = [
     (27, "vip_pssr_exposure", "PSSR Auto Exposure",
      "PS5 Pro with PSSR only: less sky flashing when you drive fast." + NEXT, "performance", 0x3E4, 0),
     (55, "vip_fps_counter", "FPS Counter",
-     "The game's own counter at the bottom of the screen: FPS, CPU and GPU, the average of each half second. CPU and GPU are "
-     "the FPS each of them alone would reach, so the lower one is what holds the game back.", "performance", 0x3E3, 0),
+     "The game's own counter at the bottom of the screen, the average of each half second. CPU (main thread only) and GPU: the FPS "
+     "each alone would reach. If both are above FPS, the frame limit or something else holds the game back.", "performance", 0x3E3, 0),
     (54, "vip_no_heat_haze", "No Heat Haze",
      "No shimmering air over hot roads and in the distance on hot days.", "picture", 0x3DF, 0),
     (56, "vip_no_yellow_tint", "No Yellow Tint",

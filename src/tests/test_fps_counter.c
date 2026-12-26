@@ -164,6 +164,8 @@ int main(void) {
     uint32_t shown = BOX.shown;
     play(20, 20, 3, 1, 1); timer.start += 600000000; U32(FP_FRAME) += 100;
     assert(update() == PRINT && BOX.shown <= shown + 1 && near_(g_xmm0, 50)); play(20, 20, 30, 1, 1); assert(near_(g_xmm0, 50));
+    /* the game's clock began again, lower than before: half a second later the numbers go on */
+    timer.start = 1000; shown = BOX.shown; play(5, 5, 250, 1, 1); assert(BOX.shown >= shown + 2 && near_(g_xmm0, 200)); play(20, 20, 60, 1, 1);
     /* a load took the HUD and its screen: made again */
     makes = 0; counter.screen = NULL; assert(update() == PRINT && !at(FP_ON)[2] && update() == PRINT && makes == 1 && counter.screen);
 

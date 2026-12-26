@@ -68,6 +68,7 @@ org CAVE
         cmp     qword [r12 + TIME0], 0
         je      .start
         sub     rax, [r12 + TIME0]
+        js      .start                  ; the clock began again: a new half second
         vcvtsi2sd xmm0, xmm4, rax
         vcvtss2sd xmm1, xmm4, [R(FP_TICK_MS)]
         vmulsd  xmm0, xmm0, xmm1        ; ms since the start
