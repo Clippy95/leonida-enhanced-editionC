@@ -55,7 +55,7 @@ static void game_cont(void) {}
 #define PIN    WF_PINNED
 #define ROW_WX OWNTOG_VAL_46
 #define ROW_TD OWNTOG_VAL_47
-enum { STORY, SUNNY, CLOUDS, SUMMER_HAZE, OVERCAST, DARK_CLOUDS, MIST, FOG, THICK_FOG, DRIZZLE, LIGHT_RAIN, RAIN, HEAVY_RAIN, DRY_LIGHTNING, RAIN_AND_THUNDER, THUNDERSTORM, HURRICANE };
+enum { STORY, SUNNY, CLOUDS, SUMMER_HAZE, OVERCAST, FOG, THICK_FOG, DRIZZLE, LIGHT_RAIN, RAIN, HEAVY_RAIN, RAIN_AND_THUNDER, THUNDERSTORM, HURRICANE };
 static int sched = 19;                          /* the type the season's schedule has now */
 static struct wf_clock now_c;
 static void game(void) {                        /* one second of the game: the request hook, the schedule, the timed change */
@@ -93,7 +93,7 @@ static void game(void) {                        /* one second of the game: the r
 static void run(int seconds) { while (seconds--) { world_tick(); game(); } }
 static int sky(void) { return get(WR_CUR); }
 static void fresh(void) {
-    static const uint8_t pick[WR_N] = { 0, 21, 27, 32, 31, 29, 22, 24, 25, 40, 20, 36, 35, 42, 41, 43, 45 };
+    static const uint8_t pick[WR_N] = { 0, 21, 27, 32, 31, 24, 25, 40, 20, 36, 35, 44, 43, 45 };
     memset(weather, 0, sizeof weather); memset(box, 0, sizeof box); memset(vals, 0, sizeof vals); memset(heap, 0, sizeof heap);
     hooked = hook_bad = write_bad = live_writes = writes = notes = logs = 0; sched = 19;
     now_c = (struct wf_clock){0,17,7,2019,16,0,0,0};
@@ -190,7 +190,7 @@ static void weather_rows(void) {
 static void names(void) {                       /* the same order as the names on the row, see test_weather_names.c */
     char all[300] = "";
     for (int i = 1; i < WR_N; i++) strcat(strcat(all, WR_NAME[i]), "|");
-    assert(!strcmp(all, "Sunny|Clouds|Summer haze|Overcast|Dark clouds|Mist|Fog|Thick fog|Drizzle|Light rain|Rain|Heavy rain|Dry lightning|Rain and thunder|Thunderstorm|Hurricane|") && !strcmp(WR_NAME[HURRICANE], "Hurricane"));
+    assert(!strcmp(all, "Sunny|Clouds|Summer haze|Overcast|Fog|Thick fog|Drizzle|Light rain|Rain|Heavy rain|Rain and thunder|Thunderstorm|Hurricane|") && !strcmp(WR_NAME[HURRICANE], "Hurricane"));
     for (int i = 1; i < WR_N; i++) for (int k = 1; k < i; k++) assert(strcmp(WR_KEY[i], WR_KEY[k]));   /* none twice */
 }
 static void clock_rows(void) {

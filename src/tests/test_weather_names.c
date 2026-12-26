@@ -160,7 +160,7 @@ int main(void) {
     assert(tab(rec + 0x10, 4) == joaat_l("vip_weather") && tab(rec + 0x18, 4) == 2 && tab(rec + 0x1C, 4) == WN_LIST);
     assert(!tab(rec + 0x28, 4) && tab(rec + 0x2C, 4) == WN_N - 1 && tab(rec + 0x30, 4) == 1 && !tab(rec + 0x34, 4) && tab(rec + 0x38, 4) == WN_N - 1);
     for (int o = 0; o < WN_N; o++) { label(wn_key(o), s); strcat(strcat(all, s), "|"); }
-    assert(!strcmp(all, "Story|Sunny|Clouds|Summer haze|Overcast|Dark clouds|Mist|Fog|Thick fog|Drizzle|Light rain|Rain|Heavy rain|Dry lightning|Rain and thunder|Thunderstorm|Hurricane|"));
+    assert(!strcmp(all, "Story|Sunny|Clouds|Summer haze|Overcast|Fog|Thick fog|Drizzle|Light rain|Rain|Heavy rain|Rain and thunder|Thunderstorm|Hurricane|"));
     for (uint32_t i = 0, n = (uint32_t)tab(0xE806400, 8); i < n; i++) for (int o = 0; o < WN_OLD; o++) assert(tab(0xE806408 + 16 * i, 8) != WN_GAME[o]);
     puts("Weather name checks passed");
     return 0;

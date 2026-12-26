@@ -113,13 +113,14 @@ static int row_changed(struct row_pick *p, uint32_t v) {
 /* ------------------------------------------------------------ in the game */
 /* The row's options, in the order of its names in port/tabrows.py, and the game's weather type for each. All types that rain have a sky it
    falls from in the game's own data, so none hangs on Rain Fix. The game's "thunder storm" rains at 0.6 of the most there is, a few minutes
-   after it began: it is Rain and thunder. Its "tropical storm" has the rain of Heavy rain and Hurricane and the most lightning: Thunderstorm. */
+   after it began: it is Rain and thunder. Its "tropical storm" has the rain of Heavy rain and Hurricane and the most lightning
+   of all with rain: Thunderstorm. */
 #define WR_N WN_N
-static const char *const WR_KEY[WR_N] = { NULL, "am_sunny", "am_clouds", "am_haze_su", "am_overcast", "am_mixed_heavy", "am_misty", "am_fog",
-    "am_veryfoggy", "am_drizzle", "am_shower_thick_sp", "am_rain", "am_heavyrain", "am_thunder_lightning", "am_thunder_storm",
+static const char *const WR_KEY[WR_N] = { NULL, "am_sunny", "am_clouds", "am_haze_su", "am_overcast", "am_fog",
+    "am_veryfoggy", "am_drizzle", "am_shower_thick_sp", "am_rain", "am_heavyrain", "am_thunder_storm",
     "am_tropical_storm", "am_hurricane" };
-static const char *const WR_NAME[WR_N] = { "the game's weather", "Sunny", "Clouds", "Summer haze", "Overcast", "Dark clouds", "Mist", "Fog",
-    "Thick fog", "Drizzle", "Light rain", "Rain", "Heavy rain", "Dry lightning", "Rain and thunder", "Thunderstorm", "Hurricane" };
+static const char *const WR_NAME[WR_N] = { "the game's weather", "Sunny", "Clouds", "Summer haze", "Overcast", "Fog",
+    "Thick fog", "Drizzle", "Light rain", "Rain", "Heavy rain", "Rain and thunder", "Thunderstorm", "Hurricane" };
 static struct wr_state g_wr;
 static struct row_pick g_wr_row, g_td_row;
 static int g_wr_busy, g_wr_told;  /* a script has the weather, and the player was told since the last pick */

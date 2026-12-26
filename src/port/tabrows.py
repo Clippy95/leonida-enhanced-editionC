@@ -165,7 +165,7 @@ ROWS = [
     # Not settings: 0 in every new game (src/world_rows.h).
     (46, "vip_weather", "Weather",
      "Stays until you pick Story or close the game. Story is the game's own weather. A mission's weather goes first, yours comes back "
-     "after it. Thunderstorm has the heaviest rain and the most lightning.", "weather", 0x3EB, 16),
+     "after it. Thunderstorm has the heaviest rain.", "weather", 0x3EB, 13),
     (47, "vip_time_of_day", "Time of Day",
      "1-23 sets the clock to that hour of the same day at once, during a mission too. An earlier hour turns the clock "
      "back. Time keeps running, and saves keep the new time. 0 = leave the clock alone.", "weather", 0x3EA, 23),
@@ -174,8 +174,8 @@ ROWS = [
 # Rows that show a name instead of their number: the row's key -> the game's option list the row uses and the names, option 0 up. The list is
 # one no row of the game shows; weather_names.h puts a list of ours in its place, with the keys of these labels (row key _0, _1, ...).
 LISTS = {
-    "vip_weather": (0x6D126853, ("Story", "Sunny", "Clouds", "Summer haze", "Overcast", "Dark clouds", "Mist", "Fog", "Thick fog", "Drizzle", "Light rain",
-                                 "Rain", "Heavy rain", "Dry lightning", "Rain and thunder", "Thunderstorm", "Hurricane")),
+    "vip_weather": (0x6D126853, ("Story", "Sunny", "Clouds", "Summer haze", "Overcast", "Fog", "Thick fog", "Drizzle", "Light rain",
+                                 "Rain", "Heavy rain", "Rain and thunder", "Thunderstorm", "Hurricane")),
 }
 
 # Texts that are not true for every version: version -> {key of the row: description}. 01.002.001 does not put a wrong

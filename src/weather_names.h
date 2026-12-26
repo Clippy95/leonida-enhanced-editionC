@@ -10,7 +10,7 @@
 #define LEONIDA_WEATHER_NAMES_H
 
 #define WN_LIST  0x6D126853u
-#define WN_N     17                 /* options of the row, as in tabrows.py */
+#define WN_N     14                 /* options of the row, as in tabrows.py */
 #define WN_BOX   0xE818E00u         /* struct wn_own */
 #define WN_OLD   10
 static const uint32_t WN_GAME[WN_OLD] = { 0x3EE7FD18, 0x2C1D9043, 0xE15BD158, 0x3D5DFBCB, 0x1BB37A9B, 0x68292FDC, 0x4A995F1D, 0x7E01B79A,

@@ -127,7 +127,7 @@ static void water(void) {
 static void weather(void) {
     struct wr_box b = { .req = 1, .type = 43 };
     world_new_game(); word(WF_PINNED, -1); assert(is("Weather", CHECK_OK, "the game's weather, pin -1"));
-    g_wr_row.used = 15;                                        /* picked in the pause menu: the game's clock stands still */
+    g_wr_row.used = 12;                                        /* picked in the pause menu: the game's clock stands still */
     memcpy(image + WR_BOX, &b, sizeof b);
     paused(500); assert(is("Weather", CHECK_WAITS, "Thunderstorm, pin -1, asked, the game has not taken it yet"));
     looks(42);

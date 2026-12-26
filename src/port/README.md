@@ -77,7 +77,7 @@ The Weather fix released a stuck pin after 24 game hours, with the clock pushed 
 dismemberment only has its byte checked: no explosion close to a person was seen.
 
 The settings tab has a row for every option: 54 rows in nine sections,
-155 label keys. [layout.py](layout.py) makes the tab of every
+159 label keys. [layout.py](layout.py) makes the tab of every
 version from 1.2.0's, its code included; [tabrows.py](tabrows.py) adds 34 rows to the relocated data, gives the seven Gyro rows one description each and No Motion Blur a new one.
 Weather and Time of Day are own rows ([world_rows.h](../world_rows.h)):
 the two game settings their 1.2.0 versions borrowed stay untouched.
