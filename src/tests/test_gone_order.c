@@ -18,7 +18,7 @@ int main(void) {
     check("vipatch.c", "radio_label_live()) ri_label();", "if (g_own_gone) { alive = 0; break; }");
     check("radio_runtime.h", "    if (g_tab_ready) ri_label();", "if (g_own_gone) return 0;");
     check("radio_runtime.h", "    ri_picture();", "if (g_own_gone) return 0;");
-    check("radio_runtime.h", "held_text_move(RI_HASH, str, buf);", "if (g_own_gone) return;");
+    check("radio_label.h", "held_text_move(RI_HASH, str, buf);", "if (g_own_gone) return;");
     puts("after what can see the game close: ok");
     return 0;
 }
