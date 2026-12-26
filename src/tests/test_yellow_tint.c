@@ -144,6 +144,8 @@ static void jumps(void) {
 int main(void) {
     image = mmap(NULL, IMAGE, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     assert(image != MAP_FAILED);
+    memset(image + (gYT[0].rva & ~0xFFFFu), 0xCC, 0x30000);    /* the own block around it: a jump beside the code stops there */
+    memset(image + SKY, 0, 16);
     assert(N_LINES(gYT) == 2 && gYT[1].n == 8);
     write_line(&gYT[0]); write_line(&gYT[1]);
     image[YT_BACK] = 0xC3;

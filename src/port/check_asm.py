@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 SRC = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(SRC))
 import game_addr
-from check_caves import games
+from check_caves import games, zones
 
 ROW = re.compile(r'\{(0x[\da-f]+),\s*(\d+),\s*"[\da-f]+",\s*"([\da-f]+)"\}')
 
@@ -128,6 +128,34 @@ def check_prone(header):
         raise SystemExit("gPRN: a call does not lead where it should")
 
 
+# Ways into a group's code that are not at the start of one of its lines. None: checked one by one, in check_freecam and check_linked.
+ENTRIES = {"gFC": None, "gNC": None, "gBG": None, "gBP": None, "gW21": (0x26,), "gW32": (0x26,), "gV": (0x0A, 0x1E, 0x51),
+           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,)}
+
+
+def check_sites(folder, header):
+    """Every jump and call that a line puts into the game's code: if it leads to where our code goes, it leads to a way into code of its own group."""
+    places, wrong, seen = zones(folder), [], 0
+    for group in re.findall(r"struct pline (\w+)\[\] = \{", header):
+        rows = [(int(a, 16), bytes.fromhex(new)) for a, _, new in ROW.findall(body(header, group) or "")]
+        for site, new in rows:
+            if any(lo <= site < hi for lo, hi in (places["own"], places["text"])):
+                continue
+            for i in range(len(new) - 4):
+                if new[i] not in (0xE8, 0xE9) and not (i and new[i - 1] == 0x0F and 0x80 <= new[i] < 0x90):
+                    continue
+                to = site + i + 5 + int.from_bytes(new[i + 1:i + 5], "little", signed=True)
+                if not any(lo <= to < hi for lo, hi in (places["own"], places["text"])):
+                    continue
+                seen += 1
+                at = [to - a for a, code in rows if a <= to < a + len(code)]
+                if not at or at[0] and ENTRIES.get(group, ()) is not None and at[0] not in ENTRIES.get(group, ()):
+                    wrong.append(f"{group}: the jump at {site + i:#x} leads to {to:#x}, " + (f"{at[0]:#x} into its code, no way in" if at else "none of its code is there"))
+    if wrong:
+        raise SystemExit("\n".join(wrong))
+    return seen
+
+
 def check_asm(folder, compiled=False):
     header, nasm, checked = headers(folder), game_addr.nasm(folder), 0
     # Store and station code use several ranges. Padding between them is
@@ -180,6 +208,7 @@ def check_asm(folder, compiled=False):
             subprocess.run(["nasm", "-f", "bin", *nasm, *flags, "-o", out, source_of(folder, name)], check=True)
             if out.read_bytes() != expected:
                 raise SystemExit(f"{name}.asm differs from {group} at {base:#x}")
+        sites = check_sites(folder, header)
         check_calls(header, "gSTK")
         check_freecam(header)
         check_fps_counter(header)
@@ -205,7 +234,7 @@ def check_asm(folder, compiled=False):
                 check_linked(Path(tmp), header, link, "undress", "gNC", ("guard_entry", "pad_entry", "tick", "script_capture", "script_capture"))
             check_linked(Path(tmp), header, link, "baggie", "gBG", ("ask_entry", "ask_entry", "started", "event_entry"))
             check_linked(Path(tmp), header, link, "bagpic", "gBP", ("draw_entry", "request_entry", "wrap_entry"))
-    print(f"assembly {Path(folder).name}: {checked + len(blobs)} outputs match embedded bytes")
+    print(f"assembly {Path(folder).name}: {checked + len(blobs)} outputs match embedded bytes, {sites} jumps lead into their code")
 
 
 if __name__ == "__main__":
