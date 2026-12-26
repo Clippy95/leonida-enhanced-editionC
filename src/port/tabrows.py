@@ -100,7 +100,8 @@ ROWS = [
     (54, "vip_no_heat_haze", "No Heat Haze",
      "No shimmering air over hot roads and in the distance on hot days.", "picture", 0x3DF, 0),
     (56, "vip_no_yellow_tint", "No Yellow Tint",
-     "Takes the yellow-green tint out of hazy summer weather. Colors in normal sunny weather stay the same.", "picture", 0x3DE, 0),
+     "Takes the yellow-green tint out of hazy summer weather. Rain, mist and overcast skies lose some green too, and very warm "
+     "evenings get a little cooler. Normal sunny weather stays the same.", "picture", 0x3DE, 0),
     (28, "vip_tp_fov", "Third Person FOV",
      "0 = Off: the game's own view. 1-74 widens or narrows the third-person view: 14 = 100 %, each step 5 % "
      "(35 % to 400 %). The value is also saved in fov.txt. Not used while Ultrawide is on.", "camera", 0x3E2, 74),

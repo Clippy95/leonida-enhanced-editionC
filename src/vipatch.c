@@ -1557,7 +1557,7 @@ static void own_tick(void) {
             bad++; continue;
         }
         if (g->l == gFC && st == S_ORIG && !fc_place_ok()) { lg("%s: SKIPPED (its place in memory is not free)", g->name); bad++; continue; }
-        if (st != S_ORIG || (g->l == gSS ? ss_apply() : g->l == gNC || g->l == gFC || g->l == gCAK || g->l == gPRN ? live_write(g->l, g->n, 1) :
+        if (st != S_ORIG || (g->l == gSS ? ss_apply() : g->l == gNC || g->l == gFC || g->l == gCAK || g->l == gPRN || g->l == gYT ? live_write(g->l, g->n, 1) :
                              g->l == gMR ? mm_set(2) : apply_group(g_base, g))) {
             lg("%s: SKIPPED (own memory block %s, state %d)", g->name, g_own ? "there" : "not made", st);
             if (g->l == g_names && g_own) {
