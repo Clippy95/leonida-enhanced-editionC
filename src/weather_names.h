@@ -92,7 +92,10 @@ static int wn_put(void) {
     if (cf_prd(NULL, g_base + WN_BOX, &is, sizeof is)) return -1;
     if (memcmp(&is, &want, sizeof is) &&
         (cf_pwr(NULL, g_base + WN_BOX, &want, sizeof want) || cf_prd(NULL, g_base + WN_BOX, &is, sizeof is) || memcmp(&is, &want, sizeof is))) return -1;
-    return list == ours || !cf_pwr(NULL, at, &ours, 8) ? 1 : -1;
+    if (list == ours) return 1;
+    uint64_t now = 0;                   /* the array goes with the menu: found once more right before the write, its last read is this very entry */
+    if (wn_find(&now) != at || now != list) return 0;
+    return cf_pwr(NULL, at, &ours, 8) ? -1 : 1;
 }
 static int g_wn_told, g_wn_in;    /* tries without the names; the last look found them in */
 static int64_t g_wn_at;           /* the next look */

@@ -107,9 +107,9 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | No Vignette, No lens flare, No Bloom | off | Picture options, switched live in the tab. | Yes |
 | No Dark Edges, No depth of field, No Motion Blur, No Camera Shake | off | Picture options, switched live in the tab. The blur behind the radio wheel stays. | Yes |
 | FPS Counter | off | The game's own hidden counter at the bottom of the screen: FPS and CPU, the average of each half second. CPU is the FPS the game's main thread alone would reach. If it is above FPS, the graphics or the frame limit hold the game back. GPU shows a dash: the game's own number for it is the frame limit most of the time. Switched live in the tab. | Yes |
-| Keep Shadow Quality | off | The game makes shadows coarser when a lot happens or you drive fast, seen as a square of other shadow around you. This keeps them as they are. It can cost some FPS. Switched live in the tab. | Not yet |
-| No Heat Haze | off | No shimmering air over hot roads and in the distance on hot days. Switched live in the tab. | Not yet |
-| No Yellow Tint | off | Takes the yellow-green tint out of hazy summer weather. Very warm evenings get a little cooler. Normal sunny weather, rain, mist and overcast skies keep their colors. Switched live in the tab. | Yes |
+| Keep Shadow Quality | off | The game makes shadows coarser when a lot happens or you drive fast, seen as a square of other shadow around you. This keeps them as they are. It can cost some FPS. Switched live in the tab. | Partly |
+| No Heat Haze | off | No shimmering air over hot roads and in the distance on hot days. Switched live in the tab. | Yes |
+| No Yellow Tint | off | Takes the yellow-green tint out of hot, humid weather: summer haze, and storms on hot days. Very warm evenings get a little cooler. Sunny weather, cool rain, mist and overcast skies keep their colors. Switched live in the tab. | Yes |
 | Skip intro logos | off | Skips the Rockstar logo movie. | Yes |
 | Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. See [Update check](#update-check). | Yes |
 | No criminal profile | off | Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when a save loads, and the next save keeps that for good. A good one can still drop to zero. | Yes |
@@ -140,7 +140,7 @@ Partly: switched on and checked in the game's memory or the log, not seen on scr
 - **Sky:** Sunny, Clouds, Summer haze, Overcast, Dark clouds (windy, no rain), Mist, Fog, Thick fog.
 - **Rain:** Drizzle, Light rain, Rain, Heavy rain.
 - **Storms:** Dry lightning (no rain), Rain and thunder, Thunderstorm, Hurricane. Thunderstorm has the heaviest rain and the most lightning.
-- Rain and thunder can take a few minutes until the rain begins. That is how the game makes it.
+- Light rain and Rain and thunder can take a few minutes until the rain begins. That is how the game makes them.
 - Summer haze is yellow-green in the game too. No Yellow Tint takes that out.
 
 ### Manifesticks

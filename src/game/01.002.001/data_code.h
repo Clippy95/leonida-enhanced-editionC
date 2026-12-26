@@ -339,7 +339,7 @@ static const struct pline gHH[] = {
   {0x3837eff, 5, "e8ec19a702", "b800000000"},
   {0x642ab86, 5, "e865ede7ff", "b800000000"},
 };
-/* No Yellow Tint (asm/yellow_tint.asm): the two values stay at or under those of sunny weather */
+/* No Yellow Tint (asm/yellow_tint.asm): the temperature stays at or under that of sunny weather, the tint only while the temperature is high */
 #define YT_TEMP    0xD79C378u       /* f32 colour temperature of the picture */
 #define YT_TINT    0xD79C37Cu       /* f32 its tint, from violet to green */
 #define YT_TEMP_AT 0xD798740u       /* u32 their places among the shaders' values */

@@ -22,11 +22,24 @@ static uint8_t *mem(uint64_t a, size_t n) {
     if (a >= g_base + 0xE818000 && a + n <= g_base + 0xE819000) return own + (a - g_base - 0xE818000);
     return a < HEAP || a - HEAP > sizeof heap - n ? NULL : heap + (a - HEAP);
 }
-static int cf_prd(void *c, uint64_t a, void *p, size_t n) { (void)c; uint8_t *s = mem(a, n); if (!s) return -1; memcpy(p, s, n); return 0; }
 static uint64_t the_place;                                    /* the pointer in the array: the only thing of the game's that may change */
+static int reads, goes_at, how, went;                         /* after that many reads the array is another one */
+static void array_goes(void) {
+    uint64_t v = 5; went = 1;
+    if (how == 0) root_ptr = 0;
+    if (how == 1) memcpy(mem(the_place, 8), &v, 8);
+    if (how == 2) memcpy(mem(the_place - 8, 4), &v, 4);
+}
+static int cf_prd(void *c, uint64_t a, void *p, size_t n) {
+    (void)c; uint8_t *s = mem(a, n); if (!s) return -1;
+    memcpy(p, s, n);
+    if (++reads == goes_at) array_goes();
+    return 0;
+}
 static int cf_pwr(void *c, uint64_t a, const void *p, size_t n) {
     (void)c; writes++;
     if (writes == no_write) return -1;
+    assert(a != the_place || !went);
     assert(a == the_place ? n == 8 : a >= g_base + 0xE818E00 && a + n <= g_base + 0xE818FA0);
     uint8_t *s = mem(a, n); if (!s) return -1;
     if (!lost) memcpy(s, p, n);
@@ -59,7 +72,7 @@ static void fresh(uint32_t lists, uint32_t place, int groups) {
         while (b->full[i] >= 0) i++;
         b->full[i] = (int8_t)(h & 0x7F); b->o[i].option = o; b->o[i].key = WN_GAME[o];
     }
-    logs = writes = no_write = 0; ms = 0; g_wn_at = g_wn_told = g_wn_in = 0;
+    logs = writes = no_write = reads = goes_at = went = 0; ms = 0; g_wn_at = g_wn_told = g_wn_in = 0;
 }
 /* the game's lookup of an option's text, step by step as at 0x51CF92B; 0 = none */
 static uint32_t text_of(uint64_t at, uint32_t option) {
@@ -135,6 +148,10 @@ int main(void) {
     for (int w = 1; w < 3; w++) { fresh(193, 81, 1); no_write = w; assert(wn_put() == -1 && in_array() == HEAP + LIST); no_write = 0; assert(wn_put() == 1 && named()); }
     fresh(193, 81, 1); dead = g_base + 0xE818E60; assert(wn_put() == -1 && in_array() == HEAP + LIST); dead = 0;
     fresh(193, 81, 1); lost = 1; assert(wn_put() == -1 && writes == 1); lost = 0;   /* our list is read back before the array leads to it */
+    /* the array goes while we look: its pointer is not written any more. Only after our very last read nothing can tell */
+    fresh(193, 81, 1); assert(wn_put() == 1); int all_reads = reads, stopped = 0;
+    for (how = 0; how < 3; how++) for (int r = 1; r < all_reads - (how ? 0 : 8); r++) { fresh(193, 81, 1); goes_at = r; if (wn_put() < 1) stopped++; }
+    assert(stopped);
     fresh(193, 81, 1); root_ptr = 0; for (int i = 0; i < 200; i++) { weather_names(); ms += 1000; }
     assert(logs == 1 && strstr(last, "is not there") && !writes);  /* said once */
 
