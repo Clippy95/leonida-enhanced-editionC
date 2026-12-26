@@ -65,14 +65,17 @@ static int rc_wr(uint64_t a, const void *v, size_t n) { return rw(a, (void *)v, 
 #include "radio_label.h"
 
 static void draw(void) { focused++; snprintf(drawn, sizeof drawn, "%s", hl == CUSTOM ? (char *)(text.str == (uint64_t)orig ? orig : place(text.str, 1)) : "another"); }
+#define X_PRESS 0xFFFFu                                                  /* the event of a press of X instead */
 static void push(uint32_t index) {                                       /* the wheel's own event */
     lv_ev e = { LV_SELECT, index, 0x1234567800000000ull | LV_LIST, 0, 7 };
+    if (index == X_PRESS) e.id = 0xB841988Cu;
     memcpy(ring[*q_u32(20)], &e, sizeof e); *q_u32(20) = (*q_u32(20) + 1) % CAP; ++*q_u32(12);
 }
 static void serve(void) {
     while (*q_u32(12)) {
         lv_ev e; memcpy(&e, ring[*q_u32(16)], sizeof e); *q_u32(16) = (*q_u32(16) + 1) % CAP; --*q_u32(12);
-        assert(e.id == LV_SELECT && e.index < STATIONS); hl = (int)e.index; focus++; draw();
+        if (e.id != LV_SELECT) continue;
+        assert(e.index < STATIONS); hl = (int)e.index; focus++; draw();
     }
 }
 static void run(int ms) { for (; ms > 0; ms -= 50) { clock_ms += 50; wheel_on_custom(0, 0); ri_label(); lv_tick(); serve(); } }   /* rc_pad looks at the wheel first */
@@ -104,6 +107,15 @@ int main(void) {
     }
     assert(strstr(logged, "(no hop) station only"));
     player_sings("Song B"); run(1000); assert(SHOWS("Song B") && focus == 1);   /* the next song, as before */
+
+    /* X many times in a row: its events push the wheel's last choice out of the queue. What the wheel shows in the end is what the radio does. */
+    for (int first = 0; first < 2; first++) for (int presses = 1; presses <= 9; presses++) for (int gap = 50; gap <= 700; gap += 50) {
+        fresh(); if (!first) { power(0, 0); run(1000); assert(NAME_ONLY); }
+        int on = first; focus = 0;
+        for (int i = 0; i < presses; i++) { on = !on; power(on, on); push(X_PRESS); push(X_PRESS); serve(); run(gap); }
+        run(1500); assert(on ? SHOWS("Song A") : NAME_ONLY); int had = focus; run(5000); assert(focus == had);
+        push(CUSTOM + 1); serve(); power(!on, !on); push(X_PRESS); serve(); run(3000); assert(hl == CUSTOM + 1 && focus == had + 1);   /* moved on: never pulled back */
+    }
 
     /* a car whose radio is silent: its On byte stays, the sound source is gone */
     fresh(); power(1, 0); run(1500); assert(NAME_ONLY && focus == 1); close_wheel(); run(500); open_wheel(CUSTOM); assert(NAME_ONLY); run(3000); assert(NAME_ONLY && focus == 2);

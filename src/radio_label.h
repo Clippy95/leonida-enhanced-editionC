@@ -259,10 +259,11 @@ static struct {
     uint32_t pad_last, q_head, q_cap, head0, idx, other;
     uint64_t entry, ring, neighbour, list; char done_for[RI_LBL_N];   /* list = the wheel's own value, copied */
 } g_lv;
+static uint64_t g_rw_list;                       /* the list value of the wheel's last station selection, kept when the queue has lost it */
 static void lv_reset(void) {
     memset(&g_lv, 0, sizeof g_lv);
     memset(&g_display, 0, sizeof g_display);
-    g_lv_cfg = -1; g_lv_off = 0; g_lv_req = 0; g_lv_station_cb = 0; g_lv_prev[0] = 0;
+    g_lv_cfg = -1; g_lv_off = 0; g_lv_req = 0; g_lv_station_cb = 0; g_lv_prev[0] = 0; g_rw_list = 0;
 }
 static int lv_cfg(void) {
     if (g_lv_cfg >= 0) return g_lv_cfg;
@@ -326,7 +327,7 @@ static int wheel_custom_entry(void) {
             const lv_ev *e = &ev[(q.head + q.count + k) % q.cap];
             if (e->id != LV_SELECT) continue;
             if ((uint32_t)e->list == RW_TAB) g_rw_entry = -1;
-            else if ((uint32_t)e->list == LV_LIST) g_rw_entry = (int)e->index;
+            else if ((uint32_t)e->list == LV_LIST) { g_rw_entry = (int)e->index; g_rw_list = e->list; }
         }
     int idx = lv_stations(st, &wheel);
     return idx >= 0 && g_rw_entry == idx;
@@ -392,7 +393,10 @@ static void lv_tick(void) {
     int64_t now = now_ms();
     uint32_t station_cb = g_lv_req && lv_cfg() == 2 ? g_lv_station_cb : 0;
     int open = wheel_on_custom(lv_cfg() == 1, station_cb), idle = lv_input_idle(now);   /* mode 2 sends no hop: the highlight is enough (#277) */
-    if (station_cb && !open) g_lv_req = 0;   /* closed, changed highlight, powered back on or unreadable */
+    if (station_cb && !open) {               /* on again or unreadable: it waits, off may come back before the song does. Closed or moved on: over */
+        if (g_rw_cb == station_cb && wheel_custom_entry()) g_lv_req_t = now;
+        else g_lv_req = 0;
+    }
     if (!open) g_lv.open_t = now;
     lv_q q; uint64_t e = lv_queue(&q);
     {   /* guard (2026-12-04): empty queue with head != tail = broken by an old push (ours before this fix, or an earlier
@@ -422,7 +426,11 @@ static void lv_tick(void) {
         }
         if (!strcmp(g_lbl_last, g_lv.done_for)) { g_lv_req = 0; return; }
         int idx = lv_stations(st, &wheel);
-        if (idx < 0 || lv_last_sel(&q, &last)) { g_lv_req = 0; return; }
+        if (idx < 0) { g_lv_req = 0; return; }
+        if (lv_last_sel(&q, &last)) {             /* X pressed a few times: its events pushed the selection out of the queue. The highlight is known (open) */
+            if (lv_cfg() != 2 || !g_rw_list) { g_lv_req = 0; return; }
+            last = (lv_ev){ .id = LV_SELECT, .index = (uint32_t)g_rw_entry, .list = g_rw_list };
+        }
         if (last.id != LV_SELECT || (uint32_t)last.list != LV_LIST || last.index != (uint32_t)idx) {
             lg("Radio live label: wheel's last event %08x idx %u list %016llx is not Custom (%d): no hop",
                last.id, last.index, (unsigned long long)last.list, idx);
