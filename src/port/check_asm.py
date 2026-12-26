@@ -115,6 +115,19 @@ def check_fps_counter(header):
         raise SystemExit("gFP: a jump does not lead where it should")
 
 
+def check_prone(header):
+    """Prone's one site: the game's call there leads to PR_WAS, ours to the start of the cave."""
+    lines = body(header, "gPRN")
+    if lines is None:
+        return
+    (at, *_), (site, _, _) = ROW.findall(lines)
+    old, new = re.search(rf'\{{{site}, 5, "e8([0-9a-f]{{8}})", "e8([0-9a-f]{{8}})"\}}', lines).groups()
+    named = {n: int(v, 16) for n, v in re.findall(r"#define (PR_\w+)\s+(0x[0-9A-F]+)u", header)}
+    to = lambda rel: int(site, 16) + 5 + int.from_bytes(bytes.fromhex(rel), "little", signed=True)
+    if int(site, 16) != named["PR_SITE"] or to(old) != named["PR_WAS"] or to(new) != int(at, 16):
+        raise SystemExit("gPRN: a call does not lead where it should")
+
+
 def check_asm(folder, compiled=False):
     header, nasm, checked = headers(folder), game_addr.nasm(folder), 0
     # Store and station code use several ranges. Padding between them is
@@ -125,6 +138,7 @@ def check_asm(folder, compiled=False):
         ("gFC", [0], "asm/freecam"),
         ("gWR", [0], "asm/weather_req"),
         ("gYT", [0], "asm/yellow_tint"),
+        ("gPRN", [0], "asm/prone"),
         ("gFP", [0], "asm/fps_counter"),
         ("gSE", [0], "asm/season"),
         ("gNCP", [0], "asm/profile_clamp_set"),
@@ -169,6 +183,7 @@ def check_asm(folder, compiled=False):
         check_calls(header, "gSTK")
         check_freecam(header)
         check_fps_counter(header)
+        check_prone(header)
         # code the payload writes itself: the loader in shared.h, the radio's two in data_radio.h
         blobs = [("asm/ownload", bytes.fromhex(re.search(r'char OL_HEX\[\] = "([0-9a-f]+)"', header)[1]))]
         if len(blobs[0][1]) > 128:

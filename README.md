@@ -98,6 +98,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | Remote Play vibration fix | off | Controller vibration over Remote Play. | Partly |
 | First person | off | R3 + D-pad Right switches first and third person. | Yes |
 | Freecam | off | R3 + D-pad Left: a free camera. The right stick follows the game's own setting Inverted Controls: Look. | Yes |
+| Prone | off | Double-tap Circle on foot to lie down and crawl. Circle gets you up to a crouch, a double tap to your feet. Aiming lifts you to a crouch, so there is no shooting while lying. It works only where Circle makes you crouch. Switched live in the tab. | Not yet |
 | Gyro aim | off | Hold L2 on foot and turn the controller to aim. In a vehicle, driving or not, it works while your weapon is out, without L2; braking alone never turns the camera. | Partly |
 | FOV | on | Third and first person field of view, both live in the tab. | Yes (third person) |
 | Ultrawide 21:9 / 32:9 | off | For ultrawide monitors set to stretch. | Yes |
