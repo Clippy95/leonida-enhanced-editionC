@@ -99,7 +99,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | First person | off | R3 + D-pad Right switches first and third person. | Yes |
 | Freecam | off | R3 + D-pad Left: a free camera. The right stick follows the game's own setting Inverted Controls: Look. | Yes |
 | Prone | off | Double-tap Circle on foot to lie down and crawl. One press of X puts you on your feet, one of Circle gets you up to a crouch. Aiming lifts you to a crouch too, so there is no shooting while lying. It works only where Circle makes you crouch. Switched live in the tab. | Yes |
-| Gyro aim | off | Hold L2 on foot and turn the controller to aim. In a vehicle, driving or not, it works without L2, while you shoot and for about a second after it; braking alone never turns the camera. | Partly |
+| Gyro aim | off | Hold L2 on foot and turn the controller to aim. | Partly |
 | FOV | on | Third and first person field of view, both live in the tab. | Yes (third person) |
 | Ultrawide 21:9 / 32:9 | off | For ultrawide monitors set to stretch. | Yes |
 | Unlock hidden settings | on | The LEONIDA tab and the game's hidden settings rows. The game saves what you change in its own hidden rows, and you cannot see them any more without Leonida. | Yes (the tab) |

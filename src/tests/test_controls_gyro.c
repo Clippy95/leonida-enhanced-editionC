@@ -50,28 +50,8 @@ int main(void) {
     p.buttons = 0x100;
     frame(&p, &s, 0, 1);                 /* free camera */
     radio[0xf98 / 8] = 1;
-    static const u8 DOWN[] = {0, 3, 0xff, 2};
-    for (int i = 0; i < 4; i++) for (s.mode = 1; s.mode <= 2; s.mode++) {
-        dir.weapon = DOWN[i];
-        frame(&p, &s, (u64)radio, 0);    /* the brake, no weapon up, in both modes */
-    }
-    s.mode = 1;
-    dir.weapon = 1;
-    GPDIR = 0;
-    frame(&p, &s, (u64)radio, 0);        /* no gameplay yet */
-    GPDIR = (u64)&dir;
-    frame(&p, &s, (u64)radio, 1);        /* free camera */
-    assert(s.frames == 12 && !s.applied && !s.wrote && !view.third[8] && !view.third[9]);
-    struct view still = view;
-    struct S before = s;
-    for (int brake = 0; brake < 2; brake++) for (u32 m = 1; m <= 2; m++) {
-        p.buttons = brake ? 0x100 : 0;   /* weapon up in a vehicle: with and without the brake */
-        s = before; view = still; s.mode = m; p.timestamp = s.tprev;
-        frame(&p, &s, (u64)radio, 0);
-        assert(s.wrote == 1 && fabsf_(view.third[8] - 0.02f) < 1e-6f && fabsf_(view.third[9] - 0.02f) < 1e-6f);
-    }
-    s = before; view = still; p.timestamp = s.tprev;
-    p.buttons = 0x100;
+    frame(&p, &s, (u64)radio, 0);        /* brake, not aim */
+    assert(s.frames == 3 && !s.applied && !s.wrote);
     radio[0xf98 / 8] = 0;
     dir.weapon = 0xff;
     frame(&p, &s, (u64)radio, 0);        /* lowered weapon */

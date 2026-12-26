@@ -85,9 +85,8 @@ __attribute__((section(".text2"), noinline)) static float *camera(struct S *s) {
 }
 
 /* gameplay director's weapon state (+0x300, console-found 2026-12-03): 1 = up (aiming with L2, or just fired without it),
-   0xFF = down (also unarmed, workout), 0 / 3 = on its way up / down. The game sets it from the animations of the player's
-   body (01.002.001: 0x20685A0), not from a button, so the brake alone does not raise it. */
-static int weapon_up(void) { u64 d = GPDIR; return d >= 0x100000000ull && *(const u8 *)(d + 0x300) == 1; }
+   0xFF = down (also unarmed, workout), 0 / 3 = on its way up / down */
+static int weapon_up(void) { return *(const u8 *)(GPDIR + 0x300) == 1; }
 
 void gyro(u8 *buf, struct S *s, u64 radio, u32 freecam) {
     s->frames++;
@@ -113,8 +112,8 @@ void gyro(u8 *buf, struct S *s, u64 radio, u32 freecam) {
         if (!(s->grav[i] == s->grav[i])) s->grav[i] = 0.0f;
     }
     if (!s->mode || freecam) return;
-    int vehicle = radio && *(u64 *)(radio + 0xF98);       /* there L2 is the brake and nothing is held to aim: the weapon alone counts, */
-    if (vehicle ? !weapon_up() : s->mode == 1 && !(*(u32 *)buf & 0x100)) return;   /* for driver and passenger, in every mode */
+    if (s->mode == 1 && !(*(u32 *)buf & 0x100)) return;
+    if (radio && *(u64 *)(radio + 0xF98)) return;        /* in a vehicle: L2 = brake */
     if (*(const volatile u32 *)&KGUARD[0] != 0x449A5000u) return;   /* constants not written back yet */
     s->applied++;
 

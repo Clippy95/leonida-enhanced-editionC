@@ -57,8 +57,8 @@ MOVED = {
 # shared one text (label 0x7F70E965), which started "(off by default)" even on a row that showed On. No Motion Blur's
 # text said the game's own setting only lowers the blur; at 0 it removes it.
 RETEXT = {
-    0xA9D5ACF6: ("vip_gyro_aim_desc", "Hold L2 on foot and turn the controller to aim. In a vehicle it works without L2, while "
-                 "you shoot and for about a second after it. The Gyro rows below set where it works, how fast it turns and which way."),
+    0xA9D5ACF6: ("vip_gyro_aim_desc", "Hold L2 on foot and turn the controller to aim. The Gyro rows below set where "
+                 "it works, how fast it turns and which way."),
     0x94EE7B37: ("vip_gyro_tp_desc", "Gyro aim works in third person."),
     0x69E0111F: ("vip_gyro_fp_desc", "Gyro aim works in first person, also when aiming down sights (R3)."),
     0x9C011DBD: ("vip_gyro_sens_desc", "How fast gyro aim turns left and right. 10 = 1:1 (1 to 30)."),
