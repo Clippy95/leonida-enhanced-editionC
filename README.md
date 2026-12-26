@@ -141,6 +141,20 @@ Partly: switched on and checked in the game's memory or the log, not seen on scr
 - A stick is 12 puffs. Each one costs some health, a whole stick about a quarter of your full health.
 - Each puff of Vitality gives back some stamina. Smoked to the end, it makes your stamina and focus bars longer. Pure does that for focus only.
 
+## Leonida with other mods
+
+Leonida is tested on its own. Two mods that change the same thing in the game get in each other's way, so switch each thing on in only one of them.
+
+| Mod | Together with Leonida |
+|---|---|
+| FGNG and other frame generation | No. Both need the same place in the game. |
+| ViceTuner | Should work, not tested. Use frame rate, 120 Hz, resolution, FOV and motion blur in only one of the two. |
+| LPZ (01.002.001) | Not tested. Turn off 60 / 40 FPS, 1080p / 720p, FOV, No Motion Blur, Weather Fix and Custom radio in Leonida. |
+| ViceFX | No, use one of the two. |
+| Mod menus and trainers | Not supported. If something breaks, try without them first. |
+
+If the LEONIDA tab is missing or an option does nothing, start the game once without the other mod before you report it.
+
 ## Building
 
 `build/build.sh` builds everything in Docker; the output is `src/leonida-ee.elf`. Pushing a `v*` tag builds the
