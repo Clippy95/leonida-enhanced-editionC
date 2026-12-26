@@ -104,6 +104,9 @@ ROWS = [
     (30, "vip_freecam", "Freecam",
      "R3 + D-pad Left: a free camera you fly with the sticks. R3 + D-pad Left again to go back. "
      "The right stick follows the game's Inverted Controls setting.", "camera", 0x3D5, 0),
+    (58, "vip_prone", "Prone",
+     "Tap Circle twice to lie down and crawl. Circle gets you up to a crouch, twice to your feet. Aiming lifts you to a "
+     "crouch: no shooting while lying. It works on foot, wherever Circle makes you crouch.", "camera", 0x3D4, 0),
     (31, "vip_weather_fix", "Weather Fix",
      "Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix.", "world", 0x3E8, 0),
     (32, "vip_rain_fix", "Rain Fix",
@@ -179,7 +182,7 @@ NEEDS = {
     "vip_no_vignette": "g3", "vip_no_dark_edges": "gD", "vip_no_dof": "g4", "vip_no_lens_flare": "gL",
     "vip_no_motion_blur": "gMB", "vip_no_bloom": "gNB", "vip_no_heat_haze": "gHH", "vip_fps_counter": "gFP", "vip_color_filter": "gCFS", "vip_filter_strength": "gCFS",
     "vip_ultrawide": "gW21 gW32", "vip_fp_fov": "gV", "vip_tp_fov": "gV", "vip_no_cam_shake": "gCS",
-    "vip_first_person": "g2", "vip_freecam": "gFC",
+    "vip_first_person": "g2", "vip_freecam": "gFC", "vip_prone": "gPRN",
     "vip_gyro": "gGY", "vip_gyro_tp": "gGY", "vip_gyro_fp": "gGY", "vip_gyro_sens": "gGY", "vip_gyro_sens_y": "gGY",
     "vip_gyro_inv_x": "gGY", "vip_gyro_inv_y": "gGY",
     "vip_frame_rate": "g0 g40", "vip_120hz": "gHZ", "vip_resolution": "g1 g720", "vip_pro_preset": "gPS gPT",

@@ -1,0 +1,160 @@
+/* needs: gPRN */
+/* The Prone row's code, run for real: its patch lines go into a block laid out like the game. Behind the call, and at the
+   three other places the code may leave to, are stand-ins that say where it came out; what the game does there is played in C.
+   x86-64 only. */
+#define _GNU_SOURCE
+#include <assert.h>
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/mman.h>
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wunused-variable"
+#include "patches.h"
+#pragma GCC diagnostic pop
+
+static uint64_t g_base;
+static uint8_t *at(uint32_t rva) { return (uint8_t *)(uintptr_t)(g_base + rva); }
+#define U32(rva) (*(uint32_t *)at(rva))
+
+/* ------------------------------------------------ vipatch.c, live_code.h and log_check.h on this block */
+static int g_own = 1, g_on[1], reads, dead;
+static int phys_rw(uint64_t a, void *b, size_t n, int w) { assert(!w); reads++; if (dead) return -1; memcpy(b, (void *)(uintptr_t)a, n); return 0; }
+static int cfg_index(const char *k) { assert(!strcmp(k, "Prone")); return 0; }
+static void line(const struct pline *l, const char *hex) { for (uint32_t i = 0; i < l->n; i++) { unsigned v; assert(sscanf(hex + 2 * i, "%2x", &v) == 1); at(l->rva)[i] = (uint8_t)v; } }
+static int is_on(void) { unsigned v; assert(sscanf(gPRN[1].orig + 2, "%2x", &v) == 1); return at(PR_SITE)[1] != (uint8_t)v; }
+static int live_get(const char *name) { cfg_index(name); return is_on(); }
+static int live_set(const char *name, int on) {
+    cfg_index(name);
+    if (on) line(&gPRN[0], gPRN[0].new_);
+    line(&gPRN[1], on ? gPRN[1].new_ : gPRN[1].orig);
+    return 0;
+}
+enum { CHECK_WRONG, CHECK_OK, CHECK_WAITS };
+static uint32_t ran; static char text[192];
+static void check_ran(const char *name, uint32_t n) { cfg_index(name); ran = n; }
+static void check_value(const char *name, int ok, const char *f, ...) { cfg_index(name); assert(ok == CHECK_OK); va_list a; va_start(a, f); vsnprintf(text, sizeof text, f, a); va_end(a); }
+#include "prone.h"
+#define BOX (*(struct pr_box *)at(PR_BOX))
+
+/* ---------------------------------------------------------------- the game */
+enum { GAME = 1, LIE, STAND, END };
+static int asked, answer;                                       /* the call the site was: made how often, what it says */
+/* leaves nothing in the registers a function may use, but for its answer */
+static uint32_t forbids(void *who, uint32_t what) {
+    assert(!((uintptr_t)__builtin_frame_address(0) & 15) && who == (void *)0x1234 && what == 0x1C1855E);
+    asked++;
+    __asm__ volatile("mov $-1, %%rcx; mov %%rcx, %%rdx; mov %%rcx, %%rsi; mov %%rcx, %%rdi; mov %%rcx, %%r8; mov %%rcx, %%r9; mov %%rcx, %%r10; mov %%rcx, %%r11"
+                     ::: "rcx", "rdx", "rsi", "rdi", "r8", "r9", "r10", "r11");
+    return 0xABCD00u | (uint32_t)answer;
+}
+__attribute__((visibility("hidden"))) uint64_t g_site, g_out[8];
+/* the stance function around the site: r15 his stance, bl what it keeps in it, the others known; out: rax, way, rbx, rbp, r12 to r15 */
+__asm__(".text\n.globl run_site\nrun_site:\n"
+        "push %rbx; push %rbp; push %r12; push %r13; push %r14; push %r15\n"
+        "mov %edi, %r15d; mov $0x5511, %ebx; mov $0x5522, %ebp; mov $0x5533, %r12d; mov $0x5544, %r13d; mov $0x5555, %r14d\n"
+        "sub $8, %rsp; lea 1f(%rip), %rax; mov %rax, (%rsp); mov $0x1234, %edi; mov $0x1C1855E, %esi; jmp *g_site(%rip)\n"
+        "1: mov %rax, g_out(%rip); mov %rdx, 8+g_out(%rip); mov %rbx, 16+g_out(%rip); mov %rbp, 24+g_out(%rip)\n"
+        "mov %r12, 32+g_out(%rip); mov %r13, 40+g_out(%rip); mov %r14, 48+g_out(%rip); mov %r15, 56+g_out(%rip)\n"
+        "pop %r15; pop %r14; pop %r13; pop %r12; pop %rbp; pop %rbx; ret\n");
+extern void run_site(uint32_t stance);
+
+static uint32_t stance;
+static int here, still, held_pad, late;                         /* Circle crouches here; he stands still; the pad in use; frames until the game answers a tap */
+static int was, due;
+/* one frame, ms after the last: the site, then what the game does where it came out */
+static int frame(uint32_t ms, int circle) {
+    U32(PR_CLOCK) += ms;
+    U32(PAD0 + 0x5C0 * (uint32_t)held_pad + 0x30) = circle ? 0x100021 : 0x100001;   /* other buttons too */
+    if (circle && !was) due = late + 1;
+    was = circle;
+    int before = asked, tap = due && !--due && here;
+    run_site(stance);
+    int way = (int)g_out[1];
+    assert(asked == before + 1 && g_out[3] == 0x5522 && g_out[4] == 0x5533 && g_out[5] == 0x5544 && g_out[6] == 0x5555 && g_out[7] == stance);
+    assert(g_out[2] == (way == LIE ? 0x5500u : 0x5511u));       /* bl 0 = he may lie down */
+    if (way == GAME || way == LIE) assert(g_out[0] == (0xABCD00u | (uint32_t)answer));
+    if (way == STAND) stance = 0;
+    else if (way == LIE && still) stance = stance == 2 ? 0 : 2;
+    else if (way != END && tap && stance <= 2) stance = stance == 1 ? 0 : 1;
+    return way;
+}
+static int tap(uint32_t gap) { int w = frame(gap, 1); frame(16, 1); frame(16, 0); return w; }
+static void fresh(uint32_t s) {
+    memset(at(PR_BOX), 0, sizeof(struct pr_box)); stance = s; here = still = 1; late = held_pad = was = due = answer = 0; U32(PR_CLOCK) = 5000000;
+    for (uint32_t i = 0; i < 4; i++) U32(PAD0 + 0x5C0 * i + 0x30) = 0;
+}
+static void quiet(uint32_t ms) { for (uint32_t t = 0; t < ms; t += 25) { uint32_t s = stance; frame(25, 0); assert(stance == s); } }
+
+int main(void) {
+    uint8_t *m = mmap(NULL, 0xE840000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
+    assert(m != MAP_FAILED);
+    g_base = (uint64_t)(uintptr_t)m; g_site = g_base + PR_SITE;
+    assert(gPRN[1].rva == PR_SITE && gPRN[1].n == 5 && gPRN[0].rva + gPRN[0].n <= PR_BOX);
+    uint8_t to_c[12] = { 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0 }; uint64_t f = (uint64_t)(uintptr_t)(void *)&forbids;
+    memcpy(to_c + 2, &f, 8); memcpy(at(PR_WAS), to_c, sizeof to_c);
+    const uint32_t places[] = { PR_SITE + 5, PR_LIE, PR_STAND, PR_END };
+    for (uint32_t i = 0; i < 4; i++) { uint8_t c[6] = { 0xBA, (uint8_t)(i + 1), 0, 0, 0, 0xC3 }; memcpy(at(places[i]), c, 6); }
+
+    /* off: the game's own call, and none of our code */
+    live_set("Prone", 0); assert(prr_get() == 0);
+    fresh(0); assert(tap(500) == GAME && stance == 1 && tap(100) == GAME && stance == 0 && !BOX.calls);
+    assert(!prr_set(1) && prr_get() == 1);
+    /* on, no tap or one tap: always the game's way, whatever he does and whatever the call answers */
+    for (uint32_t s = 0; s < 6; s++) for (int a = 0; a < 2; a++) {
+        fresh(s); answer = a; quiet(1000);
+        assert(tap(33) == GAME && stance == (s > 2 ? s : s == 1 ? 0 : 1)); quiet(1000); assert(BOX.calls > 80 && !BOX.downs && !BOX.ups);
+    }
+    /* twice from standing and from crouching, on each pad, the game answering in the same frame or up to two later: he lies, stays, and
+       nothing changes his stance for 700 ms, not even more taps */
+    for (uint32_t s = 0; s < 2; s++) for (int p = 0; p < 4; p++) for (late = 0; late < 3; late++) {
+        int l = late; fresh(s); held_pad = p; late = l;
+        assert(tap(33) == GAME && stance == 1 - s); assert(tap(100) == LIE && stance == 2 && BOX.downs == 1);
+        int n = 0; for (uint32_t t = 32; t + 40 < 700; t += 40, n++) assert(frame(40, n % 5 < 2) == END && stance == 2);
+        was = 0; due = 0; quiet(1000);
+        /* one tap: he crouches, and stays so */
+        assert(tap(33) == GAME); quiet(1500); assert(stance == 1 && BOX.downs == 1 && !BOX.ups);
+    }
+    /* twice while he lies: up to his feet, and not down again with a third and a fourth tap */
+    for (late = 0; late < 3; late++) {
+        int l = late; fresh(2); late = l;
+        assert(tap(33) == GAME); if (!late) assert(stance == 1);
+        quiet(50); assert(stance == 1 && tap(33) == STAND && stance == 0 && BOX.ups == 1 && !BOX.downs);
+        assert(tap(60) == END && tap(60) == END && stance == 0); due = 0; quiet(1000); assert(stance == 0);
+    }
+    /* he stands already at the second tap (the game was faster): he stays */
+    fresh(2); assert(tap(33) == GAME); stance = 0; assert(tap(100) == END && stance == 0 && BOX.ups == 1); quiet(1000); assert(stance == 0);
+    /* a slow second tap is the game's: up in two steps, 401 ms from tap to tap; at 400 it is a double tap */
+    fresh(2); frame(33, 1); frame(16, 0); frame(385, 1); assert(stance == 0 && !BOX.ups);
+    fresh(2); frame(33, 1); frame(16, 0); assert(frame(384, 1) == STAND && BOX.ups == 1);
+    fresh(0); frame(33, 1); frame(16, 0); assert(frame(385, 1) == GAME && stance == 0 && !BOX.downs);
+    fresh(0); frame(33, 1); frame(16, 0); assert(frame(384, 1) == LIE && stance == 2);
+    /* Circle does not crouch here (a menu, a shop, a dodge, his flat): nothing, however often it is tapped */
+    for (uint32_t s = 0; s < 6; s++) { fresh(s); here = 0; for (int i = 0; i < 12; i++) assert(tap(80) == GAME && stance == s); assert(!BOX.downs && !BOX.ups); }
+    /* the first tap did nothing, only the next ones do: the first of those does not count as the second */
+    fresh(0); here = 0; tap(33); here = 1; assert(tap(100) == GAME && stance == 1 && tap(100) == LIE);
+    /* something else before or now (swimming, ...): never */
+    for (uint32_t s = 3; s < 6; s++) for (uint32_t to = 0; to < 6; to++) { fresh(s); tap(33); stance = to; assert(tap(100) == GAME); fresh(to); here = 0; tap(33); stance = s; assert(tap(100) == GAME); }
+    /* he moves too fast: the game decides, he does not lie, and the next try works */
+    fresh(0); still = 0; tap(33); assert(tap(100) == LIE && stance == 0); quiet(1000); still = 1; tap(33); assert(tap(100) == LIE && stance == 2);
+    /* a held button is one tap, also over the end of the 700 ms */
+    fresh(0); for (int i = 0; i < 60; i++) assert(frame(33, 1) == GAME); assert(stance == 1 && !BOX.downs);
+    fresh(0); tap(33); tap(100); for (int i = 0; i < 60; i++) frame(33, 1); assert(stance == 2 && BOX.downs == 1);
+    /* the clock's first moments and its wrap */
+    fresh(0); U32(PR_CLOCK) = 0; assert(frame(0, 0) == GAME); tap(33); assert(tap(100) == LIE); quiet(1000);
+    fresh(0); BOX.until = 0xF0000000u; U32(PR_CLOCK) = 0xFFFFFF60u; tap(33); assert(tap(100) == LIE && stance == 2); int n = 0; while (frame(25, 0) == END) n++; assert(n == 26 && U32(PR_CLOCK) < 1000); quiet(1000);
+    /* off while he lies: the game's own Circle still gets him up; on again: as new */
+    fresh(0); tap(33); tap(100); assert(stance == 2 && !prr_set(0)); uint32_t calls = BOX.calls;
+    assert(tap(30) == GAME && stance == 1 && tap(100) == GAME && stance == 0 && BOX.calls == calls);
+    assert(!prr_set(1)); quiet(1000); tap(33); assert(tap(100) == LIE && stance == 2);
+
+    /* the log's numbers: only with the option on, the block there and readable */
+    reads = 0; pr_tick(); g_on[0] = 1; g_own = 0; pr_tick(); assert(!reads && prr_get() == -1); g_own = 1;
+    dead = 1; pr_tick(); assert(!text[0]); dead = 0;
+    pr_tick(); assert(ran == BOX.calls && !strcmp(text, "double tap: 2 times to lie down, 0 times to get up"));
+    puts("Prone tests passed");
+    return 0;
+}

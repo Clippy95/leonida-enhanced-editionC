@@ -1181,6 +1181,7 @@ static int gdr_set(int v) { return live_set("Gore dead bodies", v); }
 static int hhr_get(void) { return live_get("No Heat Haze"); }
 static int hhr_set(int v) { return live_set("No Heat Haze", v); }
 #include "fps_counter.h"
+#include "prone.h"
 static int exr_get(void) { return live_get("Explosion dismemberment"); }
 static int exr_set(int v) { return live_set("Explosion dismemberment", v); }
 #if HAS_CLOTHES
@@ -1239,6 +1240,7 @@ static const struct orow OROWS[] = {
     { OWNTOG_TITLE_54, OWNTOG_VAL_54, "vip_no_heat_haze", "No Heat Haze", { "No Heat Haze" }, NULL, hhr_get, hhr_set },
     { OWNTOG_TITLE_29, OWNTOG_VAL_29, "vip_first_person", "First person", { "First person" }, NULL, NULL, NULL },
     { OWNTOG_TITLE_30, OWNTOG_VAL_30, "vip_freecam", "Freecam", { "Freecam" }, NULL, fcr_get, fcr_set },
+    { OWNTOG_TITLE_58, OWNTOG_VAL_58, "vip_prone", "Prone", { "Prone" }, NULL, prr_get, prr_set },
     { OWNTOG_TITLE_31, OWNTOG_VAL_31, "vip_weather_fix", "Weather fix", { "Weather fix" }, NULL, wfr_get, wfr_set },
     { OWNTOG_TITLE_32, OWNTOG_VAL_32, "vip_rain_fix", "Rain fix", { "Rain fix" }, NULL, rfr_get, rfr_set },
     { OWNTOG_TITLE_49, OWNTOG_VAL_49, "vip_water_sun", "Water sun fix", { "Water sun fix" }, NULL, wsr_get, wsr_set },
@@ -1549,7 +1551,7 @@ static void own_tick(void) {
             bad++; continue;
         }
         if (g->l == gFC && st == S_ORIG && !fc_place_ok()) { lg("%s: SKIPPED (its place in memory is not free)", g->name); bad++; continue; }
-        if (st != S_ORIG || (g->l == gSS ? ss_apply() : g->l == gNC || g->l == gFC || g->l == gCAK ? live_write(g->l, g->n, 1) :
+        if (st != S_ORIG || (g->l == gSS ? ss_apply() : g->l == gNC || g->l == gFC || g->l == gCAK || g->l == gPRN ? live_write(g->l, g->n, 1) :
                              g->l == gMR ? mm_set(2) : apply_group(g_base, g))) {
             lg("%s: SKIPPED (own memory block %s, state %d)", g->name, g_own ? "there" : "not made", st);
             if (g->l == g_names && g_own) {
@@ -1628,6 +1630,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
         rate_tick();
         if (IS_HERE(gFC)) fc_tick();
         if (IS_HERE(gFP)) fp_tick();
+        if (IS_HERE(gPRN)) pr_tick();
         if (g_own && steering >= 0 && g_on[steering]) {
             uint32_t frames = 0;
             if (!phys_rw(g_base + 0xE803888u, &frames, sizeof frames, 0)) check_ran("Smooth steering", frames);
