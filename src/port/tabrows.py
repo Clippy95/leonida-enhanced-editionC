@@ -75,7 +75,7 @@ DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE
 
 NEXT = " Applies the next time you start the game."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
-# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. Order inside a section: priority, high first.
+# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48, 57 and 59 to 63 are free. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
      "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz)." + NEXT, "performance", 0x3E8, 2),
@@ -94,9 +94,6 @@ ROWS = [
     (55, "vip_fps_counter", "FPS Counter",
      "The game's own counter at the bottom of the screen, the average of each half second. CPU is the FPS the game's main thread alone "
      "would reach. If it is above FPS, the graphics or the frame limit hold the game back. There is no number for GPU.", "performance", 0x3E3, 0),
-    (57, "vip_keep_shadows", "Keep Shadow Quality",
-     "The game makes shadows coarser when a lot happens or you drive fast: you see it as a square around you. This keeps them as they are. "
-     "It can cost some FPS.", "performance", 0x3E2, 0),
     (54, "vip_no_heat_haze", "No Heat Haze",
      "No shimmering air over hot roads and in the distance on hot days.", "picture", 0x3DF, 0),
     (56, "vip_no_yellow_tint", "No Yellow Tint",
@@ -192,7 +189,7 @@ TEXTS = {
 # Every row, by the key its title hash is made of, and what it needs of a version's folder (patch groups, HAS_... parts).
 NEEDS = {
     "vip_no_vignette": "g3", "vip_no_dark_edges": "gD", "vip_no_dof": "g4", "vip_no_lens_flare": "gL",
-    "vip_no_motion_blur": "gMB", "vip_no_bloom": "gNB", "vip_no_heat_haze": "gHH", "vip_no_yellow_tint": "gYT", "vip_fps_counter": "gFP", "vip_keep_shadows": "gSQ", "vip_color_filter": "gCFS", "vip_filter_strength": "gCFS",
+    "vip_no_motion_blur": "gMB", "vip_no_bloom": "gNB", "vip_no_heat_haze": "gHH", "vip_no_yellow_tint": "gYT", "vip_fps_counter": "gFP", "vip_color_filter": "gCFS", "vip_filter_strength": "gCFS",
     "vip_ultrawide": "gW21 gW32", "vip_fp_fov": "gV", "vip_tp_fov": "gV", "vip_no_cam_shake": "gCS",
     "vip_first_person": "g2", "vip_freecam": "gFC", "vip_prone": "gPRN",
     "vip_gyro": "gGY", "vip_gyro_tp": "gGY", "vip_gyro_fp": "gGY", "vip_gyro_sens": "gGY", "vip_gyro_sens_y": "gGY",
