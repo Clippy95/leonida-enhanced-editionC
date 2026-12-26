@@ -240,13 +240,14 @@ static void requests(int fix) {                          /* without and with the
 
     /* switched back and forth in the middle: it turns round where it is */
     look_at(33); I32(OWNTOG_VAL_46) = 13; seconds(12); I32(OWNTOG_VAL_46) = 0; seconds(6);
-    assert(part(33) > 0.2 && part(33) < 0.5); I32(OWNTOG_VAL_46) = 13; seconds(4); assert(part(33) > 0.3 && B->t.length > 0);
+    assert(part(33) > 0.2 && part(33) < 0.4); I32(OWNTOG_VAL_46) = 13; seconds(4); assert(part(33) > 0.3 && B->t.length > 0);
     seconds(20); assert(I32(WF_PINNED) == 33 && most < FRAME && BOX->sets == 5);
     /* another pick in the middle of a change: that one ends soon, then the next */
     I32(OWNTOG_VAL_46) = 1; seconds(8); I32(OWNTOG_VAL_46) = 8; look_at(21); seconds(8);
     assert(BOX->change == 29 && I32(WF_PINNED) == 21 && BOX->owned == 22 && most < 7 * FRAME);
     seconds(20); assert(I32(WF_PINNED) == 28 && BOX->owned == 29);
-    I32(OWNTOG_VAL_46) = 1; seconds(8); I32(OWNTOG_VAL_46) = 0; seconds(30);   /* and the game's weather over two of ours */
+    I32(OWNTOG_VAL_46) = 1; seconds(8); look_at(28); I32(OWNTOG_VAL_46) = 0; seconds(30);   /* and the game's weather over two of ours */
+    assert(most < 7 * FRAME);
     assert(I32(WF_PINNED) == -1 && B->target == -1 && !BOX->owned && live_state(gWR, N_LINES(gWR)) == 0);
     /* a payload restart in the middle, both ways */
     I32(OWNTOG_VAL_46) = 13; seconds(8); world_reset(); wf_reset(); seconds(20); assert(I32(WF_PINNED) == 33 && BOX->owned == 34);
@@ -276,6 +277,9 @@ static void scripts(void) {
         assert(back || k == SAME || strstr(last_note, "the game sets its own now"));
         B->pin = -1; seconds(30); assert(B->cur == (back ? sched : 33));
     }
+    game(); lines_write(gWR, N_LINES(gWR), 1);                   /* this very frame draws with the share asked for */
+    *BOX = (struct wr_box){ .req = 1, .type = 5, .expect = -1, .ask = { -WR_MS, -9000, 0.55f } };
+    frame(); assert(B->target == 5 && B->t.length == -WR_MS && B->t.left == -9000 && B->t.share == 0.55f && BOX->sets == 1);
     /* asked for, then a script takes the weather before the frame: refused in the game */
     for (int k = 0; k < 2; k++) {
         game(); lines_write(gWR, N_LINES(gWR), 1);
