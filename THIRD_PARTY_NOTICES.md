@@ -22,6 +22,7 @@ Methods credited without code taken: the 120 Hz timing idea from [Swordpdf/ps5-m
 (GPL-3.0); frame-rate, resolution and motion blur research by [HSgod](https://github.com/HSgod/ps5-fpsunlocker-gta6).
 The Close game fix byte comes from [Eizovoid/gta-vi-ps5-patches](https://github.com/Eizovoid/gta-vi-ps5-patches). The place
 Uncensored changes was found by ZiZc3 (VI-Patch), and clearing only the two bits it needs is exploitizm's idea. The
+idea for No Yellow Tint, to take the game's color temperature and tint, is keiranross's (nofilter). The
 people who wrote or found something in VI-Patch and in Leonida Enhanced Edition are named in the
 [credits of the 1.2.0 README](https://github.com/lowbit/leonida-enhanced-edition/blob/v1.2.0/README.md#credits). Thank you
 all.

@@ -47,6 +47,7 @@ static const struct pgroup GROUPS[] = {
   {"No Motion Blur", 0, LINES(gMB)},
   {"No Bloom", 0, LINES(gNB)},
   {"No Heat Haze", 0, LINES(gHH)},
+  {"No Yellow Tint", 0, LINES(gYT)},
   {"FPS counter", 0, LINES(gFP)},
   {"No Camera Shake", 0, LINES(gCS)},
   {"Freecam", 0, LINES(gFC)},

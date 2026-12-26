@@ -107,6 +107,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | No Dark Edges, No depth of field, No Motion Blur, No Camera Shake | off | Picture options, switched live in the tab. The blur behind the radio wheel stays. | Yes |
 | FPS Counter | off | The game's own hidden counter at the bottom of the screen: FPS, CPU and GPU, the average of each half second. CPU and GPU are the FPS each of them alone would reach, so the lower one holds the game back. CPU is the game's main thread. Switched live in the tab. | Not yet |
 | No Heat Haze | off | No shimmering air over hot roads and in the distance on hot days. Switched live in the tab. | Not yet |
+| No Yellow Tint | off | Takes the yellow-green tint out of hazy summer weather. Normal sunny weather keeps its colors; a very warm evening gets a little cooler. Switched live in the tab. | Not yet |
 | Skip intro logos | off | Skips the Rockstar logo movie. | Yes |
 | Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. See [Update check](#update-check). | Yes |
 | No criminal profile | off | Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when a save loads, and the next save keeps that for good. A good one can still drop to zero. | Yes |

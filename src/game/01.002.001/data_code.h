@@ -339,6 +339,16 @@ static const struct pline gHH[] = {
   {0x3837eff, 5, "e8ec19a702", "b800000000"},
   {0x642ab86, 5, "e865ede7ff", "b800000000"},
 };
+/* No Yellow Tint (asm/yellow_tint.asm): the two values stay at or under those of sunny weather */
+#define YT_TEMP    0xD79C378u       /* f32 colour temperature of the picture */
+#define YT_TINT    0xD79C37Cu       /* f32 its tint, from violet to green */
+#define YT_TEMP_AT 0xD798740u       /* u32 their places among the shaders' values */
+#define YT_TINT_AT 0xD798744u
+#define YT_BACK    0x14EFCD1u       /* the game's code behind the two */
+static const struct pline gYT[] = {
+  {0xe818d00, 61, "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "b90000403fc5f96ec1c5fa5d056736f8fe8b0d29faf7fec5fa110488b90000003fc5f96ec1c5fa5d054f36f8fe8b0d11faf7fec5fa110488e9946fcdf2"},
+  {0x14efcab, 8, "c5fa1005c5c62a0c", "e95090320d909090"},
+};
 /* FPS counter (asm/fps_counter.asm, fps_counter.h): the game's own hidden counter */
 #define FP_ON      0xAFAD140u       /* u8 show it, u8 asked for (the game's hidden start option), u8 screen made */
 #define FP_PRINT   0x1751F5Au       /* the update's code behind its numbers */
