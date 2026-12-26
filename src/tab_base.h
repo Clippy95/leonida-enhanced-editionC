@@ -11,7 +11,7 @@
 #define TAB_BASE    0x400000u
 /* The tab's read-only part (row records, strings, lists) in Leonida's own block; its menu objects are in the bss tail. */
 #define TAB_LO      0xE804EC0u
-#define TAB_HI      0xE80B000u   /* caves:ignore: exclusive upper bound (src/port/tabrows.py TAB_END) */
+#define TAB_HI      0xE80C000u   /* caves:ignore: exclusive upper bound (src/port/tabrows.py TAB_END) */
 #define N_TAB_PTRS  (sizeof g_names_ptrs / sizeof g_names_ptrs[0])
 
 /* The first of the line's pointers in g_names_ptrs, which is sorted; go on while tab_ptr_in. */
