@@ -11,7 +11,8 @@
  * the ped has on. We never write them; add_own() dresses the ped from the current one.
  * Undressed is only ever the ped our press undressed: a new one (a load, a respawn) is dressed again, and so is everybody
  * before the row goes off (closing).
- * Hooks (stub.asm): the pad manager (pad), the lock call of native PLAYER_PED_ID (tick: script thread, script lock held),
+ * Hooks (stub.asm): the pad manager (pad), the end of native PLAYER_PED_ID (tick: script thread, script lock held; its lock
+ * call stays the game's, OpenLeonidaMenu needs that one),
  * the function that puts a finished request on a ped (guard) and the two natives with which scripts read a ped's clothes
  * (script_capture).
  */
@@ -401,9 +402,7 @@ static int by_itself(struct who *w, u32 ref) {
            S.frame - w->since > AUTO_FRAMES;
 }
 
-/* ---- instead of the lock call in native PLAYER_PED_ID, which scripts call all the time */
-void tick(void *script_lock) {
-    lock(script_lock);
+static void work(void) {
     S.ticked = S.frame;
     if (!S.loaded) return;
     u32 pressed = S.pressed;
@@ -443,6 +442,11 @@ void tick(void *script_lock) {
     S.hold = hold;
     S.off_failed += (u32)press;
     unlock(OUTFIT_LOCK);
+}
+/* ---- instead of the unlock that ends native PLAYER_PED_ID, which scripts call all the time: the script lock is still held */
+void tick(void *script_lock) {
+    work();
+    unlock(script_lock);
 }
 
 /* ---- a finished request is about to go on a ped (outfit lock held): 1 = leave the ped as it is
