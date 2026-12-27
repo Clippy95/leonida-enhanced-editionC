@@ -36,7 +36,8 @@ static int rate = -1, at120;                                    /* frame_rate.h:
 static int rate_chosen(void) { return rate; }
 static int hz_on(void) { return at120; }
 static uint32_t fast_game, fast_ms;
-static void speed_seen(uint32_t game_ms, uint32_t ms) { fast_game = game_ms; fast_ms = ms; }
+static int fast_now, unseen;                                    /* the next call finds the game too fast; calls for seconds that do not count */
+static int speed_seen(uint32_t game_ms, uint32_t ms) { fast_game = game_ms; fast_ms = ms; unseen += !game_ms; int r = fast_now; fast_now = 0; return r; }
 static int64_t clock_ms = 1000000, age_ms = 1000, runs_ms;
 static int gone, gone_in, dead_reads;                          /* the game closes after gone_in reads */
 static char logged[1 << 20], last_note[512];
@@ -313,6 +314,11 @@ int main(void) {
         assert(!has("Game speed"));                             /* two lines per game */
         look_new_game(); for (int k = 0; k < 61; k++) SECOND(1000, 40);
         assert(has("over 60 s of play"));                       /* and again in the next one */
+        /* frame_rate.h hears of every second, 0 for one that does not count; when it puts the speed right the line starts anew */
+        look_new_game(); logged[0] = 0; for (int k = 0; k < 31; k++) SECOND(2000, 40);
+        assert(fast_game == 2000 && fast_ms == 1000); unseen = 0; SECOND(9000, 40); SECOND(100, 40); SECOND(0, 0); assert(unseen == 3);
+        fast_now = 1; SECOND(2000, 40); for (int k = 0; k < 59; k++) SECOND(1000, 40);
+        assert(!has("Game speed")); SECOND(1000, 40); assert(has("Game speed: 1.00 of real time over 60 s of play, right"));
     }
     rate = -1; at120 = 0;
 

@@ -749,7 +749,8 @@ static void hz_install(pid_t pid, uint64_t base) {
             isp = kernel_dynlib_dlsym(pid, h, "sceVideoOutIsOutputSupported");
             cfg = kernel_dynlib_dlsym(pid, h, "sceVideoOutConfigureOutput");
             one = lines_state(gHZ1, N_LINES(gHZ1));
-            if (op && isp && cfg && !phys_rw(base + HZ_GOT, &slot, 8, 0) && slot && (one == S_ORIG || one == S_DONE || ready++ > 40)) break;
+            if (op && isp && cfg && !phys_rw(base + HZ_GOT, &slot, 8, 0) && slot
+                && (g_late || slot == base + HZ_CAVE || one == S_ORIG || one == S_DONE || ready++ > 40)) break;
         }
         kill(pid, SIGCONT); usleep(5000); kill(pid, SIGSTOP);
     }
@@ -780,7 +781,9 @@ static void hz_install(pid_t pid, uint64_t base) {
         return;
     }
     if (st == S_ORIG && !bss_free(HZ_S, 0x30)) { g_hz_off = "its place in memory is not free"; return; }
-    if ((st == S_ORIG && lines_write(gHZ, N_LINES(gHZ), 1)) || phys_rw(base + HZ_S, v, 24, 1) || phys_rw(base + HZ_S + 24, z, sizeof z, 1)) { lg("120 Hz: cave/bss write failed"); return; }
+    usleep(10000);                       /* a moment for every thread to reach the stop */
+    /* our code in here already (another tool took the slot): what it knows stays, the first screen may be waiting for the second opening */
+    if ((st == S_ORIG && (lines_write(gHZ, N_LINES(gHZ), 1) || phys_rw(base + HZ_S + 24, z, sizeof z, 1))) || phys_rw(base + HZ_S, v, 24, 1)) { lg("120 Hz: cave/bss write failed"); return; }
     if (phys_rw(base + HZ_GOT, &cave, 8, 1) || phys_rw(base + HZ_GOT, &chk, 8, 0) || chk != cave) { lg("120 Hz: GOT write failed"); return; }
     if (one != S_DONE && (one != S_ORIG || lines_write(gHZ1, N_LINES(gHZ1), 1)))
         lg("120 Hz: the first screen is not kept (state %d): the output changes three times instead of once", one);

@@ -15,7 +15,7 @@ static int g_40_wait;          /* 40 FPS waits for 120 Hz (fps40_in) */
 static int g_rate_told;        /* the player knows that 60 or 40 FPS is not in, or it is in */
 static int g_steps;            /* how often SPEED_STEP was made small on its own in this game */
 static int g_fast;             /* seconds in a row the game's clock was too fast; FAST_SECONDS = it is for sure, and stays that way in this game */
-#define FAST_SECONDS 3
+#define FAST_SECONDS 10
 
 static int rate_chosen(void) {                         /* the group that goes in, -1 = the game's own 30 FPS */
     int g60 = cfg_index("60 FPS"), g40 = cfg_index("40 FPS");
@@ -102,12 +102,24 @@ static int hz_installed(void) {
     uint64_t slot = 0;
     return !phys_rw(g_base + HZ_GOT, &slot, 8, 0) && slot == g_base + HZ_CAVE && lines_state(gHZ, N_LINES(gHZ)) == S_DONE;
 }
+/* The same for hzkeep.asm: the game's two calls are its own again. While the first screen is still kept for the second opening the
+   code goes back in instead: without it the game would open a screen that is open, and get none. */
+static void hz_keep_guard(void) {
+    int st = lines_state(gHZ1, 1), mine[3] = { 0 }, r = 0;
+    int32_t kept = 0;
+    if (st == S_DONE || st == S_FAIL) return;
+    for (int k = 1; k < 3; k++) mine[k] = lines_state(&gHZ1[k], 1) == S_DONE;
+    if ((!mine[1] && !mine[2]) || phys_rw(g_base + HZ_S + 0x2C, &kept, 4, 0) || game_stop()) return;
+    if (kept > 0) r = lines_write(gHZ1, 1, 1);
+    else for (int k = 2; k; k--) if (mine[k]) r |= lines_write(&gHZ1[k], 1, 0);
+    game_cont();
+    lg("120 Hz: another mod wrote over the code of the two openings: %s rc %d", kept > 0 ? "written again" : "taken out", r);
+}
 /* Another mod wrote over the hook after the game opened its screen: the slot goes back to the game's own function, so
    the next screen open cannot run into the other code. The output stays at 120 Hz. */
 static void hz_guard(void) {
     uint64_t slot = 0, real = 0;
-    if (lines_state(gHZ1, 1) == S_MIXED && (lines_state(&gHZ1[1], 1) == S_DONE || lines_state(&gHZ1[2], 1) == S_DONE))   /* the same for hzkeep.asm: its two calls are the game's again */
-        lg("120 Hz: another mod wrote over the code of the two openings: taken out rc %d", lines_write(&gHZ1[1], 2, 0));
+    hz_keep_guard();
     if (phys_rw(g_base + HZ_GOT, &slot, 8, 0) || slot != g_base + HZ_CAVE) return;
     int st = lines_state(gHZ, N_LINES(gHZ));
     if (st == S_DONE || st == S_FAIL || phys_rw(g_base + HZ_S, &real, 8, 0) || !real) return;
@@ -175,12 +187,14 @@ static int speed_right(void) {     /* 1 = the game runs at the right speed at 12
 }
 /* The output can be at 120 Hz without our hook: another tool switched it. Then the game's own 30 FPS is too fast as well, and so
    is a chosen 40 that was left out. The clock itself shows it: at 60 Hz it cannot be ahead of real time for long. Called once for
-   every second of play (look.h). */
-static void speed_seen(uint32_t game_ms, uint32_t ms) {
-    if (g_fast >= FAST_SECONDS) return;
+   every second (look.h), with 0 for one that does not count. 1 = now it is for sure. */
+static int speed_seen(uint32_t game_ms, uint32_t ms) {
+    if (g_fast >= FAST_SECONDS) return 0;
     g_fast = game_ms * 100ull > ms * 115ull ? g_fast + 1 : 0;
-    if (g_fast == FAST_SECONDS) lg("Speed: the game runs too fast (%u ms in %u), and the 120 Hz of Leonida is %s: something else has the screen at 120 Hz",
-                                   game_ms, ms, g_hz_hook ? "in" : "not in");
+    if (g_fast < FAST_SECONDS) return 0;
+    lg("Speed: the game's clock ran too fast for %d s (now %u ms in %u), and the 120 Hz of Leonida is %s: as if something else had the screen at 120 Hz",
+       FAST_SECONDS, game_ms, ms, g_hz_hook ? "in" : "not in");
+    return 1;
 }
 static int hz_on(void) {                               /* the game's screen was opened at 120 Hz through our hook */
     uint32_t stat = 0;

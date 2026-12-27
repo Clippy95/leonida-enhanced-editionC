@@ -6,7 +6,7 @@
 /* ---- one patch line in the game */
 enum { L_GAME, L_OURS, L_SHARED, L_OTHER, L_UNREAD };   /* the game's bytes, ours, those of another of our options, neither */
 static const struct { const char *name; const struct pline *l; int n; } LOOK_MORE[] = {   /* groups without a setting */
-    { "120 Hz pacing", ROW_LINES(gHZK) }, { "120 Hz, one change", ROW_LINES(gHZ1) }, { "Color filter", ROW_LINES(gCFS) }, { "Dismemberment", ROW_LINES(gDM) },
+    { "120 Hz pacing", ROW_LINES(gHZK) }, { "Color filter", ROW_LINES(gCFS) }, { "Dismemberment", ROW_LINES(gDM) },
     { "Weather and Time of Day", ROW_LINES(gWR) }, { "Season", ROW_LINES(gSE) },
 };
 #define N_GROUPS (int)(sizeof GROUPS / sizeof GROUPS[0])
@@ -140,8 +140,9 @@ static void look_values(void) {
 static struct { uint32_t last; long game, real; int said; } g_speed;
 static void speed_second(uint32_t clock, uint32_t ms) {
     uint32_t game = clock - g_speed.last;
-    if (game < ms / 2 || game > ms * 3) return;
-    speed_seen(game, ms);
+    int counts = game >= ms / 2 && game <= ms * 3;
+    if (speed_seen(counts ? game : 0, ms)) { g_speed.game = g_speed.real = 0; return; }   /* put right from here on: the line below is about that */
+    if (!counts) return;
     g_speed.game += game; g_speed.real += ms;
     if (g_speed.said > 1 || g_speed.real < (g_speed.said ? 240000 : 60000)) return;
     long part = (g_speed.game * 100 + g_speed.real / 2) / g_speed.real;
@@ -160,7 +161,7 @@ static void fps_tick(void) {
     int64_t t = now_ms();
     if (g_fps.have) {
         uint32_t d = f - g_fps.last, ms = (uint32_t)(t - g_fps.at);
-        if (!d || d > 1000 || !ms) g_fps.still++;              /* paused, loading, or the counter started again */
+        if (!d || d > 1000 || !ms) { g_fps.still++; speed_seen(0, 1); }   /* paused, loading, or the counter started again */
         else {
             uint32_t tenths = d * 10000 / ms;
             g_fps.frames += d; g_fps.ms += ms;

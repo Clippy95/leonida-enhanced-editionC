@@ -234,9 +234,16 @@ int main(void) {
     /* the same over hzkeep.asm: the game's two calls are its own again, the hook stays */
     for (int k = 1; k < 4; k++) {
         fresh(); leonida(40, 1); assert(lines_state(gHZ1, N_LINES(gHZ1)) == S_DONE); game_opens_screen(); seconds(1); assert(!has("taken out"));
-        AT(gHZ1[0])[9] ^= 0x55; if (k < 3) AT(gHZ1[k])[4] ^= 0x55; seconds(3); game_settings(); seconds(1); s = speed(&p);
-        assert(output == 120 && near(s, 1) && near(p, 40) && hz_installed() && has("the two openings: taken out rc 0") && lines_state(&gHZ1[1], 2) == S_ORIG && notes == 1);
+        uint8_t theirs = 0, zero[75] = { 0 };
+        if (k < 3) { AT(gHZ1[0])[9] ^= 0x55; theirs = AT(gHZ1[k])[4] ^= 0x55; } else memcpy(AT(gHZ1[0]), zero, sizeof zero);   /* with one of the calls too; zeros */
+        seconds(3); game_settings(); seconds(1); s = speed(&p);
+        assert(output == 120 && near(s, 1) && near(p, 40) && hz_installed() && has("the two openings: taken out rc 0") && notes == 1);
+        for (int i = 1; i < 3; i++) assert(i == k ? AT(gHZ1[i])[4] == theirs : lines_state(&gHZ1[i], 1) == S_ORIG);
     }
+    /* between the first close and the second opening the calls stay and the code goes back in */
+    fresh(); leonida(40, 1); game_opens_screen(); put(HZ_S + 0x2C, 0x4e100100, 4); AT(gHZ1[0])[9] ^= 0x55; seconds(1);
+    assert(lines_state(gHZ1, N_LINES(gHZ1)) == S_DONE && has("the two openings: written again rc 0"));
+    put(HZ_S + 0x2C, 0xFFFFFFFF, 4); AT(gHZ1[0])[9] ^= 0x55; seconds(1); assert(lines_state(&gHZ1[1], 2) == S_ORIG);
     /* one of the two calls is another mod's from the start: 120 Hz goes in and stays all the same */
     for (int k = 1; k < 3; k++) { fresh(); AT(gHZ1[k])[4] ^= 0x55; s = play(40, 1, &p); assert(output == 120 && near(s, 1) && near(p, 40) && hz_installed() && notes == 1); }
 
@@ -258,8 +265,8 @@ int main(void) {
     for (int rate = 30; rate <= 60; rate += rate == 30 ? 10 : 20) for (int way = 0; way < 2; way++) {
         fresh(); late = way; leonida(rate, way); output = 120; game_settings(); seconds(3); s = speed(&p);
         assert(near(s, rate == 60 ? 1 : 2) && !g_steps);
-        for (int i = 0; i < 20; i++) { s = speed(&p); if (i < 3) assert(near(s, rate == 60 ? 1 : 2)); speed_seen((uint32_t)(s * 1000), 1000); seconds(1); }
-        s = speed(&p); assert(near(s, 1) && g_steps == (rate != 60) && has("something else has the screen at 120 Hz") == (rate != 60));
+        for (int i = 0; i < 20; i++) { s = speed(&p); if (i < FAST_SECONDS) assert(near(s, rate == 60 ? 1 : 2)); speed_seen((uint32_t)(s * 1000), 1000); seconds(1); }
+        s = speed(&p); assert(near(s, 1) && g_steps == (rate != 60) && has("something else had the screen at 120 Hz") == (rate != 60));
         game_settings(); seconds(1); s = speed(&p); assert(near(s, 1) && g_steps == 2 * (rate != 60));                 /* its settings put the step back */
     }
     /* at 60 Hz nothing is touched: single fast seconds (a hitch before them, a save), slow motion, a clock a little ahead */
@@ -267,8 +274,11 @@ int main(void) {
     static const uint32_t MS[] = { 1000, 1300, 1300, 1000, 1149, 1150, 1100, 600, 2900, 2900, 1000 };
     for (int k = 0; k < 5; k++) for (size_t i = 0; i < sizeof MS / sizeof *MS; i++) { speed_seen(MS[i], 1000); seconds(1); }
     assert(!writes && !g_steps && g_fast < FAST_SECONDS);
-    for (int k = 0; k < 3; k++) speed_seen(1151, 1000);
-    seconds(1); assert(g_steps == 1);
+    for (int k = 1; k < FAST_SECONDS; k++) assert(!speed_seen(2000, 1000));
+    speed_seen(0, 1);                                           /* a second that does not count: from the start again */
+    for (int k = 1; k < FAST_SECONDS; k++) assert(!speed_seen(1151, 1000));
+    seconds(1); assert(!writes && !g_steps);
+    assert(speed_seen(1151, 1000) && !speed_seen(1151, 1000)); seconds(1); assert(g_steps == 1);
     leonida(30, 0); assert(!g_fast);
 
     /* the game closes: nothing is written into it any more */
