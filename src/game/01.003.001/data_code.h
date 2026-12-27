@@ -10,7 +10,8 @@
 #define UW_SITE            0x173A35Cu
 #define HZ_GOT             0xA346AF8u   /* GOT slot: sceVideoOutOpen */
 #define HZ_CAVE            0x8ECA400u
-#define HZ_S               0xE6E3E80u   /* bss: real, isp, cfg (u64), stat, r1, r2, handle (u32) */
+#define HZ_KEEP            0x8ECA489u
+#define HZ_S               0xE6E3E80u   /* bss: real, isp, cfg (u64), stat, r1, r2, handle, opens, kept (u32) */
 #define FRAME_US           0xE2DA8A0u
 #define FRAMELOCK          0xE6D8228u   /* u8 requested frame lock, 0xFF = auto: writing it makes the game redo SetFlipRate */
 #define FC_S               0xE6E3E00u
@@ -109,6 +110,11 @@ static const struct pline gHZK[] = {
 };
 static const struct pline gHZ[] = {   /* hz120/hzopen.asm */
   {0x8eca400, 137, "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "53ff15799a810589c38905959a8105f0ff05929a810585c0786b488b05679a81054885c0744c89dfbe0f00000031d231c94531c0ffd08905609a810585c07e32488b05499a81054885c0742689dfbe0f00000031d231c94531c0ffd089053e9a810585c0750cc705289a810501000000eb13833d1f9a810500750ac705139a81050200000089d85bc3"},
+};
+static const struct pline gHZ1[] = {   /* hz120/hzkeep.asm, the game's second opening of its screen, its close of the first */
+  {0x8eca489, 75, "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "833d089a810501751a833d0f9a81050175113b3d039a81057509893d039a810531c0c3ff255ec647018b05f499810585c07e12c705e6998105fffffffff0ff05db998105c3ff2524c64701"},
+  {0x8491431, 5, "e84a64a300", "e87c90a300"},
+  {0x402dfb5, 5, "e8f698e904", "e8cfc4e904"},
 };
 static const struct pline gCS[] = {   /* No Camera Shake (CAMSHAKE.md): oscillating shakes never write the camera frame (ret), animated shakes skip their frame write */
   {0xcaacc0, 4, "c5f057c9", "c3909090"},

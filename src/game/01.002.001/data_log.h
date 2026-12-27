@@ -5,6 +5,7 @@
 
 #define FRAME_COUNT        0xE799614u   /* u32, pictures the game made (native GET_FRAME_COUNT) */
 #define PROFILES           0xC31F340u   /* u64 -> the criminal profiles */
+#define PRO_CONSOLE        0xE0E7650u   /* u8, 1 = the game runs on a PS5 Pro (sceKernelHasTrinityMode at its start) */
 #define OLDER_SITE         0x1F6B340u   /* the text lookup, where Leonida 1.2.0 jumps to its names code: such a game is left alone */
 #define OLDER_NAMES        0x8F6B880u   /* caves:ignore: that code */
 #endif

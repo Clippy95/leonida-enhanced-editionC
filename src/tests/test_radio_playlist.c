@@ -25,9 +25,34 @@ static void check_text(void) {
     radio_title(s, "Solo folder", "Song", "");
     assert(!strcmp(s, "Solo folder~n~Song"));
 
-    const char *long_text = "0123456789012345678901234567890123456789";
-    radio_title(s, long_text, long_text, long_text);
-    assert(strlen(s) == 80);
+    /* titles longer than a line: a second one, broken between words; what is left ends in dots */
+    static const struct { const char *title, *artist, *want; } LONG[] = {
+        { "Srce je moje violina (EDM Cover)", "DJ Nurse", "Srce je moje violina (EDM Cover)~n~DJ Nurse" },          /* 32: one line */
+        { "Srce je moje violina (EDM Cover) 2", "", "Srce je moje violina (EDM Cover)~n~2" },
+        { "Bohemian Rhapsody (Remastered 2011) [Live Aid]", "Queen", "Bohemian Rhapsody (Remastered~n~2011) [Live Aid]~n~Queen" },
+        { "The Rise and Fall of Ziggy Stardust and the Spiders from Mars (Anniversary Edition)", "Bowie",
+          "The Rise and Fall of Ziggy~n~Stardust and the Spiders from...~n~Bowie" },
+        { "Song", "Earth, Wind & Fire featuring The Emotions and more", "Song~n~Earth, Wind & Fire featuring..." },
+        { "0123456789012345678901234567890123456789012345678901234567890123456789", "0123456789012345678901234567890123456789",
+          "01234567890123456789012345678901~n~23456789012345678901234567890...~n~01234567890123456789012345678..." },
+        { "Song (and - more of the same thing)", "", "Song (and - more of the same~n~thing)" },
+        { "   Spaces    ", " x ", "Spaces    ~n~x " },
+    };
+    char want[RADIO_SONG_SIZE];
+    for (size_t i = 0; i < sizeof LONG / sizeof *LONG; i++) {
+        radio_title(s, "", LONG[i].title, LONG[i].artist); snprintf(want, sizeof want, "Custom~n~%s", LONG[i].want);
+        if (strcmp(s, want)) { puts(s); puts(want); abort(); }
+    }
+    /* every length, every alphabet: whole characters, no line wider than RADIO_LINE, no more bytes than the payload's label has room for */
+    static const char *const LETTERS[] = { "a", "W ", "\xc5\xa1", "\xd0\x96 \xd0\xb8", "\xe3\x81\x82", "\xe2\x80\x99t", "\xf0\x9f\x8e\xb5", "ab cde \xe6\xad\x8c" };
+    for (size_t k = 0; k < sizeof LETTERS / sizeof *LETTERS; k++) for (int len = 1; len < 159; len++) {
+        char text[160] = ""; while (strlen(text) + strlen(LETTERS[k]) <= (size_t)len) strcat(text, LETTERS[k]);
+        radio_title(s, text, text, text);
+        assert(strlen(s) <= 22 + 9 + RADIO_TITLE_BYTES + RADIO_ARTIST_BYTES);
+        int lines = 1; char *p = s;
+        for (char *e; (e = strstr(p, "~n~")); p = e + 3, lines++) { *e = 0; char same[RADIO_SONG_SIZE]; radio_text(same, sizeof same, p, 1); assert(!strcmp(same, p) && (lines == 1 || radio_fit(p, 200, RADIO_LINE) == strlen(p))); }
+        assert(lines <= 4 && radio_fit(p, 200, RADIO_LINE) == strlen(p));
+    }
     radio_text(s, 5, "ab\xe2\x82\xac", 0);
     assert(!strcmp(s, "ab"));
     radio_text(s, 6, "ab\xe2\x82\xac", 0);

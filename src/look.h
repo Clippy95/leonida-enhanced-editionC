@@ -115,7 +115,7 @@ struct look_data { const char *name; uint32_t rva; int size; uint32_t lo, hi; };
 static const struct look_data LOOK_DATA[] = {
     { "frame time in us", FRAME_US, 4, 5000, 100000 }, { "frame lock", FRAMELOCK, 1, 0, 255 }, { "frame counter", FRAME_COUNT, 4, 1, ~0u },
     { "player", PLAYER_PED, 8, 0, 0 }, { "entity pool stride", ENTITY_POOL, 4, 1, 0x100000 }, { "radio", RADIO_OBJECT, 8, 0, 0 },
-    { "region word", REGION_WORD, 4, 1, ~0u }, { "game settings", GAME_SETTINGS, 8, 0, 0 }, { "picture modifiers", CF_MODS_N, 2, 1, 0xFFFF }, { "criminal profiles", PROFILES, 8, 0, 0 },
+    { "region word", REGION_WORD, 4, 1, ~0u }, { "game settings", GAME_SETTINGS, 8, 0, 0 }, { "picture modifiers", CF_MODS_N, 2, 1, 0xFFFF }, { "criminal profiles", PROFILES, 8, 0, 0 }, { "PS5 Pro", PRO_CONSOLE, 1, 0, 1 },
 #if HAS_WORLD
     { "weather types", WX_TYPES, 4, 1, 512 }, { "season table", WF_SETS, 8, 0, 0 }, { "seasons", WF_SETS + 8, 2, 4, 4 },
 #endif
@@ -140,7 +140,9 @@ static void look_values(void) {
 static struct { uint32_t last; long game, real; int said; } g_speed;
 static void speed_second(uint32_t clock, uint32_t ms) {
     uint32_t game = clock - g_speed.last;
-    if (game < ms / 2 || game > ms * 3) return;
+    int counts = game >= ms / 2 && game <= ms * 3;
+    if (speed_seen(counts ? game : 0, ms)) { g_speed.game = g_speed.real = 0; return; }   /* put right from here on: the line below is about that */
+    if (!counts) return;
     g_speed.game += game; g_speed.real += ms;
     if (g_speed.said > 1 || g_speed.real < (g_speed.said ? 240000 : 60000)) return;
     long part = (g_speed.game * 100 + g_speed.real / 2) / g_speed.real;
@@ -159,7 +161,7 @@ static void fps_tick(void) {
     int64_t t = now_ms();
     if (g_fps.have) {
         uint32_t d = f - g_fps.last, ms = (uint32_t)(t - g_fps.at);
-        if (!d || d > 1000 || !ms) g_fps.still++;              /* paused, loading, or the counter started again */
+        if (!d || d > 1000 || !ms) { g_fps.still++; speed_seen(0, 1); }   /* paused, loading, or the counter started again */
         else {
             uint32_t tenths = d * 10000 / ms;
             g_fps.frames += d; g_fps.ms += ms;
@@ -388,7 +390,7 @@ static void look_new_game(void) {
 static void look_tick(void) {                                  /* once a second, only while a player exists */
     uint64_t ped = 0;
     look_on();
-    if (phys_rw(g_base + PLAYER_PED, &ped, 8, 0) || !ped) { g_fps.have = 0; return; }
+    if (phys_rw(g_base + PLAYER_PED, &ped, 8, 0) || !ped) { g_fps.have = 0; speed_seen(0, 1); return; }
     int64_t t = now_ms();
     if (!g_play_s++) { lg("In the game %lld s after GTA VI started", (long long)(gta_age_ms() / 1000)); g_check_at = t + CHECK_FIRST_MS; }
     if (g_play_s >= 10 && !g_values_said) { g_values_said = 1; look_values(); }

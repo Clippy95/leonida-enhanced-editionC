@@ -3,6 +3,7 @@
 #ifndef LEONIDA_RADIO_LABEL_H
 #define LEONIDA_RADIO_LABEL_H
 #include "radio_display.h"
+#include "radio/game_data.h"
 
 static int wheel_custom_entry(void);
 /* need_tuned: [radio+0xF68] must be Custom too (live label hop only). station_focus: the open wheel a station-only redraw was asked for */
@@ -125,7 +126,7 @@ static void ri_label(void) {
     }
     ri_label_fine(obj);
     /* The On flag alone can stay set in a silent car (see radio_stall.h). */
-    uint64_t ro = 0, em = 0; uint8_t on = 0; char song[128] = {0}, t[RI_LBL_N], now[RI_LBL_N];
+    uint64_t ro = 0, em = 0; uint8_t on = 0; char song[RADIO_SONG_SIZE] = {0}, t[RI_LBL_N], now[RI_LBL_N];
     enum radio_signal signal = RADIO_UNKNOWN; uint8_t tf[2];
     /* Not judged while the game is paused: the pause menu takes the emitter away, and the song would be gone from a wheel opened right after it. */
     if (!rc_rd(g_base + UI_TIME_FLAGS, tf, 2) && !tf[1] && !rc_rd(g_base + RADIO_OBJECT, &ro, 8) && ro && !rc_rd(ro + 0x1008, &on, 1) &&
@@ -148,16 +149,20 @@ static void ri_label(void) {
            to INPUT_SCRIPT_LT / RT). The station line above already names the playlist. One playlist: no L3 hint. */
         int np = 0, cur = 0;
         for (int k = 0; k < g_fic_n; k++) if (g_fic_songs[k]) { np++; if (k == g_fold) cur = np; }
-        char hint[96];
+        char hint[112];
         if (np > 1 && cur) snprintf(hint, sizeof hint, "~n~~n~~INPUT_SCRIPT_LT~ ~INPUT_SCRIPT_RT~ Skip song   ~INPUT_SCRIPT_LS~ Playlist %d/%d", cur, np);
         else snprintf(hint, sizeof hint, "~n~~n~~INPUT_SCRIPT_LT~ ~INPUT_SCRIPT_RT~ Skip song");   /* empty line: buttons apart from the song */
-        /* the player writes the lines itself (<= 80 bytes): station or folder ~n~ title [~n~ artist]. With one folder its
+        /* the player writes the lines itself (playlist.h, radio_title): station or folder ~n~ title, on one or two lines [~n~ artist]. With one folder its
            station line is always "Custom", so ours goes there; with several, the player's line stays (it names the folder
            its song is from while a folder switch is under way). An older player wrote one line "Artist - Title" without
            a ~n~: the station goes on top. */
         const char *line = strstr(song, "~n~");
         if (!line || g_fic_n == 1) snprintf(t, sizeof t, "%s~n~%s", name, line ? line + 3 : song);
         else snprintf(t, sizeof t, "%s", song);
+        /* never more lines than a short title has: with four above the buttons the empty one goes */
+        int breaks = 0;
+        for (const char *at = t; (at = strstr(at, "~n~")); at += 3) breaks++;
+        if (breaks > 2) memmove(hint, hint + 3, strlen(hint + 3) + 1);
         size_t hl = strlen(hint), room = RI_LBL_N - 1 - hl, n = strlen(t);
         if (n > room) { n = room; while (n && ((unsigned char)t[n] & 0xC0) == 0x80) n--; while (n && t[n - 1] == '~') n--; }
         memcpy(t + n, hint, hl + 1);

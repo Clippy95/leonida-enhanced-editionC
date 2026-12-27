@@ -122,6 +122,7 @@ static int hexb(const char *h, uint8_t *o, int max) {
     return n;
 }
 #include "tab_base.h"
+#include "console_model.h"
 enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };
 /* Custom radio's "current track" site: the group's bytes jump to the notrack cave; once the radio runs, ri_song moves
    it on to RI_BLANK (0xE802400, own memory block). Both are ours (a payload restart mid-game finds the second). */
@@ -739,19 +740,21 @@ static void sp_tick(void);       /* stickshop.h, which needs uc_wanted */
 #include "stickshop.h"
 /* called right after the game appeared, with the game stopped (SIGSTOP); resumes it briefly while libs load */
 static void hz_install(pid_t pid, uint64_t base) {
-    uint32_t h = 0; intptr_t op = 0, isp = 0, cfg = 0; uint64_t slot = 0;
-    for (int t = 0; t < 600; t++) {
+    uint32_t h = 0; intptr_t op = 0, isp = 0, cfg = 0; uint64_t slot = 0; int one = S_FAIL;
+    g_base = base;
+    for (int t = 0, ready = 0; t < 600; t++) {
         if (proc_cr3(pid) != g_cr3) return;
         if (!kernel_dynlib_handle(pid, "libSceVideoOut.sprx", &h) && h) {
             op = kernel_dynlib_dlsym(pid, h, "sceVideoOutOpen");
             isp = kernel_dynlib_dlsym(pid, h, "sceVideoOutIsOutputSupported");
             cfg = kernel_dynlib_dlsym(pid, h, "sceVideoOutConfigureOutput");
-            if (op && isp && cfg && !phys_rw(base + HZ_GOT, &slot, 8, 0) && slot) break;
+            one = lines_state(gHZ1, N_LINES(gHZ1));
+            if (op && isp && cfg && !phys_rw(base + HZ_GOT, &slot, 8, 0) && slot
+                && (g_late || slot == base + HZ_CAVE || one == S_ORIG || one == S_DONE || ready++ > 40)) break;
         }
         kill(pid, SIGCONT); usleep(5000); kill(pid, SIGSTOP);
     }
     if (!op || !isp || !cfg || !slot) { lg("120 Hz: libSceVideoOut not ready (base %llx open %llx slot %llx)", (unsigned long long)base, (unsigned long long)op, (unsigned long long)slot); return; }
-    g_base = base;
     uint64_t cave = base + HZ_CAVE;
     if (slot == cave) {
         if (lines_state(gHZ, N_LINES(gHZ)) != S_DONE) { g_hz_off = "different screen hook"; return; }
@@ -769,7 +772,7 @@ static void hz_install(pid_t pid, uint64_t base) {
            " already. 120 Hz comes on at the next GTA start with the payload running before it.", (long long)(gta_age_ms() / 1000));
         return;
     }
-    uint64_t v[3] = { slot, (uint64_t)isp, (uint64_t)cfg }; uint32_t z[5] = {0}; uint64_t chk = 0;
+    uint64_t v[3] = { slot, (uint64_t)isp, (uint64_t)cfg }; uint32_t z[6] = {0}; uint64_t chk = 0;
     int st = lines_state(gHZ, N_LINES(gHZ));
     if (st != S_ORIG && st != S_DONE) {
         lg("120 Hz: cave area not free (state %d)", st);
@@ -777,9 +780,14 @@ static void hz_install(pid_t pid, uint64_t base) {
         g_hz_off = st == S_MIXED ? "another mod's code is in its place" : "its place could not be read";
         return;
     }
-    if (st == S_ORIG && !bss_free(HZ_S, 0x2C)) { g_hz_off = "its place in memory is not free"; return; }
-    if ((st == S_ORIG && lines_write(gHZ, N_LINES(gHZ), 1)) || phys_rw(base + HZ_S, v, 24, 1) || phys_rw(base + HZ_S + 24, z, sizeof z, 1)) { lg("120 Hz: cave/bss write failed"); return; }
+    if (st == S_ORIG && !bss_free(HZ_S, 0x30)) { g_hz_off = "its place in memory is not free"; return; }
+    usleep(10000);                       /* a moment for every thread to reach the stop */
+    if (proc_cr3(pid) != g_cr3) return;  /* closed meanwhile */
+    /* our code in here already (another tool took the slot): what it knows stays, the first screen may be waiting for the second opening */
+    if ((st == S_ORIG && (lines_write(gHZ, N_LINES(gHZ), 1) || phys_rw(base + HZ_S + 24, z, sizeof z, 1))) || phys_rw(base + HZ_S, v, 24, 1)) { lg("120 Hz: cave/bss write failed"); return; }
     if (phys_rw(base + HZ_GOT, &cave, 8, 1) || phys_rw(base + HZ_GOT, &chk, 8, 0) || chk != cave) { lg("120 Hz: GOT write failed"); return; }
+    if (one != S_DONE && (one != S_ORIG || lines_write(gHZ1, N_LINES(gHZ1), 1)))
+        lg("120 Hz: the first screen is not kept (state %d): the output changes three times instead of once", one);
     if (g_found_running)   /* loaded in the first seconds of a launch: the hook's own report says whether it was in time */
         lg("120 Hz: Open hooked %lld ms after GTA started: 120 Hz comes on if the game had not opened its screen yet (the"
            " log says which within a minute) (open %llx isp %llx cfg %llx)", (long long)gta_age_ms(), (unsigned long long)op, (unsigned long long)isp, (unsigned long long)cfg);
@@ -1851,6 +1859,7 @@ static void play_game(pid_t pid, uint64_t base, uint64_t cr3) {
         if (held) kill(pid, SIGCONT);
         return;
     }
+    g_no_pro = console_no_pro();                               /* before the first look at the tab's lines */
     if (HAS_DATA_LOOK) {
         int look = look_all(pid, base, held);
         if (look) {

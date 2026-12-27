@@ -13,7 +13,8 @@
 #define UW_SITE            0x196C03Cu
 #define HZ_GOT             0xA3EAA00u   /* GOT slot: sceVideoOutOpen */
 #define HZ_CAVE            0x8F6BE00u
-#define HZ_S               0xE7C7E80u   /* bss: real, isp, cfg (u64), stat, r1, r2, handle (u32) */
+#define HZ_KEEP            0x8F6BE89u
+#define HZ_S               0xE7C7E80u   /* bss: real, isp, cfg (u64), stat, r1, r2, handle, opens, kept (u32) */
 #define FRAME_US           0xE3BE220u
 #define FRAMELOCK          0xE7BBB08u   /* u8 requested frame lock, 0xFF = auto: writing it makes the game redo SetFlipRate */
 #define FC_S               0xE7C7E00u
@@ -113,6 +114,11 @@ static const struct pline gHZK[] = {
 /* hz120/hzopen.asm */
 static const struct pline gHZ[] = {
   {0x8f6be00, 137, "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "53ff1579c0850589c3890595c08505f0ff0592c0850585c0786b488b0567c085054885c0744c89dfbe0f00000031d231c94531c0ffd0890560c0850585c07e32488b0549c085054885c0742689dfbe0f00000031d231c94531c0ffd089053ec0850585c0750cc70528c0850501000000eb13833d1fc0850500750ac70513c085050200000089d85bc3"},
+};
+static const struct pline gHZ1[] = {   /* hz120/hzkeep.asm, the game's second opening of its screen, its close of the first */
+  {0x8f6be89, 75, "000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000", "833d08c0850501751a833d0fc085050175113b3d03c085057509893d03c0850531c0c3ff2566eb47018b05f4bf850585c07e12c705e6bf8505fffffffff0ff05dbbf8505c3ff252ceb4701"},
+  {0x851c681, 5, "e80ab2a400", "e82cf8a400"},
+  {0x417c785, 5, "e836b1de04", "e8fff6de04"},
 };
 /* No Camera Shake: oscillating shakes never write the camera frame (ret), animated shakes skip their frame write */
 static const struct pline gCS[] = {
