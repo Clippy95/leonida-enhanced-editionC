@@ -151,8 +151,7 @@ ROWS = [
      "Only for the AU/NZ copy of the game: brings back the Coke Baggie and the Vitality and Pure Manifestick. Basic Beach and "
      "The Lock Box sell both sticks for $5 each. Loading a save with this off removes the ones you have." + NEXT, "world", 0x3D8, 0),
     (60, "vip_no_relationship_loss", "No Relationship Loss",
-     "The relationship of Jason and Lucia no longer drops: while this is on it only goes up. What the story itself sets stays the "
-     "story's.", "world", 0x3E2, 0),
+     "Losses no longer lower the relationship of Jason and Lucia. The story and the game's own limits still can.", "world", 0x3E2, 0),
     (61, "vip_more_map_markers", "More Map Markers",
      f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off you can add new ones "
      "again once fewer than 10 are left.", "world", 0x3E1, 0),
