@@ -86,10 +86,15 @@ static uint32_t text_of(uint64_t at, uint32_t option) {
     }
 }
 static uint64_t in_array(void) { uint64_t v; memcpy(&v, mem(the_place, 8), 8); return v; }
+/* The game's own list, option 0 up: the colors of the icons in shop lists (issue 46). Not taken from weather_names.h. */
+static uint32_t games(int o) {
+    static const char *const color[10] = { "color_shop_icon_default", "color_shop_icon_unaffordable", "color_shop_icon_new", "color_shop_icon_warning", "color_shop_icon_exclusive", "color_shop_icon_personal", 0, 0, "color_heat", 0 };
+    return color[o] ? joaat_l(color[o]) : o == 6 ? 0x4A995F1D : o == 7 ? 0x7E01B79A : 0xF4C2B832;
+}
 static int named(void) {                                      /* the array leads to our list, and every option has its label */
     uint64_t at = in_array(); struct wn_list l; uint64_t vt[9];
     if (at != g_base + 0xE818E50 || cf_prd(NULL, at, &l, sizeof l) || cf_prd(NULL, l.vt, vt, sizeof vt)) return 0;
-    for (int o = 0; o < WN_N; o++) if (text_of(at, (uint32_t)o) != wn_key(o)) return 0;
+    for (int o = 0; o < WN_N; o++) if (text_of(at, (uint32_t)o) != (o < 10 ? games(o) : joaat_l(o == 10 ? "vip_weather_10" : o == 11 ? "vip_weather_11" : o == 12 ? "vip_weather_12" : "vip_weather_13"))) return 0;
     struct wn_group g[2]; if (l.groups != 2 || cf_prd(NULL, l.at, g, sizeof g) || !memchr(g[0].full, 0x80, 16) || !memchr(g[1].full, 0x80, 16)) return 0;   /* a search can end in each */
     if (text_of(at, WN_N) || text_of(at, 0xFFFFFFFF) || l.has_default || l.default_key) return 0;
     /* taking a list down (functions 0 and 1) does nothing: it is the one that only says 1. The others are the game's. */
@@ -117,6 +122,9 @@ int main(void) {
     fresh(193, 81, 2); { static const uint8_t live[2][7] = { { 6, 0, 2, 3, 6, 8, 9 }, { 4, 1, 4, 5, 7 } }; for (int g = 0; g < 2; g++) for (int i = 0; i < live[g][0]; i++) assert(group(g)->full[i] >= 0 && group(g)->o[i].option == live[g][i + 1]); }
     for (uint32_t o = 0; o < WN_OLD; o++) assert(text_of(HEAP + LIST, o) == WN_GAME[o]);
     assert(text_of(HEAP + LIST, 8) == 0x24403D9D && text_of(HEAP + LIST, 9) == 0xF4C2B832 && text_of(HEAP + LIST, 1) == 0x2C1D9043);
+
+    /* every key the game's list has stays at its place in ours: whoever asks for one of its ten options gets what the game would have given */
+    for (int o = 0; o < 10; o++) { fresh(193, 81, 2); uint32_t before = text_of(in_array(), (uint32_t)o); assert(before == games(o) && wn_put() == 1 && in_array() != HEAP + LIST && text_of(in_array(), (uint32_t)o) == before); }
 
     for (unsigned place = 0; place < 193; place += 24) for (int groups = 1; groups < 3; groups++) {   /* found wherever it stands */
         fresh(193, place, groups); uint8_t before[sizeof heap]; memcpy(before, heap, sizeof heap);
@@ -155,13 +163,12 @@ int main(void) {
     fresh(193, 81, 1); root_ptr = 0; for (int i = 0; i < 200; i++) { weather_names(); ms += 1000; }
     assert(logs == 1 && strstr(last, "is not there") && !writes);  /* said once */
 
-    /* the tab: a list row on this list, 0 to 16, and a label of ours for each option, none of them one of the game's keys */
+    /* the tab: a list row on this list, 0 to 16, and a label of ours for each option: for the ten the game has under its key, for the others under ours */
     uint32_t rec = OWNTOG_TITLE_46 - 0x10; char s[64], all[300] = "";
     assert(tab(rec + 0x10, 4) == joaat_l("vip_weather") && tab(rec + 0x18, 4) == 2 && tab(rec + 0x1C, 4) == WN_LIST);
     assert(!tab(rec + 0x28, 4) && tab(rec + 0x2C, 4) == WN_N - 1 && tab(rec + 0x30, 4) == 1 && !tab(rec + 0x34, 4) && tab(rec + 0x38, 4) == WN_N - 1);
-    for (int o = 0; o < WN_N; o++) { label(wn_key(o), s); strcat(strcat(all, s), "|"); }
+    for (int o = 0; o < WN_N; o++) { label(o < 10 ? games(o) : wn_key(o), s); strcat(strcat(all, s), "|"); }
     assert(!strcmp(all, "Story|Sunny|Clouds|Summer haze|Overcast|Fog|Thick fog|Drizzle|Light rain|Rain|Heavy rain|Rain and thunder|Thunderstorm|Hurricane|"));
-    for (uint32_t i = 0, n = (uint32_t)tab(0xE806400, 8); i < n; i++) for (int o = 0; o < WN_OLD; o++) assert(tab(0xE806408 + 16 * i, 8) != WN_GAME[o]);
     puts("Weather name checks passed");
     return 0;
 }

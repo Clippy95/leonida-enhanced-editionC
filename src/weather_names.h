@@ -1,8 +1,10 @@
 /* The names on the Weather row. The row is a list row of the game's settings menu (tabrows.py, LISTS): it shows option n of an option
    list, and the list holds the key of that option's text. The game finds a list by its number in an array sorted by it (0x1E158B7, in
-   01.002.001 0x1F68727). We take the number of one of the game's own lists that no row of the game uses, but that has ten options only: so
-   the array gets a list of ours for that number, with as many options as the row has and the keys of our own labels. The game's list stays
-   as it is, nobody comes to it any more.
+   01.002.001 0x1F68727). We take the number of one of the game's own lists, but that has ten options only: so the array gets a list of ours
+   for that number, with as many options as the row has. The game's list stays as it is, nobody comes to it any more.
+   The game still asks for that number: it is the colors of the icons in shop lists (issue 46). So options 0 to 9 keep the game's keys, and
+   our labels for them have those keys too: asked for a color the key gives the color, asked for a text it gives our name. Only the
+   options the game's list does not have get keys of our own.
    Our list lies in the own block and is of a class of our own: the game's nine functions, but the two that take a list down do nothing.
    When the game reads its lists anew it takes every one in the array down first (0x8BB1C40, in 01.002.001 0x8C46930), and ours is none it could free.
    One pointer is written, last, and only over the list we know. Included by world_rows.h; tested in tests/test_weather_names.c. */
@@ -14,7 +16,7 @@
 #define WN_BOX   0xE818E00u         /* struct wn_own */
 #define WN_OLD   10
 static const uint32_t WN_GAME[WN_OLD] = { 0x3EE7FD18, 0x2C1D9043, 0xE15BD158, 0x3D5DFBCB, 0x1BB37A9B, 0x68292FDC, 0x4A995F1D, 0x7E01B79A,
-                                          0x24403D9D, 0xF4C2B832 };   /* the texts of the game's list, the same in both versions */
+                                          0x24403D9D, 0xF4C2B832 };   /* the keys of the game's list, the same in both versions: COLOR_SHOP_ICON_DEFAULT, _UNAFFORDABLE, _NEW, _WARNING, _EXCLUSIVE, _PERSONAL, two unknown, COLOR_HEAT, one unknown. tabrows.py has them too */
 #define WN_SLOTS 9                  /* functions of the class */
 struct wn_list { uint64_t vt; uint32_t refs; uint8_t has_default, a[3]; uint32_t default_key, b, groups, c; uint64_t at; };
 /* A hash table: an option's group is in bits 7 up of its hash, full = the low 7 bits; -128 = that place is empty, and the search ends in
@@ -26,6 +28,7 @@ _Static_assert(sizeof(struct wn_own) == 0x1A0 && WN_N <= 28, "its place in the o
 
 static uint32_t wn_key(int option) {
     char s[24];
+    if (option < WN_OLD) return WN_GAME[option];
     snprintf(s, sizeof s, "vip_weather_%d", option);
     return joaat_l(s);
 }

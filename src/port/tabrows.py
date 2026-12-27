@@ -181,10 +181,12 @@ ROWS = [
      "back. Time keeps running, and saves keep the new time. 0 = leave the clock alone.", "weather", 0x3EA, 23),
 ]
 
-# Rows that show a name instead of their number: the row's key -> the game's option list the row uses and the names, option 0 up. The list is
-# one no row of the game shows; weather_names.h puts a list of ours in its place, with the keys of these labels (row key _0, _1, ...).
+# Rows that show a name instead of their number: the row's key -> the game's option list the row uses, that list's own keys, and the names,
+# option 0 up. weather_names.h puts a longer list of ours in its place. The game asks the list too (here for the colors of the icons in shop
+# lists), so its options keep their keys and our labels have those; the options behind them have keys of our own (row key _10, _11, ...).
 LISTS = {
-    "vip_weather": (0x6D126853, ("Story", "Sunny", "Clouds", "Summer haze", "Overcast", "Fog", "Thick fog", "Drizzle", "Light rain",
+    "vip_weather": (0x6D126853, (0x3EE7FD18, 0x2C1D9043, 0xE15BD158, 0x3D5DFBCB, 0x1BB37A9B, 0x68292FDC, 0x4A995F1D, 0x7E01B79A, 0x24403D9D,
+                                 0xF4C2B832), ("Story", "Sunny", "Clouds", "Summer haze", "Overcast", "Fog", "Thick fog", "Drizzle", "Light rain",
                                  "Rain", "Heavy rain", "Rain and thunder", "Thunderstorm", "Hurricane")),
 }
 
@@ -388,11 +390,11 @@ def extend(data, pointers, values, old_list, left_out, texts):
         if key in left_out:
             continue
         new += [(th, text_ok(title)), (dh, text_ok(texts.get(key, desc)))]
-        options, names = LISTS.get(key, (0, ()))
+        options, game_keys, names = LISTS.get(key, (0, (), ()))
         if options and len(names) != maxv + 1:
             raise ValueError(f"{key}: a name for each of its values")
         for i, name in enumerate(names):
-            h = joaat(f"{key}_{i}")
+            h = game_keys[i] if i < len(game_keys) else joaat(f"{key}_{i}")
             if h in hashes or any(h == x for x, _ in new):
                 raise ValueError(f"label hash {h:#x} of {key} option {i} is taken")
             new.append((h, text_ok(name)))
