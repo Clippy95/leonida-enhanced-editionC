@@ -122,6 +122,7 @@ static int hexb(const char *h, uint8_t *o, int max) {
     return n;
 }
 #include "tab_base.h"
+#include "console_model.h"
 enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };
 /* Custom radio's "current track" site: the group's bytes jump to the notrack cave; once the radio runs, ri_song moves
    it on to RI_BLANK (0xE802400, own memory block). Both are ours (a payload restart mid-game finds the second). */
@@ -1853,6 +1854,7 @@ static void play_game(pid_t pid, uint64_t base, uint64_t cr3) {
         if (held) kill(pid, SIGCONT);
         return;
     }
+    g_no_pro = console_no_pro();                               /* before the first look at the tab's lines */
     if (HAS_DATA_LOOK) {
         int look = look_all(pid, base, held);
         if (look) {

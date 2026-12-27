@@ -25,10 +25,7 @@ static size_t tab_ptr_first(const struct pline *l) {
 }
 static int tab_ptr_in(const struct pline *l, size_t i) { return i < N_TAB_PTRS && g_names_ptrs[i] + 8 <= l->rva + l->n; }
 
-/* The bytes of one patch line for a game whose eboot is at base. max is at least the line's length. */
-static int line_new(uint64_t base, const struct pline *l, uint8_t *b, int max) {
-    int n = hexb(l->new_, b, max);
-    if (base == TAB_BASE || n < (int)l->n) return n;
+static void tab_move(uint64_t base, const struct pline *l, uint8_t *b) {
     for (size_t i = tab_ptr_first(l); tab_ptr_in(l, i); i++) {
         uint8_t *at = b + (g_names_ptrs[i] - l->rva);
         uint64_t v;
@@ -36,6 +33,41 @@ static int line_new(uint64_t base, const struct pline *l, uint8_t *b, int max) {
         v += base - TAB_BASE;
         memcpy(at, &v, 8);
     }
+}
+
+/* The rows that only do something on a PS5 Pro: PS5 Pro Preset and PSSR Auto Exposure. */
+#define TAB_ROW_LIST 0xE805C00u  /* src/port/tabrows.py ROW_LIST: a pointer to each row's menu object, 0 = the end */
+static int g_no_pro;             /* this console is a PS5 for sure (console_model.h): they are not in the list */
+static int tab_pro_row(uint32_t object) {
+    for (size_t i = 0; i < sizeof g_names / sizeof g_names[0]; i++) {
+        const struct pline *l = &g_names[i];
+        uint8_t b[104];
+        uint64_t record;
+        if (l->rva != object || l->n != sizeof b || hexb(l->new_, b, sizeof b) != (int)sizeof b) continue;
+        memcpy(&record, b + 0x60, 8);
+        uint32_t title = (uint32_t)(record - TAB_BASE) + 0x10;
+        return title == OWNTOG_TITLE_26 || title == OWNTOG_TITLE_27;
+    }
+    return 0;
+}
+static void tab_without_pro(uint64_t base, uint8_t *list, uint32_t n) {
+    uint32_t to = 0;
+    for (uint32_t i = 0; i < n; i += 8) {
+        uint64_t v;
+        memcpy(&v, list + i, 8);
+        if (v && tab_pro_row((uint32_t)(v - base))) continue;
+        memcpy(list + to, &v, 8);
+        to += 8;
+    }
+    memset(list + to, 0, n - to);
+}
+
+/* The bytes of one patch line for a game whose eboot is at base. max is at least the line's length. */
+static int line_new(uint64_t base, const struct pline *l, uint8_t *b, int max) {
+    int n = hexb(l->new_, b, max);
+    if (n < (int)l->n) return n;
+    if (base != TAB_BASE) tab_move(base, l, b);
+    if (g_no_pro && l->rva == TAB_ROW_LIST) tab_without_pro(base, b, l->n);
     return n;
 }
 

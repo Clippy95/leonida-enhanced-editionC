@@ -115,7 +115,7 @@ struct look_data { const char *name; uint32_t rva; int size; uint32_t lo, hi; };
 static const struct look_data LOOK_DATA[] = {
     { "frame time in us", FRAME_US, 4, 5000, 100000 }, { "frame lock", FRAMELOCK, 1, 0, 255 }, { "frame counter", FRAME_COUNT, 4, 1, ~0u },
     { "player", PLAYER_PED, 8, 0, 0 }, { "entity pool stride", ENTITY_POOL, 4, 1, 0x100000 }, { "radio", RADIO_OBJECT, 8, 0, 0 },
-    { "region word", REGION_WORD, 4, 1, ~0u }, { "game settings", GAME_SETTINGS, 8, 0, 0 }, { "picture modifiers", CF_MODS_N, 2, 1, 0xFFFF }, { "criminal profiles", PROFILES, 8, 0, 0 },
+    { "region word", REGION_WORD, 4, 1, ~0u }, { "game settings", GAME_SETTINGS, 8, 0, 0 }, { "picture modifiers", CF_MODS_N, 2, 1, 0xFFFF }, { "criminal profiles", PROFILES, 8, 0, 0 }, { "PS5 Pro", PRO_CONSOLE, 1, 0, 1 },
 #if HAS_WORLD
     { "weather types", WX_TYPES, 4, 1, 512 }, { "season table", WF_SETS, 8, 0, 0 }, { "seasons", WF_SETS + 8, 2, 4, 4 },
 #endif

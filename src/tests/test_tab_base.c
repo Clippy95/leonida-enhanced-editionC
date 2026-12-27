@@ -20,6 +20,8 @@ static int hexb(const char *h, uint8_t *o, int max) {
     return n;
 }
 #include "tab_base.h"
+#define CONSOLE_MODEL_TEST
+#include "console_model.h"
 
 #define IMAGE    0xE840000u
 #define ROW_LIST 0xE805C00u          /* src/port/tabrows.py */
@@ -62,6 +64,9 @@ static int describe(char *out, size_t size) {
 }
 
 int main(void) {
+    static const struct { const char *model; int trinity, sure; } MODELS[] = { { "CFI-1016A", 0, 1 }, { "CFI-1000A 01", 0, 1 }, { "CFI-2016B", 0, 1 },
+        { "CFI-7021", 1, 0 }, { "CFI-7021", 0, 0 }, { "CFI-1016A", 1, 0 }, { "CFI-1016A", -1, 0 }, { "", 0, 0 }, { "CFI-", 0, 0 }, { "CFI-3000", 0, 0 }, { "DFI-T1000AA", 0, 0 } };
+    for (int i = 0; i < N(MODELS); i++) assert(sure_no_pro(MODELS[i].model, MODELS[i].trinity) == MODELS[i].sure);
     static char first[1 << 16], text[1 << 16];
     static uint8_t cur[2048 + 8], nw[2048], plain[2048];
     assert((image = calloc(1, IMAGE)));
@@ -73,6 +78,19 @@ int main(void) {
         put_all();
         int rows = describe(b ? text : first, sizeof text);
         assert(rows > 40 && (!b || !strcmp(first, text)));
+        /* a PS5 for sure: the same tab without the two PS5 Pro rows, and nothing else changed */
+        static char cut[1 << 16], want[1 << 16];
+        g_no_pro = 1; put_all();
+        assert(describe(cut, sizeof cut) == rows - 2);
+        int gone = 0; want[0] = 0;
+        for (const char *p = first, *e; *p; p = e) {
+            e = strchr(p, '\n') + 1;
+            if (!strncmp(p, "row ", 4) && (strstr(p, "/ PS5 Pro Preset /") > p && strstr(p, "/ PS5 Pro Preset /") < e)) { gone++; continue; }
+            if (!strncmp(p, "row ", 4) && (strstr(p, "/ PSSR Auto Exposure /") > p && strstr(p, "/ PSSR Auto Exposure /") < e)) { gone++; continue; }
+            strncat(want, p, (size_t)(e - p));
+        }
+        assert(gone == 2 && !strcmp(cut, want));
+        g_no_pro = 0; put_all();
         for (int i = 0; i < N(g_names); i++) {
             const struct pline *l = &g_names[i];
             hexb(l->new_, plain, sizeof plain); line_new(base, l, nw, sizeof nw);
