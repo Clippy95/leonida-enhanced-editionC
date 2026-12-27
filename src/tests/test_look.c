@@ -317,6 +317,7 @@ int main(void) {
         /* frame_rate.h hears of every second, 0 for one that does not count; when it puts the speed right the line starts anew */
         look_new_game(); logged[0] = 0; for (int k = 0; k < 31; k++) SECOND(2000, 40);
         assert(fast_game == 2000 && fast_ms == 1000); unseen = 0; SECOND(9000, 40); SECOND(100, 40); SECOND(0, 0); assert(unseen == 3);
+        word(PLAYER_PED, 0, 8); SECOND(2000, 40); word(PLAYER_PED, 0x880000000ull, 8); SECOND(2000, 40); assert(unseen == 4);
         fast_now = 1; SECOND(2000, 40); for (int k = 0; k < 59; k++) SECOND(1000, 40);
         assert(!has("Game speed")); SECOND(1000, 40); assert(has("Game speed: 1.00 of real time over 60 s of play, right"));
     }

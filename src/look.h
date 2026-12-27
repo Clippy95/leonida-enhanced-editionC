@@ -390,7 +390,7 @@ static void look_new_game(void) {
 static void look_tick(void) {                                  /* once a second, only while a player exists */
     uint64_t ped = 0;
     look_on();
-    if (phys_rw(g_base + PLAYER_PED, &ped, 8, 0) || !ped) { g_fps.have = 0; return; }
+    if (phys_rw(g_base + PLAYER_PED, &ped, 8, 0) || !ped) { g_fps.have = 0; speed_seen(0, 1); return; }
     int64_t t = now_ms();
     if (!g_play_s++) { lg("In the game %lld s after GTA VI started", (long long)(gta_age_ms() / 1000)); g_check_at = t + CHECK_FIRST_MS; }
     if (g_play_s >= 10 && !g_values_said) { g_values_said = 1; look_values(); }

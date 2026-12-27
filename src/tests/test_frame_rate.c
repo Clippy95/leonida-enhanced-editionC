@@ -52,7 +52,8 @@ static int phys_rw(uint64_t va, void *b, size_t n, int wr) {
     if (wr) { writes++; memcpy(image + rva, b, n); } else memcpy(b, image + rva, n);
     return 0;
 }
-static int fake_kill(pid_t pid, int sig) { (void)pid; if (sig == SIGSTOP && no_stop) return -1; stopped = sig == SIGSTOP; return 0; }
+static uint32_t kept_at_stop;                                  /* the game's last step before it stands still: the first screen is kept */
+static int fake_kill(pid_t pid, int sig) { (void)pid; if (sig == SIGSTOP && no_stop) return -1; stopped = sig == SIGSTOP; if (stopped && kept_at_stop) memcpy(image + HZ_S + 0x2C, &kept_at_stop, 4); return 0; }
 static int fake_usleep(unsigned us) { (void)us; return 0; }
 #define kill fake_kill
 #define usleep fake_usleep
@@ -243,7 +244,10 @@ int main(void) {
     /* between the first close and the second opening the calls stay and the code goes back in */
     fresh(); leonida(40, 1); game_opens_screen(); put(HZ_S + 0x2C, 0x4e100100, 4); AT(gHZ1[0])[9] ^= 0x55; seconds(1);
     assert(lines_state(gHZ1, N_LINES(gHZ1)) == S_DONE && has("the two openings: written again rc 0"));
-    put(HZ_S + 0x2C, 0xFFFFFFFF, 4); AT(gHZ1[0])[9] ^= 0x55; seconds(1); assert(lines_state(&gHZ1[1], 2) == S_ORIG);
+    /* the game leaves that close out just before it stands still: what counts is what is there then */
+    put(HZ_S + 0x2C, 0, 4); AT(gHZ1[0])[9] ^= 0x55; kept_at_stop = 0x4e100100; seconds(1); kept_at_stop = 0; assert(lines_state(gHZ1, N_LINES(gHZ1)) == S_DONE);
+    AT(gHZ1[0])[9] ^= 0x55; writes = 0; cr3_now = 2; hz_guard(); assert(!writes && !stopped); cr3_now = 1;                         /* the game closed */
+    put(HZ_S + 0x2C, 0xFFFFFFFF, 4); seconds(1); assert(lines_state(&gHZ1[1], 2) == S_ORIG);
     /* one of the two calls is another mod's from the start: 120 Hz goes in and stays all the same */
     for (int k = 1; k < 3; k++) { fresh(); AT(gHZ1[k])[4] ^= 0x55; s = play(40, 1, &p); assert(output == 120 && near(s, 1) && near(p, 40) && hz_installed() && notes == 1); }
 

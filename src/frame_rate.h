@@ -109,7 +109,8 @@ static void hz_keep_guard(void) {
     int32_t kept = 0;
     if (st == S_DONE || st == S_FAIL) return;
     for (int k = 1; k < 3; k++) mine[k] = lines_state(&gHZ1[k], 1) == S_DONE;
-    if ((!mine[1] && !mine[2]) || phys_rw(g_base + HZ_S + 0x2C, &kept, 4, 0) || game_stop()) return;
+    if ((!mine[1] && !mine[2]) || game_stop()) return;
+    if (phys_rw(g_base + HZ_S + 0x2C, &kept, 4, 0)) { game_cont(); return; }   /* read with the game stopped: it may be closing that screen right now */
     if (kept > 0) r = lines_write(gHZ1, 1, 1);
     else for (int k = 2; k; k--) if (mine[k]) r |= lines_write(&gHZ1[k], 1, 0);
     game_cont();
@@ -120,6 +121,7 @@ static void hz_keep_guard(void) {
 static void hz_guard(void) {
     uint64_t slot = 0, real = 0;
     hz_keep_guard();
+    if (own_gone(g_pid)) return;
     if (phys_rw(g_base + HZ_GOT, &slot, 8, 0) || slot != g_base + HZ_CAVE) return;
     int st = lines_state(gHZ, N_LINES(gHZ));
     if (st == S_DONE || st == S_FAIL || phys_rw(g_base + HZ_S, &real, 8, 0) || !real) return;

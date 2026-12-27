@@ -782,6 +782,7 @@ static void hz_install(pid_t pid, uint64_t base) {
     }
     if (st == S_ORIG && !bss_free(HZ_S, 0x30)) { g_hz_off = "its place in memory is not free"; return; }
     usleep(10000);                       /* a moment for every thread to reach the stop */
+    if (proc_cr3(pid) != g_cr3) return;  /* closed meanwhile */
     /* our code in here already (another tool took the slot): what it knows stays, the first screen may be waiting for the second opening */
     if ((st == S_ORIG && (lines_write(gHZ, N_LINES(gHZ), 1) || phys_rw(base + HZ_S + 24, z, sizeof z, 1))) || phys_rw(base + HZ_S, v, 24, 1)) { lg("120 Hz: cave/bss write failed"); return; }
     if (phys_rw(base + HZ_GOT, &cave, 8, 1) || phys_rw(base + HZ_GOT, &chk, 8, 0) || chk != cave) { lg("120 Hz: GOT write failed"); return; }
