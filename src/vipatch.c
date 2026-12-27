@@ -1574,6 +1574,7 @@ static void own_tick(void) {
     if (ok) { memset(g_tog_last, 0xff, sizeof g_tog_last); memset(g_or_last, 0xff, sizeof g_or_last); }   /* LEONIDA rows show the new state */
     if (!g_own && tab_on) notify("LEONIDA tab not available this game: %s, so the mods that use its memory block are off "
                                  "too (see payload.log).", g_ol_taken ? "another mod's code (a cheat?) is in the place its loader needs"
+                                                                      : guest_in_game() ? "another mod took the memory the game had left. Load Leonida before it"
                                                                       : "its memory block could not be made");
     else if (!g_own) notify("own memory block failed (see payload.log): the mods that use it are off this game.");
     else if (tab_why) notify("LEONIDA tab not available this game: %s.%s", tab_why,
