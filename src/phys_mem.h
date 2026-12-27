@@ -34,12 +34,16 @@ static uint64_t v2p(uint64_t va, uint64_t *lim) {
     }
     return (uint64_t)-1;
 }
+/* The most one kernel_copyin may write. It is a write into a pipe: up to 4 KB the kernel copies it, from 8 KB on it waits for a reader that never comes,
+   and one far over 64 KB is a kernel panic (both as FreeBSD's source has it). Where the game's memory has 2 MB entries nothing else cuts a write. Reads have no limit. */
+#define PHYS_WRITE_MOST 0x1000u
 static int phys_rw(uint64_t va, void *buf, size_t len, int wr) {
     uint8_t *p = buf;
     while (len) {
         uint64_t lim = 0, pa = v2p(va, &lim);
         if (pa == (uint64_t)-1) return -1;
         size_t c = (size_t)(lim - pa); if (c > len) c = len;
+        if (wr && c > PHYS_WRITE_MOST) c = PHYS_WRITE_MOST;
         if (!c || lim <= pa) return -1;                       /* odd page entry: never loop forever */
         int r = wr ? kernel_copyin(p, (intptr_t)(g_dmap + pa), c) : kernel_copyout((intptr_t)(g_dmap + pa), p, c);
         if (r) return -1;
