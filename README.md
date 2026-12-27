@@ -89,7 +89,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | 1080p / 720p | off | Renders at a lower resolution for a higher frame rate. With 60 FPS on, one spot ran at 33 fps at 1440p, 44 at 1080p and 55 at 720p (measured). | Yes |
 | PS5 Pro preset (TAA / PSSR) | off | The base PS5 graphics preset on a PS5 Pro, for more fps. Its row in the menu shows on a PS5 Pro only. | Not yet |
 | PSSR auto exposure | off | PS5 Pro with PSSR: less sky flashing when driving fast. Its row in the menu shows on a PS5 Pro only. | Not yet |
-| Weather fix | on | Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix. | Yes |
+| Weather fix | on | Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix. While another mod menu is in the game it leaves a held weather alone. | Yes |
 | Rain fix | on | Rain days really rain, under a dark, cloudy sky. Without it the forecast says rain but the sky and roads stay dry, because the season rain types have no rain clouds. The 01.003 game update did not fix this. | Yes |
 | Water Sun Fix | off | The sun's path on water dims when clouds cover the sun. It can take about half a minute to show after you switch it on. | Yes |
 | Weather | Story | Pick a weather by name, see [the list](#weather). Story = the game's own. The sky changes over about 20 seconds. A mission's weather goes first, and your pick returns after it. | Yes |
@@ -133,6 +133,10 @@ Limits of Menu Music on 2 (radio):
 
 "Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). 01.002.001 got a shorter test on the same console, without the options that are new in 3.1.0. Yes: seen working or measured in the game.
 Partly: switched on and checked in the game's memory or the log, not seen on screen.
+
+**OpenLeonidaMenu** (0.4 or newer) and Leonida can run in the same game. Load Leonida first, as always, and the menu when you are in story mode.
+Both use R3 + D-pad Right and R3 + D-pad Left: choose other buttons in the menu's Settings if you use First Person or Freecam. Pick the weather in
+one of the two. The game has little memory left for both: if the menu says it could not be loaded, switch Uncensored off and start GTA VI again.
 
 ### Weather
 
