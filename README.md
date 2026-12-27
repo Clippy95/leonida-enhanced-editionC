@@ -11,7 +11,7 @@ when another mod changed the code it checks, it changes nothing and says so in a
 - **01.002.001:** tested on `PPSA38500` too, and a user played a test build on it for about 4 hours, on a PS5 Pro with
   firmware 14.00. See [GTA VI 01.002.001](#gta-vi-01002001).
 
-**PS5 Pro:** a user confirmed that Leonida 2.1 works on a PS5 Pro with firmware 13.60 and GTA VI 01.003.001.
+**PS5 Pro:** users confirmed that Leonida works on a PS5 Pro with GTA VI 01.003.001, on firmware 13.60 and 14.42.
 
 **Firmware:** tested on 13.00. Users confirmed 11.20, 13.60, 14.00, 14.23 and 14.42, and with a test build 11.60. Leonida is also made for
 14.10 to 14.22 and 14.40, not tested yet. If something is wrong there, please open an issue and add the log. On any other firmware
@@ -36,14 +36,14 @@ leaves such a copy alone and says so in a notification about half a minute after
 2. In [PS5 Payload Manager](https://github.com/itsPLK/ps5-payload-manager), upload it and add it to the autoload list
    after kstuff. Or add this source (Settings, Manage Sources) to install and update it from there:
    `https://github.com/lowbit/leonida-enhanced-edition/releases/latest/download/payloads.json`
-3. Take any other GTA VI patch payload out of autoload: only one can run.
+3. Take any other GTA VI patch payload out of autoload: only one can run. [OpenLeonidaMenu](#openleonidamenu) can run beside Leonida.
 4. Reboot, or load it from Payload Manager, then start GTA VI. A notification says how many patches went in.
 
 Load it before GTA VI starts (autoload does that). Loaded later, 120 Hz, 40 FPS and Uncensored stay off and the Close
 game fix comes too late. If a message says that Uncensored is not on this time, close GTA before a save loads and start it
 again, or the save loses its items.
 
-Updating while GTA VI runs: restart the game, or parts of the old version stay in it.
+Updating while GTA VI runs with an older Leonida in it: close the game and start it again, or parts of the old version stay in it.
 
 ## Settings
 
@@ -134,13 +134,26 @@ Limits of Menu Music on 2 (radio):
 - After Photo Studio or the PS button it is silent until you close the menu.
 - A new radio volume counts once you close the menu.
 
-"Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). 01.002.001 got a shorter test on the same console, without the options that are new in 3.1.0. Yes: seen working or measured in the game.
+"Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). 01.002.001 got a shorter test on the same console, without the options that are new in 3.1.0 and 3.2.0. Yes: seen working or measured in the game.
 Partly: switched on and checked in the game's memory or the log, not seen on screen.
 
-**OpenLeonidaMenu** (0.4 or newer) and Leonida can run in the same game. Load Leonida first, as always, and the menu when you are in story mode.
-Both use R3 + D-pad Right and R3 + D-pad Left: choose other buttons in the menu's Settings if you use First Person or Freecam. Pick the weather in
-one of the two. The game has little memory left for both. On 01.003.001 the menu loads with Uncensored off, and it should load with Uncensored
-on too (not tested yet). On 01.002.001 it may still find too little and say that it could not be loaded.
+### OpenLeonidaMenu
+
+[OpenLeonidaMenu](https://github.com/jamesst20/OpenLeonidaMenu) and Leonida can run in the same game. Tested on 01.003.001 with its version 0.4.1
+and everything in Leonida on that can be on together, Uncensored too. 0.4 worked as well, with Uncensored off.
+
+- Load Leonida first, as always, and the menu when you are in story mode.
+- Both use R3 + D-pad Right and R3 + D-pad Left. If you use First Person or Freecam, choose other buttons in the menu's own Settings:
+  "Open menu: left button" on L1 (then L1 + R3 opens it), and R3 + D-pad Down for the quick wheel. Leonida's buttons cannot be changed.
+- Pick the weather in one of the two.
+- On 01.002.001 this is not tested. The game has less memory left there, so the menu may say that it could not be loaded.
+
+### Limits
+
+- ViceTuner and FGNG change the same places in the game as Leonida: use only one of them.
+- 60 markers of your own on the map are the most the game has room for.
+- Custom radio: right after the game has started, the picture in the wheel can be missing the first times you open it. When Leonida is loaded
+  again in a running game, Custom is silent for about 10 seconds.
 
 ### Weather
 
