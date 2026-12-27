@@ -75,7 +75,7 @@ int main(void) {
     uint64_t p = (uint64_t)(uintptr_t)obj; memcpy(at(RL_MGR), &p, 8);
     assert(gRL[1].rva == RL_EVENT && gRL[2].rva == RL_MOD && gRL[0].rva + gRL[0].n <= RL_BOX);
     int32_t value = 43, level = 1, upper = 100;
-    memcpy(obj + RL_VALUE, &value, 4); memcpy(obj + RL_LEVEL, &level, 4); memcpy(obj + 0x188, &upper, 4);
+    memcpy(obj + 0x17C, &value, 4); memcpy(obj + 0x194, &level, 4); memcpy(obj + 0x188, &upper, 4);
     at(RL_EVENT)[gRL[1].n] = at(RL_MOD)[gRL[2].n] = 0xC3;       /* the game goes on here: ret */
 
     /* off: the game's own instruction, none of our code; on */
@@ -101,15 +101,15 @@ int main(void) {
     reads = 0; g_on[0] = 1; rl_tick(); assert(!reads && !said && !text[0]);
     g_play_s = 1; g_on[0] = 0; rl_new_game(); rl_tick(); assert(said == 1 && !strcmp(logged, "Relationship: 43 of 100, level 1") && !text[0]);
     rl_tick(); assert(said == 1);
-    value = 40; memcpy(obj + RL_VALUE, &value, 4); rl_tick(); assert(said == 2 && !strcmp(logged, "Relationship: 40 of 100, level 1, was 43, level 1"));
-    level = 2; memcpy(obj + RL_LEVEL, &level, 4); rl_tick(); assert(said == 3);
+    value = 40; memcpy(obj + 0x17C, &value, 4); rl_tick(); assert(said == 2 && !strcmp(logged, "Relationship: 40 of 100, level 1, was 43, level 1"));
+    level = 2; memcpy(obj + 0x194, &level, 4); rl_tick(); assert(said == 3);
     g_own = 0; g_on[0] = 1; rl_tick(); assert(!text[0] && rlr_get() == -1); g_own = 1;
     BOX = (struct rl_box){ 9, 4, -3, 1 }; rl_tick();
     assert(verdict == CHECK_OK && !strcmp(text, "40 of 100, level 2; 4 of 9 changes were a loss and held back, the last one -3; 1 to a lower level by a script"));
     /* not readable, or not a relationship: no line in the log, and the note says it */
     static const int32_t odd[][2] = { { -1, 1 }, { 101, 1 }, { 50, -1 }, { 50, 4 } };
-    for (int i = 0; i < 4; i++) { memcpy(obj + RL_VALUE, &odd[i][0], 4); memcpy(obj + RL_LEVEL, &odd[i][1], 4); rl_tick(); assert(said == 3 && verdict == CHECK_WAITS); }
-    memcpy(obj + RL_VALUE, &value, 4); memcpy(obj + RL_LEVEL, &level, 4);
+    for (int i = 0; i < 4; i++) { memcpy(obj + 0x17C, &odd[i][0], 4); memcpy(obj + 0x194, &odd[i][1], 4); rl_tick(); assert(said == 3 && verdict == CHECK_WAITS); }
+    memcpy(obj + 0x17C, &value, 4); memcpy(obj + 0x194, &level, 4);
     for (int d = 0; d < 4; d++) { reads = 0; dead_from = d; text[0] = 0; rl_tick(); assert(said == 3 && !text[0]); }
     dead_from = 1 << 30; p = 0; memcpy(at(RL_MGR), &p, 8); verdict = -1; rl_tick(); assert(said == 3 && verdict == CHECK_WAITS);
     puts("No Relationship Loss tests passed");
