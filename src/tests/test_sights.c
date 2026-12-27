@@ -129,7 +129,15 @@ int main(void) {
     pad = 0x1400; how(0); pad = 0; how(1); how(0); assert(!BOX.want && BOX.left == 7); away(); hows(3, 2);   /* done when it is let go */
     pad = 0x1400; how(0); pad = 0; how(0); r3(0, 3); assert(BOX.want == 1 && BOX.left == 7);       /* the next R3 counts */
     pad = 0x1400; how(0); pad = 0; away(); how(0); how(1); how(0); assert(!BOX.want && BOX.left == 7); away(); r3(0, 3); away();   /* one of the last aim is forgotten */
-    r3(0x2000, 2); assert(BOX.want == 1 && BOX.left == 8); hows(9, 3); away(); hows(9, 3);                  /* they come back in this aim too */
+    /* a D-pad button that came with an R3 still held counts over a gap in the aim */
+    pad = 0x1400; how(0); pad = 0x400; away(); how(1); pad = 0; how(0); how(0); assert(BOX.want == 1 && BOX.left == 8); away();
+    /* R3 let go after one frame of the prompt, which is done for a second one: what the first made of it stays */
+    BOX.want = 0; pad = 0x400; assert(how(1) == 3); pad = 0; assert(how(1) == 3 && BOX.want == 1); away();
+    /* R3 while the 3 is still ours, and it stays down after that: no 3 from us until it is let go, nor after */
+    pad = 0x400; assert(how(0) == 3 && how(1) == 2); follow = hands = 0; hows(5, 2); assert(BOX.want == 1); pad = 0; hows(5, 2); assert(!BOX.want);
+    /* the game aims with the sights by itself while they are not wanted: R3 turns them off, and that is what is remembered */
+    away(); hands = 1; hows(2, 3); r3(0, 2); assert(!BOX.want && !hands); away(); hows(3, 2); r3(0, 3); away();
+    r3(0x2000, 2); assert(BOX.want == 1 && BOX.left == 9); hows(9, 3); away(); hows(9, 3);                  /* they come back in this aim too */
     /* R3 let go where nothing of ours counts: it does count */
     hands = 1; pad = 0x400; how(1); w.iron = 0; pad = 0; w.start = 2; look(0); w.iron = 1; assert(!BOX.want); away(); hows(3, 2); r3(0, 3);
     /* the frames an aim may miss: three */
