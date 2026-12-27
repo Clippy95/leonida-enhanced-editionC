@@ -399,6 +399,12 @@ static const struct pline gRL[] = {
   {0x6bc99b1, 6, "8b997c010000", "e94a1ec50790"},
   {0x6bc8dc7, 8, "418b8c2488010000", "e9742ac507909090"},
 };
+/* More Map Markers (map_markers.h): cmp edi, 10 in the map's code that adds one of the player's own markers; its next test refuses above 60,
+   the room each map has for them. The limit here is tabrows.py's MARKERS (check_asm.py). */
+#define MK_POOL 0xE685B98u    /* pointer to the pool of all map icons */
+static const struct pline gMK[] = {
+  {0x50e9aa7, 3, "83ff0a", "83ff1e"},
+};
 /* Gore dead bodies: the "can this ped be dismembered" check 0x5F3CC60 refuses bodies 10 s (cmp ecx, 10000) after death;
    the limit becomes 0x7FFFFFFF. */
 static const struct pline gGD[] = {

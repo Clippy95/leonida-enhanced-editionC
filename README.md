@@ -113,6 +113,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. See [Update check](#update-check). | Yes |
 | No criminal profile | off | Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when a save loads, and the next save keeps that for good. A good one can still drop to zero. | Yes |
 | No Relationship Loss | off | The relationship of Jason and Lucia no longer drops: while this is on it only goes up. What the story itself sets stays the story's. Switched live in the tab. | Not yet |
+| More Map Markers | off | Up to 30 markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off you can add new ones again once fewer than 10 are left. It goes off by itself if the game runs short of map icons. Switched live in the tab. | Not yet |
 | Gore Dead Bodies | off | Limbs can still be shot off long after someone died. The game stops that after 10 seconds. | Yes |
 | Dismemberment | 0 | Chance in percent that a bullet takes a limb or the head off. 0 = the game's own chance, 100 = every hit. | Yes (at 100) |
 | Explosion Dismemberment | off | An explosion close to someone takes arms, legs and the head off. | Not yet |
