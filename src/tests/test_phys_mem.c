@@ -1,5 +1,5 @@
 /* phys_mem.h on made-up page tables with 4 KB, 2 MB and 1 GB entries: every byte lands where the tables say, and no kernel_copyin is
-   longer than 4 KB. The console's writes through a pipe that takes 8 KB and more another way: it waits for ever or takes the console down. */
+   longer than 4 KB, whatever the entry's size. */
 #include <assert.h>
 #include <stdint.h>
 #include <stdio.h>
@@ -15,8 +15,8 @@ static uint64_t kernel_getlong(intptr_t k) { return *(uint64_t *)k; }
 static int kernel_copyin(const void *u, intptr_t k, size_t n) {
     writes++;
     if (n > longest) longest = n;
-    if (n < 8192) memcpy((void *)k, u, n);
-    return 0;                                    /* nobody hears of a longer one: the console is gone */
+    memcpy((void *)k, u, n);
+    return 0;
 }
 static int kernel_dynlib_handle(pid_t p, const char *n, uint32_t *h) { (void)p; (void)n; *h = 0; return -1; }
 static intptr_t kernel_dynlib_mapbase_addr(pid_t p, uint32_t h) { (void)p; (void)h; return 0; }
