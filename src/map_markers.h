@@ -42,10 +42,11 @@ static void mk_tick(void) {
         if (there) lg("Map icons: %u of %u in use", p.used, p.size); else lg("Map icons: NOT as we know them");
     }
     if (!on || g_mk.out) return;
+    if (mkr_get() != 1) { check_none("More map markers"); return; }   /* its number is not in: no "ok" from here */
     int bad = !there || p.size - p.used < MK_KEEP;
     if (!bad)
         check_value("More map markers", CHECK_OK, "up to %u; %u of %u map icons in use, %u at most", mk_limit(), p.used, p.size, g_mk.most);
-    if (!check_late(&g_mk.looks, bad, 5) || mkr_get() != 1 || live_set("More map markers", 0)) return;
+    if (!check_late(&g_mk.looks, bad, 5) || live_set("More map markers", 0)) return;
     g_mk.out = 1;
     check_none("More map markers");
     check_left("More map markers", "the game has too few map icons left, or they are not as we know them");

@@ -34,6 +34,7 @@ static int live_set(const char *n, int on) {
 }
 static void lg(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(logged, sizeof logged, f, a); va_end(a); said++; }
 enum { CHECK_WRONG, CHECK_OK, CHECK_WAITS };
+static void check_none(const char *n) { cfg_index(n); text[0] = 0; verdict = -1; }
 static void check_value(const char *n, int ok, const char *f, ...) { cfg_index(n); verdict = ok; va_list a; va_start(a, f); vsnprintf(text, sizeof text, f, a); va_end(a); }
 #include "relationship.h"
 #define BOX (*(struct rl_box *)at(RL_BOX))
@@ -106,6 +107,8 @@ int main(void) {
     g_own = 0; g_on[0] = 1; rl_tick(); assert(!text[0] && rlr_get() == -1); g_own = 1;
     BOX = (struct rl_box){ 9, 4, -3, 1 }; rl_tick();
     assert(verdict == CHECK_OK && !strcmp(text, "40 of 100, level 2; 4 of 9 changes were a loss and held back, the last one -3; 1 to a lower level by a script"));
+    /* its code is not in the game (another mod's bytes there): no "ok" */
+    live_set("No relationship loss", 0); rl_tick(); assert(!text[0] && verdict == -1 && said == 3); live_set("No relationship loss", 1); rl_tick(); assert(verdict == CHECK_OK && text[0]);
     /* not readable, or not a relationship: no line in the log, and the note says it */
     static const int32_t odd[][2] = { { -1, 1 }, { 101, 1 }, { 50, -1 }, { 50, 4 } };
     for (int i = 0; i < 4; i++) { memcpy(obj + 0x17C, &odd[i][0], 4); memcpy(obj + 0x194, &odd[i][1], 4); rl_tick(); assert(said == 3 && verdict == CHECK_WAITS); }

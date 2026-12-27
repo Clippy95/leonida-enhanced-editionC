@@ -28,7 +28,8 @@ static void rl_tick(void) {
         else lg("Relationship: %d of 100, level %d", value, level);
         g_rl_value = value; g_rl_level = level; g_rl_known = 1;
     }
-    if (!g_own || i < 0 || !g_on[i] || phys_rw(g_base + RL_BOX, &b, sizeof b, 0)) return;
+    if (i < 0 || !g_on[i]) return;
+    if (rlr_get() != 1 || phys_rw(g_base + RL_BOX, &b, sizeof b, 0)) { check_none("No relationship loss"); return; }   /* its code is not in: no "ok" from here */
     if (known) check_value("No relationship loss", CHECK_OK, "%d of 100, level %d; %u of %u changes were a loss and held back, the last one %d; %u to a lower level by a script",
                            value, level, b.held, b.events, b.last, b.passed);
     else check_value("No relationship loss", CHECK_WAITS, "the relationship cannot be read now; %u of %u changes were a loss and held back", b.held, b.events);

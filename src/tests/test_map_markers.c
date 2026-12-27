@@ -88,7 +88,8 @@ int main(void) {
     /* the pool is gone */
     fresh(1); sets = 0; pool = odd[0]; ticks(5); assert(!sets); ticks(1); assert(sets == 1 && !state && told == 1);
     /* another mod's bytes there: not ours to take out */
-    fresh(1); sets = 0; state = -1; ticks(20); assert(!sets && !told);
+    fresh(1); sets = 0; state = -1; ticks(20); assert(!sets && !told && !text[0]);
+    state = 1; ticks(1); assert(text[0]); state = 0; ticks(1); assert(!text[0]);   /* no "ok" while the number is not in */
     puts("More Map Markers tests passed");
     return 0;
 }
