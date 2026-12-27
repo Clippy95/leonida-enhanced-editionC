@@ -48,7 +48,7 @@ struct sp_shop { uint32_t list, type; struct sp_list items, never; };          /
 struct sp_action { uint32_t action, many; uint64_t a; struct sp_list costs; uint64_t b[2]; };
 _Static_assert(offsetof(struct sp_state, pair) == 0x210 && sizeof(struct sp_state) <= 0x340 /* asm/stick_ask.asm */ && SP_S + offsetof(struct sp_state, price) == SP_PRICE && sizeof(struct sp_node) == 0x38 && sizeof(struct sp_item) == 0x18 && sizeof(struct sp_type) == 0x28 &&
                sizeof(struct sp_shop) == 0x28 && sizeof(struct sp_price) == 0x28 && sizeof(struct sp_action) == 0x30, "the game's shop data");
-static struct { pid_t pid; const char *said, *no; int tries, had, none; uint64_t shops, prices; } g_sp;   /* no: why Pure stays out; tries: that failed in this game; had: our state was there; none: looks without it; shops, prices: at the last look */
+static struct { pid_t pid; const char *said, *no, *turn, *failed, *stuck; int tries, had, none; uint64_t shops, prices; } g_sp;   /* no: why Pure stays out; turn: why its price was not turned just now; failed: the same, the last time it should go in; stuck: said while it does not come out; tries: that failed in this game; had: our state was there; none: looks without it; shops, prices: at the last look */
 static struct sp_state g_sps;
 
 static int sp_rd(uint64_t a, void *v, size_t n) { static unsigned k; return (!(++k & 15) && own_gone(g_pid)) || phys_rw(a, v, n, 0); }   /* a closed game is seen soon, and before every write */
@@ -131,7 +131,7 @@ static int sp_whose(void) {
     if (memcmp(&now[0], &t->game[1], sizeof *now)) return SP_OTHERS;
     return !memcmp(&now[1], &t->game[1], sizeof *now) ? SP_HALF : !memcmp(&now[1], &t->pure, sizeof *now) ? SP_OURS : SP_OTHERS;
 }
-/* What the page tables say of a place: may it be read, written and run and how is it cached, 0 = it is not there or may not be written. phys_rw goes past all of this. */
+/* What the page tables say of a place: may it be read, written and run and how is it cached (but for bit 7, the size in a large entry), 0 = it is not there or may not be written. phys_rw goes past all of this. */
 static uint64_t sp_page(uint64_t va) {
     uint64_t t = g_cr3;
     for (int sh = 39; sh >= 12; sh -= 9) {
@@ -147,12 +147,20 @@ static int sp_like(uint64_t at) {
     uint64_t head = sp_page(g_sps.prices + SP_PRICE_LIST);
     return head && sp_page(at) == head && sp_page(at + 2 * sizeof(struct sp_price) - 1) == head;
 }
-/* Pure's price in or out, noted before, with the game stopped. Each write is read back; one that fails is taken back at once. 0 = done */
+/* Pure's price in or out, noted before, with the game stopped. Each write is read back; one that fails is taken back at once. 0 = done, else g_sp.turn says why not */
 static int sp_turn(int in) {
-    const struct sp_pair *t = &g_sps.pair; struct sp_price was[2], now; int r = -1;
-    if (!sp_like(t->at) || game_stop()) return -1;
-    int whose = sp_like(t->at) ? sp_whose() : SP_UNREAD;
-    if ((in ? whose == SP_GAMES : whose == SP_HALF || whose == SP_OURS) && !sp_rd(t->at, was, sizeof was)) {
+    static const char page[] = "the memory of Pure's price is not as we know it";
+    const struct sp_pair *t = &g_sps.pair; struct sp_price was[2], now; uint64_t file = 0, prices = 0; int r = -1, whose;
+    g_sp.turn = page;
+    if (!sp_like(t->at)) return -1;
+    g_sp.turn = "the game could not be stopped for Pure's price";
+    if (game_stop()) return -1;
+    /* once more: since the last look the game may have dropped its prices, and the old place may still look right */
+    if (sp_rd(g_base + SP_PRICES - 8, &file, 8) || !file || sp_rd(g_base + SP_PRICES, &prices, 8) || prices != g_sps.prices) g_sp.turn = "the game's prices are not where they were a moment ago";
+    else if (!sp_like(t->at)) g_sp.turn = page;
+    else if (whose = sp_whose(), !(in ? whose == SP_GAMES : whose == SP_HALF || whose == SP_OURS) || sp_rd(t->at, was, sizeof was)) g_sp.turn = "something changed where Pure's price goes";
+    else {
+        g_sp.turn = "Pure's price could not be written";
         r = 0;
         for (int i = 0; i < 2 && !r; i++) {
             int k = in ? i : 1 - i;
@@ -183,13 +191,14 @@ static const char *sp_prices(uint64_t db, uint32_t price[2]) {
     if (!why) {
         g_sp.no = has ? "it has a price already" : at < 2 || p[at - 2].item != SP_MOUNT || p[at - 1].item != SP_FLATDECK || !sp_plain(&p[at - 2], p[vit].a) || !sp_plain(&p[at - 1], p[vit].a) || !sp_plain(&p[vit], p[vit].a) ?
                   "the prices beside its place are not the ones we know" : sp_sales(&p[at - 2], &cost) != 1 || cost != SP_MOUNT_COSTS ? "the price it would take over is not the one we know" :
-                  !sp_like(l.at + (at - 2) * sizeof *p) ? "its place is not in memory as we know it" : g_sp.tries == SP_TRIES - 1 ? "its price could not be written" : NULL;
+                  !sp_like(l.at + (at - 2) * sizeof *p) ? "its place is not in memory as we know it" : g_sp.tries == SP_TRIES - 1 ? g_sp.failed : NULL;   /* the last look goes without it, if it was the reason before */
         if (g_sp.no) lg("Manifesticks in the shops: Pure stays out, %s", g_sp.no);
         else {
             g_sps.pair = (struct sp_pair){ l.at + (at - 2) * sizeof *p, { p[at - 2], p[at - 1] }, p[vit] };
             g_sps.pair.pure.item = g_sps.pair.pure.item2 = SP_PURE;
             lg("Manifesticks in the shops: Pure's price goes in at %llx, page %llx", (unsigned long long)g_sps.pair.at, (unsigned long long)sp_page(g_sps.pair.at));
-            if (sp_keep() || sp_turn(1)) why = "Pure's price could not be written";
+            if (sp_keep()) why = "Pure's price could not be noted";
+            else if (sp_turn(1)) why = g_sp.failed = g_sp.turn;
             else price[1] = price[0];
         }
     }
@@ -199,6 +208,7 @@ static const char *sp_prices(uint64_t db, uint32_t price[2]) {
 /* everything back as the game had it; a place that holds something else by now is the game's */
 static void sp_undo(void) {
     int back = 0, n = (int)g_sps.n + !!g_sps.pair.at;
+    g_sp.turn = "the game's data could not be read or written";
     g_sps.price[0] = g_sps.price[1] = 0;           /* first of all nobody sees a stick any more */
     if (sp_keep()) return;
     while (g_sps.n && !own_gone(g_pid)) {
@@ -213,7 +223,7 @@ static void sp_undo(void) {
     if (g_sps.pair.at) {
         int whose = sp_whose();
         usleep(SP_SETTLE);                         /* one wrong read must not cost us this note */
-        if (whose == SP_UNREAD || sp_whose() != whose || (whose > SP_GAMES && sp_turn(0))) return;     /* the next look goes on */
+        if (whose == SP_UNREAD || sp_whose() != whose || (whose > SP_GAMES && sp_turn(0))) return;     /* the next look goes on; sp_stuck says so */
         if (whose == SP_OTHERS) lg("Manifesticks in the shops: something else stands where Pure's price was: left as it is");
         back += whose > SP_GAMES;
         g_sps.pair.at = 0;
@@ -222,6 +232,14 @@ static void sp_undo(void) {
     if (n) usleep(SP_SETTLE);                      /* our lists are written anew next time */
     g_sps.used = 0; sp_keep();
     if (n) lg("Manifesticks in the shops: taken out again, %d of %d places", back, n);
+}
+/* Pure's price did not come out: said once for each reason, and in CHECK. No stick is sold meanwhile */
+static int sp_stuck(void) {
+    if (!g_sps.pair.at || own_gone(g_pid)) return g_sp.stuck = NULL, 0;
+    if (g_sp.stuck != g_sp.turn) lg("Manifesticks in the shops: Pure's price is still in, %s; no stick is sold, tried again every second", g_sp.turn);
+    g_sp.stuck = g_sp.turn;
+    check_value("Manifesticks in the shops", CHECK_WAITS, "Pure's price is still in, %s", g_sp.turn);
+    return 1;
 }
 /* the code that answers for the sticks; it stays in until the game ends and changes nothing while they are not sold. NULL = in */
 static const char *sp_code(void) {
@@ -288,18 +306,22 @@ static void sp_tick(void) {
         }
         g_sps.n = k;
         if (prices != g_sps.prices) g_sps.pair.at = 0;
+        g_sps.shops = shops; g_sps.prices = prices;
         if (sp_keep()) return;
         sp_undo();
         return;                                               /* in again at the next look */
     }
     const char *why = !on ? off : !shops || !prices || !file || !price_file ? none : in;
-    if (!on || !shops || !prices) { if (g_sps.n || g_sps.pair.at) sp_undo(); }
+    if (!on || !shops || !prices) {
+        if (g_sps.n || g_sps.pair.at) sp_undo();
+        if (!g_sps.n && sp_stuck()) return;
+    }
     else if (why == in) {
         int whole = g_sps.n > 0 && g_sps.price[0] && (!g_sps.pair.at || sp_whose() == SP_OURS);
         for (uint32_t i = 0; i < g_sps.n; i++) whole &= sp_stands(&g_sps.slot[i], &g_sps.slot[i].ours);
         if (!whole) {
             sp_undo();
-            if (own_gone(g_pid) || g_sps.n || g_sps.pair.at) return;
+            if (own_gone(g_pid) || g_sps.n || sp_stuck()) return;
             if ((why = sp_in(shops, prices)) != NULL) { sp_undo(); g_sp.tries++; }
             else why = in;
         }

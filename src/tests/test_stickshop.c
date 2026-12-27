@@ -16,8 +16,8 @@ static void lg(const char *f, ...) { va_list v; va_start(v, f); size_t n = strle
 static void check_value(const char *w, int ok, const char *f, ...) { va_list v; int n = sprintf(checked, "%s %d ", w, ok); va_start(v, f); vsnprintf(checked + n, sizeof checked - n, f, v); va_end(v); }
 static int own_gone(pid_t p) { (void)p; return gone; }
 static int uc_wanted(void) { return wanted; }
-static uint64_t page_at, page_xor; static int page_level;
-static int game_stop(void) { assert(!stopped); if (gone || no_stop) return -1; stopped = 1; stops++; if (ro_at_stop) { ro_at_stop = 0; page_level = 12; page_xor = 2; } return 0; }
+static uint64_t page_at, page_xor; static int page_level; static uint64_t *drops, drop_to;   /* the game changes this in the moment it is stopped */
+static int game_stop(void) { assert(!stopped); if (gone || no_stop) return -1; stopped = 1; stops++; if (ro_at_stop) { ro_at_stop = 0; page_level = 12; page_xor = 2; } if (drops) { *drops = drop_to; drops = NULL; } return 0; }
 static void game_cont(void) { assert(stopped); stopped = 0; }
 static int code_in, code_fails, code_writes;                      /* gSTK: 1 in, 0 not, -1 somebody else's */
 #define N_LINES(a) (int)(sizeof(a) / sizeof *(a))
@@ -264,7 +264,7 @@ int main(void) {
         page_at = (uint64_t)&W->price[A]; g_cfg[1] = 0; int st = stops; sp_tick(); if (M[m].level == 12) assert(cost(PURE) == 5 && !seen() && stops == st); page_at = 0; sp_tick(); assert(sum(W) == pristine_sum);     /* changed since: no write, until it is right again */
     }
     for (int off = 0; off < 2; off++) {                       /* it changes in the moment the game is stopped: not written either */
-        fresh(1); if (off) { sp_tick(); assert(all_in(1)); g_cfg[1] = 0; } page_at = (uint64_t)&W->price[A]; page_level = 21; page_xor = 0; ro_at_stop = 1; sp_tick(); assert(!ro_at_stop && cost(PURE) == (off ? 5 : 0) && !seen()); page_at = 0;
+        fresh(1); if (off) { sp_tick(); assert(all_in(1)); g_cfg[1] = 0; } page_at = (uint64_t)&W->price[A]; page_level = 21; page_xor = 0; ro_at_stop = 1; logged[0] = 0; sp_tick(); assert(!ro_at_stop && cost(PURE) == (off ? 5 : 0) && !seen() && strstr(logged, "the memory of Pure's price is not as we know it")); page_at = 0;
         sp_tick(); if (!off) { assert(all_in(1)); g_cfg[1] = 0; sp_tick(); } assert(sum(W) == pristine_sum);
     }
     uint64_t small = sp_page((uint64_t)&W->price[A]); page_big = 1; assert(small && small == sp_page((uint64_t)&W->price[A]));   /* the size of the page does not count */
@@ -297,11 +297,42 @@ int main(void) {
         else assert(!memcmp(p, now, sizeof now) && strstr(logged, "something else stands") && (k == 7 ? !seen() && strstr(checked, "not in the order") : seen() == 1 && strstr(logged, "Pure stays out")));   /* 7: Flatdeck twice */
     }
     /* the game does not stop: nothing is written; at the last look it goes on without Pure */
-    fresh(1); no_stop = 1; for (int i = 0; i < 4; i++) { sp_tick(); assert(sum(W) == pristine_sum && !seen()); } sp_tick(); assert(all_in(0) && strstr(checked, "stays out: its price could not be written")); no_stop = 0; g_cfg[1] = 0; sp_tick(); assert(sum(W) == pristine_sum);
+    fresh(1); no_stop = 1; for (int i = 0; i < 4; i++) { sp_tick(); assert(sum(W) == pristine_sum && !seen()); } sp_tick(); assert(all_in(0) && strstr(checked, "stays out: the game could not be stopped for Pure's price")); no_stop = 0; g_cfg[1] = 0; sp_tick(); assert(sum(W) == pristine_sum);
     fresh(1); sp_tick(); no_stop = 1; g_cfg[1] = 0; sp_tick(); assert(cost(PURE) == 5 && !seen()); no_stop = 0; sp_tick(); assert(sum(W) == pristine_sum);
+    /* the game drops its prices between our look and the stop, and the old bytes are still there: not one is written, in and out; at the next looks as after any load */
+    for (int k = 0; k < 2; k++) for (int off = 0; off < 2; off++) {
+        static struct prices q; static struct price fresh_one[MANY]; fresh(1); memcpy(fresh_one, was, sizeof was); q = (struct prices){ .all = L(fresh_one, MANY) };
+        if (off) { sp_tick(); assert(all_in(1)); g_cfg[1] = 0; }
+        struct price now[2] = { W->price[A], W->price[A + 1] }; int st = stops; drops = k ? &prices_file : (uint64_t *)&prices; drop_to = k ? 0 : (uint64_t)&q; logged[0] = 0; sp_tick();
+        assert(!drops && stops == st + 1 && !stopped && !memcmp(&W->price[A], now, sizeof now) && !seen() && strstr(logged, "not where they were a moment ago"));
+        if (k) prices_file = 0x77;
+        for (int i = 0; i < 4; i++) sp_tick();
+        assert(!strstr(logged, "something else stands"));
+        if (off) assert(!memcmp(k ? W->price : fresh_one, was, sizeof was)); else assert(all_in(1));
+        if (!k) { assert(!memcmp(&W->price[A], now, sizeof now)); prices = &W->p; }
+    }
+    /* it does not come out: one line for each reason, CHECK at each look, no stick; the way back once it is right again, and the sticks with it */
+    for (int on = 0; on < 2; on++) {
+        fresh(1); sp_tick(); page_at = (uint64_t)&W->price[A]; page_level = 12; page_xor = 1ull << 58; if (on) W->node[1].items.n = 3; else g_cfg[1] = 0; logged[0] = 0;
+        for (int i = 0; i < 5; i++) { checked[0] = 0; sp_tick(); assert(!seen() && strstr(checked, "shops 2 Pure's price is still in, the memory of Pure's price is not as we know it")); }
+        char *one = strstr(logged, "still in, the memory"); assert(one && !strstr(one + 1, "still in") && !g_sp.tries); page_at = 0; no_stop = 1; sp_tick(); sp_tick(); one = strstr(logged, "still in, the game could not be stopped"); assert(one && !strstr(one + 1, "still in")); no_stop = 0;
+        sp_tick(); if (on) assert(all_in(1)); else assert(sum(W) == pristine_sum && strstr(checked, "Uncensored is off"));
+    }
+    /* the same reason a second time, after it had come out: said again */
+    fresh(1); for (int i = 0; i < 2; i++) { sp_tick(); assert(all_in(1)); logged[0] = 0; no_stop = 1; g_cfg[1] = 0; sp_tick(); assert(strstr(logged, "still in, the game could not be stopped")); no_stop = 0; sp_tick(); assert(sum(W) == pristine_sum); g_cfg[1] = 1; }
+    /* its place is not read; a list does not go back: Pure's price was not even tried, nothing is said of it */
+    fresh(1); sp_tick(); no_read = 1; zero_at = (uint64_t)&W->price[A]; right = 0; zeros = 1; g_cfg[1] = 0; logged[0] = 0; sp_tick(); assert(!zeros && strstr(logged, "still in, the game's data could not be read or written")); no_read = 0; sp_tick(); assert(sum(W) == pristine_sum);
+    fresh(1); sp_tick(); fails = 2; g_cfg[1] = 0; logged[0] = 0; sp_tick(); assert(!fails && ((struct sp_state *)own)->n && !strstr(logged, "still in")); sp_tick(); assert(sum(W) == pristine_sum);
+    /* another mod changes the place in the moment of the stop: not one byte written over it, and the reason */
+    fresh(1); drops = &W->price[A].a; drop_to = 1; logged[0] = 0; sp_tick(); assert(!drops && W->price[A].a == 1 && W->price[A].item == MOUNT && !cost(PURE) && !seen() && strstr(logged, "something changed where Pure's price goes"));
+    /* the shops are loaded again while it does not come out: said once, not every second */
+    fresh(1); sp_tick(); { page_at = (uint64_t)&W->price[A]; page_level = 12; page_xor = 1ull << 58; static struct shops s2; s2 = W->s; shops = &s2; W->node[1].items = L(W->in[0], 3); W->node[5].items = L(W->in[2], 3); static const int S[3] = { 3, 200, 399 }; for (int i = 0; i < 3; i++) W->stock[S[i]].items = L(W->pair[i], i == 1 ? 3 : 1);
+        logged[0] = 0; for (int i = 0; i < 6; i++) sp_tick(); char *one = strstr(logged, "loaded its shops again"); assert(one && !strstr(one + 1, "loaded its shops") && strstr(logged, "still in")); page_at = 0; sp_tick(); assert(all_in(1)); shops = &W->s; }
+    /* the menu is not as we know it five times: that is the reason told, not Pure's price */
+    fresh(1); odd = 1; W->kids[2][1] = NULL; pristine_sum = sum(W); for (int i = 0; i < 9; i++) sp_tick(); assert(sum(W) == pristine_sum && !strstr(logged, "Pure stays out") && strstr(checked, "menu is not as"));
     /* one of the two arrives wrong, in or out, once: taken back at once, right at the next look; always: without Pure */
     for (int k = 0; k < 2; k++) {
-        fresh(1); spoils = (uint64_t)&W->price[A + k]; sp_tick(); assert(!spoils && sum(W) == pristine_sum && !seen()); sp_tick(); assert(all_in(1));
+        fresh(1); spoils = (uint64_t)&W->price[A + k]; sp_tick(); assert(!spoils && sum(W) == pristine_sum && !seen() && strstr(logged, "Pure's price could not be written")); sp_tick(); assert(all_in(1));
         spoils = (uint64_t)&W->price[A + k]; g_cfg[1] = 0; sp_tick(); assert(!spoils && cost(PURE) == 5 && !seen()); sp_tick(); assert(sum(W) == pristine_sum);
     }
     /* a place of a list changes and the way back of the two fails: nothing new on top of it, whole again at the next look */
