@@ -141,6 +141,7 @@ static struct { uint32_t last; long game, real; int said; } g_speed;
 static void speed_second(uint32_t clock, uint32_t ms) {
     uint32_t game = clock - g_speed.last;
     if (game < ms / 2 || game > ms * 3) return;
+    speed_seen(game, ms);
     g_speed.game += game; g_speed.real += ms;
     if (g_speed.said > 1 || g_speed.real < (g_speed.said ? 240000 : 60000)) return;
     long part = (g_speed.game * 100 + g_speed.real / 2) / g_speed.real;

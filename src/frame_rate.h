@@ -14,6 +14,8 @@ static int g_hz_hook;          /* our hook was in this game when it was patched,
 static int g_40_wait;          /* 40 FPS waits for 120 Hz (fps40_in) */
 static int g_rate_told;        /* the player knows that 60 or 40 FPS is not in, or it is in */
 static int g_steps;            /* how often SPEED_STEP was made small on its own in this game */
+static int g_fast;             /* seconds in a row the game's clock was too fast; FAST_SECONDS = it is for sure, and stays that way in this game */
+#define FAST_SECONDS 3
 
 static int rate_chosen(void) {                         /* the group that goes in, -1 = the game's own 30 FPS */
     int g60 = cfg_index("60 FPS"), g40 = cfg_index("40 FPS");
@@ -22,7 +24,7 @@ static int rate_chosen(void) {                         /* the group that goes in
 static int hz_wanted(void) { int gi = cfg_index("120 Hz"); return gi >= 0 && g_on[gi] && g_hz_off != HZ_30; }
 static void rate_new_game(uint64_t base) {             /* before the hook goes in */
     uint64_t slot = 0;
-    g_hz_off = NULL; g_hz_hook = g_40_wait = g_rate_told = g_steps = 0;
+    g_hz_off = NULL; g_hz_hook = g_40_wait = g_rate_told = g_steps = g_fast = 0;
     if (!hz_wanted()) g_hz_off = "120 Hz is off in settings.txt";
     /* a game that an earlier run put the hook in has 120 Hz already, whatever is chosen now */
     else if (rate_chosen() < 0 && (phys_rw(base + HZ_GOT, &slot, 8, 0) || slot != base + HZ_CAVE)) g_hz_off = HZ_30;
@@ -171,6 +173,15 @@ static int speed_right(void) {     /* 1 = the game runs at the right speed at 12
                            (double)step, r ? "taking that out FAILED" : "taken out", SPEED_STEP->rva, g_steps);
     return !r;
 }
+/* The output can be at 120 Hz without our hook: another tool switched it. Then the game's own 30 FPS is too fast as well, and so
+   is a chosen 40 that was left out. The clock itself shows it: at 60 Hz it cannot be ahead of real time for long. Called once for
+   every second of play (look.h). */
+static void speed_seen(uint32_t game_ms, uint32_t ms) {
+    if (g_fast >= FAST_SECONDS) return;
+    g_fast = game_ms * 100ull > ms * 115ull ? g_fast + 1 : 0;
+    if (g_fast == FAST_SECONDS) lg("Speed: the game runs too fast (%u ms in %u), and the 120 Hz of Leonida is %s: something else has the screen at 120 Hz",
+                                   game_ms, ms, g_hz_hook ? "in" : "not in");
+}
 static int hz_on(void) {                               /* the game's screen was opened at 120 Hz through our hook */
     uint32_t stat = 0;
     return g_hz_hook && !phys_rw(g_base + HZ_S + 24, &stat, 4, 0) && stat == 1;
@@ -178,7 +189,7 @@ static int hz_on(void) {                               /* the game's screen was 
 static void rate_tick(void) {                          /* once a second, after hz_tick */
     if (g_40_wait) return;                             /* 40 FPS brings the small step with it */
     int on = hz_on(), i = rate_chosen();
-    int right = on ? speed_right() : 1;
+    int right = on || g_fast >= FAST_SECONDS ? speed_right() : 1;
     if (g_rate_told || i < 0 || right < 0) return;
     if (hz_wanted() && !g_hz_off && g_hz_state < 2) return;   /* 120 Hz may still come; "120 Hz on" is said first */
     int st = group_state(g_base, &GROUPS[i]);

@@ -35,6 +35,8 @@ static const char *g_hz_off, *g_uc_off;
 static int rate = -1, at120;                                    /* frame_rate.h: the group chosen, 120 Hz on */
 static int rate_chosen(void) { return rate; }
 static int hz_on(void) { return at120; }
+static uint32_t fast_game, fast_ms;
+static void speed_seen(uint32_t game_ms, uint32_t ms) { fast_game = game_ms; fast_ms = ms; }
 static int64_t clock_ms = 1000000, age_ms = 1000, runs_ms;
 static int gone, gone_in, dead_reads;                          /* the game closes after gone_in reads */
 static char logged[1 << 20], last_note[512];

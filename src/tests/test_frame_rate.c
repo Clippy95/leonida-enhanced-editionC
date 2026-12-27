@@ -248,6 +248,23 @@ int main(void) {
         late = 1; leonida(now, hz); seconds(3); s = speed(&p); assert(near(s, 1));
     }
 
+    /* the screen at 120 Hz by something else, our hook not in: the game's own 30, and a 40 that was left out; 60 FPS is right by itself */
+    for (int rate = 30; rate <= 60; rate += rate == 30 ? 10 : 20) for (int way = 0; way < 2; way++) {
+        fresh(); late = way; leonida(rate, way); output = 120; game_settings(); seconds(3); s = speed(&p);
+        assert(near(s, rate == 60 ? 1 : 2) && !g_steps);
+        for (int i = 0; i < 20; i++) { s = speed(&p); if (i < 3) assert(near(s, rate == 60 ? 1 : 2)); speed_seen((uint32_t)(s * 1000), 1000); seconds(1); }
+        s = speed(&p); assert(near(s, 1) && g_steps == (rate != 60) && has("something else has the screen at 120 Hz") == (rate != 60));
+        game_settings(); seconds(1); s = speed(&p); assert(near(s, 1) && g_steps == 2 * (rate != 60));                 /* its settings put the step back */
+    }
+    /* at 60 Hz nothing is touched: single fast seconds (a hitch before them, a save), slow motion, a clock a little ahead */
+    fresh(); leonida(30, 0); game_settings(); writes = 0;
+    static const uint32_t MS[] = { 1000, 1300, 1300, 1000, 1149, 1150, 1100, 600, 2900, 2900, 1000 };
+    for (int k = 0; k < 5; k++) for (size_t i = 0; i < sizeof MS / sizeof *MS; i++) { speed_seen(MS[i], 1000); seconds(1); }
+    assert(!writes && !g_steps && g_fast < FAST_SECONDS);
+    for (int k = 0; k < 3; k++) speed_seen(1151, 1000);
+    seconds(1); assert(g_steps == 1);
+    leonida(30, 0); assert(!g_fast);
+
     /* the game closes: nothing is written into it any more */
     fresh(); leonida(30, 1); g_hz_hook = 1; put(HZ_S + 24, 1, 4); writes = 0;
     cr3_now = 2; rate_tick(); assert(!writes); cr3_now = 1; rate_tick(); assert(writes == 1);
