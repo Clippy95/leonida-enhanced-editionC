@@ -57,9 +57,9 @@ int main(void) {
     memcpy(s + 3, "\x0F\x92\xC0\x83\xF9\x3B\x0F\x9E\xC1\x20\xC8\xC3", 12);   /* setb al (the game's); cmp ecx, 59; setle cl; and al, cl; ret */
     uint64_t p = (uint64_t)(uintptr_t)&pool; memcpy(at(MK_POOL), &p, 8);
     unsigned most = mk_limit();
-    assert(most == 30 && gMK[0].n == 3);
+    assert(most == 60 && gMK[0].n == 3);
 
-    /* the game: 10 of his own; with the row: 30; and never above 60 entries, whatever the number is */
+    /* the game: 10 of his own; with the row: 60, all its list has room for */
     for (int on = 0; on < 2; on++) {
         live_set("More map markers", on);
         for (uint32_t mine = 0; mine <= 70; mine++) for (uint32_t all = mine; all <= 70; all++) assert(may_add(mine, all) == (mine < (on ? most : 10) && all < 60));
@@ -67,8 +67,8 @@ int main(void) {
 
     /* the row: on only with room for the new ones and MK_KEEP for the game; off always */
     fresh(0); icons(1000, 900); assert(!mkr_set(1) && state == 1 && !told); assert(!mkr_set(0) && !state);
-    icons(1000, 1000 - 60); assert(!mkr_set(1)); mkr_set(0);
-    icons(1000, 1000 - 59); sets = 0; assert(mkr_set(1) == -2 && told == 1 && !sets && !strcmp(note, "More Map Markers stays off: the game has only 59 map icons left"));
+    icons(1000, 1000 - 90); assert(!mkr_set(1)); mkr_set(0);
+    icons(1000, 1000 - 89); sets = 0; assert(mkr_set(1) == -2 && told == 1 && !sets && !strcmp(note, "More Map Markers stays off: the game has only 89 map icons left"));
     /* a pool that is not as we know it: never on */
     static const struct mk_pool odd[] = { { 0, 0x150, 100, 1, 0 }, { 1, 0x140, 100, 1, 0 }, { 1, 0x150, 0, 0, 0 }, { 1, 0x150, 0x10000, 1, 0 }, { 1, 0x150, 100, 101, 0 } };
     for (int i = 0; i < 5; i++) { pool = odd[i]; assert(mk_read(&(struct mk_pool){ 0, 0, 0, 0, 0 }) == -1 && mkr_set(1) == -1 && !sets); }
@@ -79,12 +79,12 @@ int main(void) {
     fresh(0); icons(1500, 612); reads = 0; mk_tick(); assert(!said && !reads); ticks(59); assert(!said); ticks(1); assert(said == 1 && !strcmp(logged, "Map icons: 612 of 1500 in use")); ticks(100); assert(said == 1 && !sets && !text[0]);
     fresh(0); pool = odd[1]; ticks(70); assert(said == 1 && !strcmp(logged, "Map icons: NOT as we know them") && !sets && !told);
     /* on: the numbers for CHECK, with the most there was */
-    fresh(1); icons(1500, 700); sets = 0; ticks(1); icons(1500, 612); ticks(1); assert(!strcmp(text, "up to 30; 612 of 1500 map icons in use, 700 at most") && !sets && !left);
+    fresh(1); icons(1500, 700); sets = 0; ticks(1); icons(1500, 612); ticks(1); assert(!strcmp(text, "up to 60; 612 of 1500 map icons in use, 700 at most") && !sets && !left);
     /* they run out for a moment (a load): it stays; for longer: off, said once, and not on again by itself */
     icons(1500, 1461); ticks(5); assert(!sets); icons(1500, 1460); ticks(1); icons(1500, 1461); ticks(5); assert(!sets && state == 1);
     ticks(1); assert(sets == 1 && !state && told == 1 && left && !text[0]); ticks(50); icons(1500, 100); ticks(50); assert(sets == 1 && told == 1 && !state && !text[0]);
     /* the player switches it on again */
-    assert(!mkr_set(1) && state == 1); ticks(1); assert(!strncmp(text, "up to 30; 100 of 1500", 21));
+    assert(!mkr_set(1) && state == 1); ticks(1); assert(!strncmp(text, "up to 60; 100 of 1500", 21));
     /* the pool is gone */
     fresh(1); sets = 0; pool = odd[0]; ticks(5); assert(!sets); ticks(1); assert(sets == 1 && !state && told == 1);
     /* another mod's bytes there: not ours to take out */

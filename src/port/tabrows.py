@@ -73,7 +73,7 @@ RETEXT = {
 # (RETEXT). The inert rows 4, 21 and 22 keep their Unused labels.
 DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE2, 0x7F70E965, 0x1654789A}
 
-MARKERS = 30                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most
+MARKERS = 60                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most: the room in the game's list
 NEXT = " Applies the next time you start the game."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
 # OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48, 57, 59, 62 and 63 are free. Order inside a section: priority, high first.

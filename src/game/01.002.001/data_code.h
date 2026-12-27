@@ -402,7 +402,7 @@ static const struct pline gRL[] = {
    the room each map has for them. The limit here is tabrows.py's MARKERS (check_asm.py). */
 #define MK_POOL 0xE769488u    /* pointer to the pool of all map icons */
 static const struct pline gMK[] = {
-  {0x520ab81, 3, "83ff0a", "83ff1e"},
+  {0x520ab81, 3, "83ff0a", "83ff3c"},
 };
 /* Gore dead bodies: the "can this ped be dismembered" check 0x6036FC0 refuses bodies 10 s (cmp ecx, 10000) after death;
    the limit becomes 0x7FFFFFFF. */

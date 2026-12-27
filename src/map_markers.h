@@ -1,4 +1,4 @@
-/* More Map Markers row: 30 of the player's own markers on the map instead of 10. Included by vipatch.c.
+/* More Map Markers row: 60 of the player's own markers on the map instead of 10. Included by vipatch.c.
    The game asks two things before it adds one: fewer than 10 of them on this map (gMK is that number), and not more than 59 entries, all
    its list has room for. Loading a save asks neither, the save has a length of its own: markers above 10 stay when the row is off or
    Leonida is gone, only new ones have to wait. Each is a map icon from the one pool of all icons, missions and shops too. When that is
