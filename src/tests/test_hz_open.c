@@ -72,6 +72,7 @@ int main(void) {
     console(1, 1); int first = game_open(0); assert(!first_close(first) && word(0x2c) == (uint32_t)first);
     ui = game_open(1); assert(ui != first && word(0x2c) == (uint32_t)first && word(0x28) == 2);                     /* another plane first: it does not get the main screen */
     assert(second_open() == first && word(0x2c) == ~0u && changes == 1);
+    console(1, 1); first = game_open(0); isopen[2] = 1; assert(!first_close(0x4e100102) && closes == 1 && !isopen[2] && isopen[0] && !word(0x2c));   /* a close of some other screen there: a real one */
     /* another tool puts its own way to open into the slot between the two, or takes ours out: the second opening still gets the screen */
     console(1, 1); first = game_open(0); assert(!first_close(first)); void *other = (void *)v_open; put(HZ_GOT, &other, 8); assert(second_open() == first && changes == 1 && mhz == 120);
     assert(!first_close(first) && second_open() == 0x4e100102 && mhz == 60);      /* and once only */

@@ -274,6 +274,7 @@ int main(void) {
     static const uint32_t MS[] = { 1000, 1300, 1300, 1000, 1149, 1150, 1100, 600, 2900, 2900, 1000 };
     for (int k = 0; k < 5; k++) for (size_t i = 0; i < sizeof MS / sizeof *MS; i++) { speed_seen(MS[i], 1000); seconds(1); }
     assert(!writes && !g_steps && g_fast < FAST_SECONDS);
+    for (int k = 0; k < 3 * FAST_SECONDS; k++) assert(!speed_seen(1100, 1000));
     for (int k = 1; k < FAST_SECONDS; k++) assert(!speed_seen(2000, 1000));
     speed_seen(0, 1);                                           /* a second that does not count: from the start again */
     for (int k = 1; k < FAST_SECONDS; k++) assert(!speed_seen(1151, 1000));
