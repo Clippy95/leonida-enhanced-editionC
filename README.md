@@ -139,8 +139,8 @@ Partly: switched on and checked in the game's memory or the log, not seen on scr
 
 **OpenLeonidaMenu** (0.4 or newer) and Leonida can run in the same game. Load Leonida first, as always, and the menu when you are in story mode.
 Both use R3 + D-pad Right and R3 + D-pad Left: choose other buttons in the menu's Settings if you use First Person or Freecam. Pick the weather in
-one of the two. The game has little memory left for both. On 01.003.001 the menu loads with Uncensored off. With Uncensored on it may find
-too little and say that it could not be loaded: switch Uncensored off and start GTA VI again. On 01.002.001 it may find too little either way.
+one of the two. The game has little memory left for both. On 01.003.001 the menu loads with Uncensored off, and it should load with Uncensored
+on too (not tested yet). On 01.002.001 it may still find too little and say that it could not be loaded.
 
 ### Weather
 
@@ -154,6 +154,8 @@ too little and say that it could not be loaded: switch Uncensored off and start 
 ### Manifesticks
 
 - In the kiosk, scroll down: the list shows three things at first, and the two sticks are the last ones.
+- The game has no room for a price of the Pure Manifestick, so it takes the place of one part no shop is known to sell: an aerial mount for the Shifter. While
+  Uncensored is on, that part has no price. If the log says "Pure stays out", only the Vitality Manifestick is sold.
 - A stick is 12 puffs. Each one costs some health, a whole stick about a quarter of your full health.
 - Each puff of Vitality gives back some stamina. Smoked to the end, it makes your stamina and focus bars longer. Pure does that for focus only.
 
