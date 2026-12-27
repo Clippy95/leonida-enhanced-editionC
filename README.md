@@ -139,7 +139,8 @@ Partly: switched on and checked in the game's memory or the log, not seen on scr
 
 **OpenLeonidaMenu** (0.4 or newer) and Leonida can run in the same game. Load Leonida first, as always, and the menu when you are in story mode.
 Both use R3 + D-pad Right and R3 + D-pad Left: choose other buttons in the menu's Settings if you use First Person or Freecam. Pick the weather in
-one of the two. The game has little memory left for both: if the menu says it could not be loaded, switch Uncensored off and start GTA VI again.
+one of the two. The game has little memory left for both. On 01.003.001 the menu loads with Uncensored off. With Uncensored on it may find
+too little and say that it could not be loaded: switch Uncensored off and start GTA VI again. On 01.002.001 it may find too little either way.
 
 ### Weather
 
