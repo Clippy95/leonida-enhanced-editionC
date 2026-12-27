@@ -7,7 +7,7 @@ settings. Focused on fixes and quality of life.
 **For GTA VI versions 01.003.001 and 01.002.001.** Leonida checks the game first: on any other version, or
 when another mod changed the code it checks, it changes nothing and says so in a notification.
 
-- **01.003.001:** tested on `PPSA38500`. A user confirmed that `PPSA01547` works too; `PPSA29660` is not tested.
+- **01.003.001:** tested on `PPSA38500` and, in a shorter test, on `PPSA01547`. `PPSA29660` is not tested.
 - **01.002.001:** tested on `PPSA38500` too, and a user played a test build on it for about 4 hours, on a PS5 Pro with
   firmware 14.00. See [GTA VI 01.002.001](#gta-vi-01002001).
 
@@ -134,7 +134,7 @@ Limits of Menu Music on 2 (radio):
 - After Photo Studio or the PS button it is silent until you close the menu.
 - A new radio volume counts once you close the menu.
 
-"Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). 01.002.001 got a shorter test on the same console, without the options that are new in 3.1.0 and 3.2.0. Yes: seen working or measured in the game.
+"Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). `PPSA01547` got a shorter test on the same console. 01.002.001 got a shorter test on the same console, without the options that are new in 3.1.0 and 3.2.0. Yes: seen working or measured in the game.
 Partly: switched on and checked in the game's memory or the log, not seen on screen.
 
 ### OpenLeonidaMenu
