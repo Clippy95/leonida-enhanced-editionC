@@ -96,18 +96,20 @@ static void fps40_in(void) {
     else if (st == S_ORIG) lg("40 FPS: SKIPPED (%s)", why);
     else lg("40 FPS: SKIPPED (bytes are not " GAME_VERSION " originals, state %d)", st);
 }
+/* gHZ[0] is the hook, gHZ[1] the call of the first close, which only saves two changes of the output: 120 Hz goes in without it too. */
 static int hz_installed(void) {
     uint64_t slot = 0;
-    return !phys_rw(g_base + HZ_GOT, &slot, 8, 0) && slot == g_base + HZ_CAVE && lines_state(gHZ, N_LINES(gHZ)) == S_DONE;
+    return !phys_rw(g_base + HZ_GOT, &slot, 8, 0) && slot == g_base + HZ_CAVE && lines_state(gHZ, 1) == S_DONE;
 }
 /* Another mod wrote over the hook after the game opened its screen: the slot goes back to the game's own function, so
    the next screen open cannot run into the other code. The output stays at 120 Hz. */
 static void hz_guard(void) {
     uint64_t slot = 0, real = 0;
     if (phys_rw(g_base + HZ_GOT, &slot, 8, 0) || slot != g_base + HZ_CAVE) return;
-    int st = lines_state(gHZ, N_LINES(gHZ));
+    int st = lines_state(gHZ, 1);
     if (st == S_DONE || st == S_FAIL || phys_rw(g_base + HZ_S, &real, 8, 0) || !real) return;
     int r = phys_rw(g_base + HZ_GOT, &real, 8, 1);
+    if (lines_state(&gHZ[1], 1) == S_DONE) r |= lines_write(&gHZ[1], 1, 0);   /* and the call of the first close */
     lg("120 Hz: another mod wrote over the screen hook: hook taken out rc %d", r);
 }
 /* 120 Hz could not be set up after the game started: say why; 40 FPS, if it waited for 120 Hz, stays out */
@@ -124,14 +126,16 @@ static void hz_tick(void) {
     if (!hz_wanted() || g_hz_state > 2) return;
     if (g_hz_off) { g_hz_state = 3; return; }   /* decided at game start (late load, or an earlier run's result) */
     if (g_hz_state == 2) {
-        /* v5: the cave asks for 120 Hz on every sceVideoOutOpen (like HSgod's wrapper), so there is no late call any more
-           (one switch). For the log: how often the game opened the screen, and the result after the last open. */
-        uint32_t r[4] = { 0, 0, 0, 0 }, nopen = 0;                  /* stat, r1, r2, handle */
-        if (phys_rw(g_base + HZ_S + 24, r, 16, 0) || phys_rw(g_base + HZ_S + 0x28, &nopen, 4, 0)) return;
+        /* For the log: how often the game opened the screen, the result after the last open, and whether the second open got the
+           screen of the first (hzopen.asm), so that the output changed once. */
+        uint32_t r[4] = { 0, 0, 0, 0 }, open[2] = { 0, 0 };         /* stat, r1, r2, handle; opens, the first screen's handle */
+        if (phys_rw(g_base + HZ_S + 24, r, 16, 0) || phys_rw(g_base + HZ_S + 0x28, open, 8, 0)) return;
+        uint32_t nopen = open[0];
         check_value("120 Hz", r[0] == 1, "screen opened %u time(s), result 0x%x", nopen, r[2]);
         if (nopen != g_hz_nre) {
             g_hz_nre = nopen;
-            lg("120 Hz: screen opened %u time(s); last handle 0x%x IsOutputSupported = 0x%x ConfigureOutput = 0x%x", nopen, r[3], r[1], r[2]);
+            lg("120 Hz: screen opened %u time(s)%s; last handle 0x%x IsOutputSupported = 0x%x ConfigureOutput = 0x%x", nopen,
+               open[1] == ~0u ? ", the second time it got the first screen: one change of the output" : open[1] ? ", the first screen stays open" : "", r[3], r[1], r[2]);
         }
         return;
     }
@@ -147,7 +151,7 @@ static void hz_tick(void) {
     if (r[0] != 1) { lg("120 Hz: not supported by this display, staying at 60 Hz"); hz_failed("the display does not take 120 Hz"); return; }
     /* 40 FPS goes in now, with its lock of 3 vblanks = 40 at 120 Hz (as with PS Patch System 120 Hz forced); 60 FPS
        gets hz_pacing() */
-    lg("120 Hz: on (one switch)");
+    lg("120 Hz: on");
     notify("120 Hz on");
     hz_pacing();
     fps40_in();

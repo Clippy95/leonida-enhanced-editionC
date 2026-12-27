@@ -138,7 +138,7 @@ int main(void) {
     for (int i = 0; i < N; i++) {                         /* every guarded group lets go of all its tail hooks */
         int sites = 0;
         for (int k = 0; k < GROUPS[i].n; k++) sites += site_to_tail(&GROUPS[i].l[k]);
-        if (!sites) continue;
+        if (!sites || GROUPS[i].l == gHZ) continue;          /* 120 Hz has a guard of its own: hz_guard, test_frame_rate.c */
         fresh(); put(i);
         for (int k = 0; k < GROUPS[i].n; k++) if (in_tail(GROUPS[i].l[k].rva)) { image[GROUPS[i].l[k].rva] ^= 0xFF; break; }
         guard_tick();

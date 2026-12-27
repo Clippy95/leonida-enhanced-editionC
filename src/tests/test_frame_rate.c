@@ -230,7 +230,9 @@ int main(void) {
     }
     /* another mod writes over the hook after the screen was opened with it: the output stays at 120 Hz */
     fresh(); leonida(40, 1); game_opens_screen(); AT(gHZ[0])[5] ^= 0x55; seconds(3); game_settings(); seconds(1); s = speed(&p);
-    assert(output == 120 && near(s, 1) && has("hook taken out") && strstr(note, "40 FPS left out"));
+    assert(output == 120 && near(s, 1) && has("hook taken out") && strstr(note, "40 FPS left out") && lines_state(&gHZ[1], 1) == S_ORIG);
+    /* the call of the first close is another mod's: 120 Hz goes in and stays all the same */
+    fresh(); AT(gHZ[1])[4] ^= 0x55; s = play(40, 1, &p); assert(output == 120 && near(s, 1) && near(p, 40) && hz_installed() && notes == 1);
 
     /* the rows changed while the game runs count from its next start; Leonida started again in the running game with them */
     for (int before = 40; before <= 60; before += 20) for (int now = 30; now <= 60; now += now == 30 ? 10 : 20) for (int hz = 0; hz < 2; hz++) {
