@@ -1,44 +1,77 @@
 ; First Person Sights row (vipatch.c sights.h): in first person the next L2 aims down the sights again when the last R3 said so.
 ; The game works out anew in every frame how the player aims (+0xC58 of his aim object): 2 = without the sights, 3 = with iron sights,
-; 4 = with a scope. It starts from the weapon's own way and turns that round while the R3 prompt is done. The prompt goes with L2, so the
-; next aim starts without the sights. Here, before the game looks at the prompt, the way it starts from becomes 3 when that is wanted.
-; All that follows stays the game's: R3 turns 3 into 2, as it does for a weapon that starts with its sights.
+; 4 = with a scope. It starts from the way he holds the gun now, and turns that round while the R3 prompt is done: for one or two frames.
+; By then his hands follow, and from there the game starts from the new way by itself, until L2 is let go or R3 turns it round again.
+; Here, before the game looks at the prompts, a start from 2 becomes 3 while the sights are wanted. His hands follow that too. Nothing else is
+; changed, R3 stays the game's.
 ; Site SI_SITE `mov rax, [SI_PROMPTS]`, 7 B -> jmp here; the last lines do that load and go back behind it. rbx = the aim object, r14 = the
 ; ped, r12b = 1 for iron sights. rax, rcx, rdx, rsi, rdi, r8 to r11 and the flags are free there, no other register changes.
-; Nothing changes and nothing is remembered for another ped, a scope, a weapon that starts with its sights, in or at a vehicle and in third person.
-; Who never presses R3 while he aims has WANT and UP 0, and the game's 2 stays.
-;   DONE  the number of the prompt that is done in this frame (each prompt the game makes has its own), 0 = none
-;   UP    the game starts from 3. How he aims = UP turned round while a prompt is done
-;   WANT  how he aimed after the last R3: UP while no prompt is done, the other one while one is
-; A prompt that is done now, when none was or an aim began, is always an R3. A prompt also ends without one: when L2 is let go, or soon after the next L2 if it was
-; still there. So an end within KEEP of a change of L2, with no R3 since, changes UP and not WANT, any other end is an R3.
+; Not for another ped, a scope, in or at a vehicle and in third person. Who never presses R3 while he aims has WANT 0: nothing is changed.
+; The only sign that he turned it round is the prompt that gets done, never the way the game starts from: that also changes by itself.
+;   WANT  the sights are wanted: how he aimed after the last R3
+;   NEXT  R3 turned it round and is still held: what WANT becomes when it is let go, + 1. Not when a D-pad button came with it or Freecam was
+;         switched: then the R3 was meant for that. Until then a start from 2 stays
+;   FLIP  R3 while the 3 was still ours: it stays while the prompt is done, so that the game turns it to 2
 ; nasm -f bin -o sights.bin sights.asm
 BITS 64
 %define CAVE   0xE81BA00
 %define S      0xE81BC00          ; struct si_box, sights.h; zero when the own block is made
 %define FRAME  0x00               ; u32 the last frame this ran in, 0 = none
 %define WANT   0x04               ; u32 0 / 1
-%define UP     0x08               ; u32 0 / 1
-%define DONE   0x0C               ; u32
-%define FRESH  0x10               ; u32 when this aim began or L2 changed, ms; after an R3 KEEP earlier
-%define HELD   0x14               ; u32 L2 in the last frame, 0 or 1 << 24
+%define FLIP   0x08               ; u32 0 / 1
+%define DONE   0x0C               ; u32 0 / 1 the prompt, in the last frame
+%define R3     0x10               ; u32 R3 in the last frame, 0 or 0x400
+%define COMBO  0x14               ; u32 a D-pad button came while R3 was held
 %define AIMS   0x18               ; u32 aims
-%define RAISED 0x1C               ; u32 of them with the sights from the start
-%define PRESS  0x20               ; u32 times R3 changed how he aims
-%define KEPT   0x24               ; u32 times a prompt ended without R3
-%define KEEP   1000               ; ms
+%define RAISED 0x1C               ; u32 of them with the sights wanted
+%define PRESS  0x20               ; u32 times R3 turned it round
+%define LEFT   0x24               ; u32 of them not remembered: a button with R3
+%define NEXT   0x28               ; u32 0, 1 or 2
+%define SWITCH 0x2C               ; u32 how often Freecam had been switched at that R3
 %define VIEW   0x2b95ea5e         ; the view's key in the camera registry (asm/fov_fp.asm)
 %define VIEW_HASH 0x00572bd4
 %define R3_ON  0xE6454F59         ; the two prompts the game looks for behind the site
 %define R3_OFF 0x5EEE3E6A
+%define B_R3   0x400              ; the pad's held buttons, PAD0 + 0x30
+%define B_DPAD 0xF000
+%define FC_NTOG FC_S + 0x68       ; asm/freecam.asm ST_NTOG
 ORG CAVE
 %define R(x) rel $$ + ((x) - CAVE)
 
         cmp     r14, [R(PLAYER_PED)]
         jne     .game
         lea     r8, [R(S)]
-        cmp     dword [rbx + 0xC58], 2
-        jne     .leave
+        mov     eax, [R(PAD0 + 0x30)]
+        mov     r9d, [R(FC_NTOG)]
+        mov     ecx, eax
+        and     ecx, B_R3
+        jz      .up
+        cmp     [r8 + R3], ecx
+        je      .held
+        mov     dword [r8 + COMBO], 0
+.held:  test    eax, B_DPAD
+        jz      .up
+        mov     dword [r8 + COMBO], 1
+.up:    mov     [r8 + R3], ecx
+        mov     eax, [r8 + NEXT]
+        test    eax, eax
+        jz      .his
+        cmp     dword [r8 + COMBO], 0
+        jne     .drop
+        cmp     r9d, [r8 + SWITCH]
+        jne     .drop
+        test    ecx, ecx
+        jnz     .his                    ; R3 still held
+        dec     eax
+        mov     [r8 + WANT], eax
+        jmp     .clear
+.drop:  inc     dword [r8 + LEFT]
+.clear: mov     dword [r8 + NEXT], 0
+
+.his:   mov     r10d, [rbx + 0xC58]
+        sub     r10d, 2                 ; 0 = the game starts from 2, 1 = from 3
+        cmp     r10d, 1
+        ja      .leave
         test    r12b, 1
         jz      .leave
         mov     edi, [r14 + 0x9C]
@@ -72,7 +105,7 @@ ORG CAVE
         cmp     dword [rax + 0x98], 2
         jne     .leave                  ; not first person
 
-        xor     edx, edx                ; the prompt done in this frame, looked for as the game does it
+        xor     edx, edx                ; 1 = one of the two prompts is done in this frame
         mov     rax, [R(SI_PROMPTS)]
         mov     ecx, [rax + 0xE94]
         mov     rax, [rax + 0xE98]
@@ -82,57 +115,55 @@ ORG CAVE
         cmp     dword [rsi + 0x24], R3_ON
         je      .done
         cmp     dword [rsi + 0x24], R3_OFF
-        jne     .else
-        mov     edx, [rsi + 0x20]
-.else:  dec     ecx
+        je      .done
+        dec     ecx
         jnz     .next
         jmp     .know
-.done:  mov     edx, [rsi + 0x20]       ; with both done the game goes by this one
+.done:  mov     edx, 1
 
-.know:  mov     r9d, [R(PR_CLOCK)]
+.know:  mov     edi, [r8 + DONE]
+        mov     [r8 + DONE], edx
+        mov     esi, [R(FRAME_COUNT)]
+        mov     eax, esi
+        sub     eax, [r8 + FRAME]
+        mov     [r8 + FRAME], esi
         mov     ecx, [r8 + WANT]
-        mov     eax, [R(FRAME_COUNT)]
-        mov     esi, eax
-        sub     esi, [r8 + FRAME]
-        mov     [r8 + FRAME], eax
-        cmp     esi, 3
+        cmp     eax, 3
         jbe     .goes_on
+        xor     edi, edi                ; a new aim
         inc     dword [r8 + AIMS]
         add     [r8 + RAISED], ecx
-        mov     [r8 + FRESH], r9d
+        cmp     [r8 + R3], edi
+        jne     .goes_on
+        mov     [r8 + COMBO], edi       ; of an R3 long let go
 .goes_on:
-        mov     eax, [rbx + 0xCB0]
-        and     eax, 1 << 24            ; he holds L2
-        cmp     eax, [r8 + HELD]
-        je      .same
-        mov     [r8 + HELD], eax
-        mov     [r8 + FRESH], r9d
-.same:  mov     eax, [r8 + DONE]
-        cmp     edx, eax
-        je      .go
-        mov     [r8 + DONE], edx
-        mov     edi, r9d
-        sub     edi, [r8 + FRESH]
-        sub     r9d, KEEP
         test    edx, edx
-        jz      .end
+        jnz     .r3
+        mov     [r8 + FLIP], edx
+.r3:    cmp     edi, edx
+        jae     .way                    ; not done, or done in the last frame too
+        mov     eax, [r8 + NEXT]
         test    eax, eax
-        jz      .on
-        cmp     esi, 3
-        jbe     .go                     ; one was and one is: the same to the game
-.on:    mov     [r8 + UP], ecx
-        xor     dword [r8 + WANT], 1
-        jmp     .press
-.end:   cmp     edi, KEEP
-        jb      .kept
-        mov     ecx, [r8 + UP]
-        mov     [r8 + WANT], ecx
-.press: mov     [r8 + FRESH], r9d
+        jnz     .way                    ; the same R3 once more
         inc     dword [r8 + PRESS]
-        jmp     .go
-.kept:  mov     [r8 + UP], ecx
-        inc     dword [r8 + KEPT]
-.go:    cmp     dword [r8 + UP], 0
-        je      .game
-        mov     dword [rbx + 0xC58], 3
+        mov     eax, 2                  ; he aimed without the sights: wanted
+        test    r10d, r10d
+        jnz     .off
+        mov     [r8 + FLIP], ecx
+        test    ecx, ecx
+        jz      .on
+.off:   dec     eax
+.on:    mov     [r8 + NEXT], eax
+        mov     [r8 + SWITCH], r9d
+.way:   test    r10d, r10d
+        jnz     .game
+        cmp     dword [r8 + FLIP], 0
+        jne     .three
+        test    edx, edx
+        jnz     .game
+        cmp     dword [r8 + NEXT], 0
+        jne     .game
+        test    ecx, ecx
+        jz      .game
+.three: mov     dword [rbx + 0xC58], 3
         jmp     .game

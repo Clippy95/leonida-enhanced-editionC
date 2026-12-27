@@ -49,29 +49,41 @@ extern void run_site(void);
 
 #define ON 0xE6454F59u
 #define OFF 0x5EEE3E6Au
-static uint8_t *aim, *ped, *part, *view, *mgr, *slot; static uint32_t frame = 100, ms = 0xFFFFFC00u;
+static uint8_t *aim, *ped, *part, *view, *mgr, *slot; static uint32_t frame = 100;
 static void p64(void *a, void *v) { memcpy(a, &v, 8); }
 static void p32(void *a, uint32_t v) { memcpy(a, &v, 4); }
 static uint32_t g32(void *a) { uint32_t v; memcpy(&v, a, 4); return v; }
-static struct { uint32_t start, iron, l2, done, id; int other; } w = { 2, 1, 1, 0, ON, 0 };
-/* one frame, 33 ms: what the game starts from when it looks at the prompts, 2 or 3 */
-static uint32_t look(void) {
+static struct { uint32_t start, iron, id; int other; } w = { 2, 1, ON, 0 };
+static uint32_t pad, freecam = 5; static int hands, follow;    /* he holds the gun with the sights; frames until that changes */
+/* one frame, 33 ms: what the game starts from when it looks at the prompts */
+static uint32_t look(int done) {
     uint64_t in[NREG];
     for (int i = 0; i < NREG; i++) in[i] = 0x1111111111111111ull * (uint64_t)(i + 1);
     in[BX] = (uint64_t)(uintptr_t)aim; in[R14] = (uint64_t)(uintptr_t)ped + (w.other ? 8 : 0); in[R12] = 0xABCDEF00 | w.iron;
-    p32(aim + 0xC58, w.start); p32(aim + 0xCB0, w.l2 << 24 | (0x9E3779B9u * ms & 0xFEFFFFFFu));
+    p32(aim + 0xC58, w.start); p32(at(PAD0) + 0x30, pad); p32(at(FC_S) + 0x68, freecam);
     uint8_t *a = mgr + 0x2000, *b = a + 0x40, *c = a + 0x80;     /* three prompts done in this frame, ours in the middle, or one */
-    p32(a + 0x24, 7); p32(b + 0x24, w.id); p32(b + 0x20, w.done); p32(c + 0x24, w.id == ON ? OFF : 8); p32(c + 0x20, 3);
+    p32(a + 0x24, 7); p32(b + 0x24, w.id); p32(c + 0x24, 8);
     p64(mgr + 0x3000, a); p64(mgr + 0x3008, b); p64(mgr + 0x3010, c);
-    p32(mgr + 0xE94, w.done ? 3 : frame & 1);
-    p32(at(FRAME_COUNT), ++frame); p32(at(PR_CLOCK), ms += 33);
+    p32(mgr + 0xE94, done ? 3 : frame & 1);
+    p32(at(FRAME_COUNT), ++frame);
     memcpy(g_r, in, sizeof in); g_site = g_base + SI_SITE; run_site();
     for (int i = 0; i < NREG; i++) assert(i == AX || i == CX || i == DX || i == SI || i == DI || (i >= R8 && i <= R11) || g_r[i] == in[i]);
     assert(g_r[AX] == (uint64_t)(uintptr_t)mgr);                /* the instruction that was there */
     return g32(aim + 0xC58);
 }
-static void looks(int n, uint32_t want) { while (n--) assert(look() == want); }
-static void away(int n) { frame += (uint32_t)n; ms += 33u * (uint32_t)n; w.done = 0; w.l2 = 1; }   /* L2 let go, and again after n frames */
+/* the game: a done prompt turns the start round; his hands follow in three frames, and from then on it starts from there */
+static uint32_t how(int done) {
+    w.start = hands ? 3 : 2;
+    uint32_t r = look(done); if (done) r = 5 - r;
+    if (follow) { if (!--follow) hands = !hands; } else if ((r == 3) != hands) follow = 3;
+    return r;
+}
+#define hows(n, want) do { for (int n_ = (n); n_--;) assert(how(0) == (want)); } while (0)
+static void away(void) { frame += 20; hands = follow = 0; }     /* L2 let go, and again later */
+/* R3 held for four frames, done in the second and third; with it: the D-pad too in the last two. Then his hands come to rest */
+static void r3(uint32_t with, uint32_t now) {
+    pad = 0x400; how(0); assert(how(1) == now && how(1) == now); pad |= with; how(0); how(0); pad = 0; for (int i = 0; i < 6; i++) how(0);
+}
 
 int main(void) {
     uint8_t *m = mmap(NULL, 0xE840000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
@@ -94,49 +106,56 @@ int main(void) {
     assert(!sir_set(1) && sir_get() == 1);
 
     /* who never presses R3 has the game's own aims */
-    looks(20, 2); away(10); looks(20, 2); assert(BOX.aims == 2 && !BOX.raised && !BOX.press && !BOX.want);
-    /* R3 while he aims: the game makes 3 of the 2. L2 let go: the prompt ends some frames later */
-    w.done = 50; looks(10, 2); assert(BOX.want == 1 && BOX.press == 1); w.l2 = 0; looks(3, 2);
-    w.done = 0; looks(2, 3); assert(BOX.kept == 1);             /* he keeps the sights until the gun is down */
-    away(30); looks(20, 3); assert(BOX.raised == 1);            /* the next L2 */
-    w.other = 1; looks(1, 2); w.other = 0; looks(1, 3); assert(BOX.aims == 3);
-    /* R3 again: the game makes 2 of the 3, and the next aims stay without */
-    w.done = 51; looks(5, 3); assert(!BOX.want && BOX.press == 2); away(30); looks(5, 2); assert(BOX.press == 2 && BOX.aims == 4);
-    /* a prompt a second R3 undoes: on, off, on within an aim */
-    w.done = 52; looks(3, 2); w.done = 0; looks(3, 2); assert(!BOX.want); w.done = 52; looks(3, 2); assert(BOX.want == 1 && BOX.press == 5);
-    /* L2 again at once, the prompt of the last aim goes only then */
-    w.l2 = 0; looks(2, 2); w.l2 = 1; looks(5, 2); w.done = 0; looks(5, 3); assert(BOX.want == 1 && BOX.press == 5);
-    /* long after L2 changed an end is an R3 (he aims without holding L2, and the prompt was done from the start) */
-    w.done = 53; looks(1, 3); w.l2 = 0; looks(1, 3); ms += 1000 - 2 * 33; looks(1, 3); w.done = 0; looks(1, 3); assert(BOX.want == 1 && BOX.press == 7);
-    w.done = 54; looks(1, 3); w.l2 = 1; looks(1, 3); ms += 999 - 2 * 33; looks(1, 3); w.done = 0; looks(1, 2); assert(!BOX.want && BOX.press == 8);
-    w.done = 55; looks(1, 2); assert(BOX.want == 1);
-    /* the same prompt after a pause: as it was. Another one: R3 before the first look */
-    frame += 500; looks(3, 2); assert(BOX.want == 1); frame += 500; w.done = 56; looks(3, 3); assert(!BOX.want); w.done = 57; looks(3, 3); assert(!BOX.want);
-    away(9); looks(1, 2); w.id = OFF; w.done = 58; looks(2, 2); assert(BOX.want == 1); w.id = ON; away(9); looks(4, 3);
+    hows(20, 2); away(); pad = 0x1000; hows(20, 2); pad = 0; assert(BOX.aims == 2 && !BOX.raised && !BOX.press && !BOX.want);
+    /* R3 while he aims, and every L2 after that is with the sights from its first frame */
+    r3(0, 3); assert(BOX.want == 1 && BOX.press == 1 && hands); hows(20, 3);
+    for (int i = 0; i < 5; i++) { away(); hows(20, 3); assert(hands); } assert(BOX.raised == 5 && BOX.aims == 7);
+    hands = 0; hows(5, 3);                                      /* L2 again before the prompt went: no new aim, the same */
+    /* R3 again: off at once, it does not come back, and every L2 after that is without. His hands and back within an aim */
+    r3(0, 2); assert(!BOX.want && BOX.press == 2 && !hands); hows(30, 2); away(); hows(20, 2);
+    r3(0, 3); hows(9, 3); r3(0, 2); hows(9, 2); r3(0, 3); hows(9, 3); assert(BOX.press == 5 && !BOX.left);
+    /* R3 while the 3 is still ours: the game turns it to 2, and it stays */
+    away(); assert(how(0) == 3 && how(1) == 2 && how(1) == 2); follow = hands = 0; hows(9, 2); assert(!BOX.want && BOX.press == 6);
+    /* the prompt is done twice for one R3, or only when R3 is let go; the other prompt */
+    pad = 0x400; assert(how(1) == 3); follow = 0; how(0); how(1); pad = 0; how(0); assert(BOX.want == 1 && BOX.press == 7); away();
+    pad = 0x400; hows(5, 3); pad = 0; w.id = OFF; assert(how(1) == 2); how(0); how(0); how(0); hows(9, 2); w.id = ON; assert(!BOX.want && BOX.press == 8);
+    assert(how(1) == 3); hows(1, 3); how(0); assert(BOX.want == 1);   /* R3 on another button of his: nothing to wait for */
+    /* a new aim forgets that the prompt was done before it */
+    away(); how(1); frame += 9; how(1); assert(BOX.press == 11); away(); how(0); how(0); BOX.want = 0; away();
+    /* R3 with a D-pad button, before or after the prompt, or for Freecam: the next L2 is as before */
+    for (uint32_t b = 0x1000; b <= 0x8000; b <<= 1) { uint32_t l = BOX.left; r3(b, 3); assert(!BOX.want && BOX.left == l + 1); away(); hows(9, 2); }
+    pad = 0x1400; how(0); pad = 0x400; how(1); pad = 0; how(0); how(0); assert(!BOX.want && BOX.left == 5); away(); hows(3, 2);
+    pad = 0x400; how(1); freecam++; pad = 0; how(0); assert(!BOX.want && BOX.left == 6); away(); hows(3, 2);
+    pad = 0x1400; how(0); pad = 0; how(1); how(0); assert(!BOX.want && BOX.left == 7); away(); hows(3, 2);   /* done when it is let go */
+    pad = 0x1400; how(0); pad = 0; how(0); r3(0, 3); assert(BOX.want == 1 && BOX.left == 7);       /* the next R3 counts */
+    pad = 0x1400; how(0); pad = 0; away(); how(0); how(1); how(0); assert(!BOX.want && BOX.left == 7); away(); r3(0, 3); away();   /* one of the last aim is forgotten */
+    r3(0x2000, 2); assert(BOX.want == 1 && BOX.left == 8); hows(9, 3); away(); hows(9, 3);                  /* they come back in this aim too */
+    /* R3 let go where nothing of ours counts: it does count */
+    hands = 1; pad = 0x400; how(1); w.iron = 0; pad = 0; w.start = 2; look(0); w.iron = 1; assert(!BOX.want); away(); hows(3, 2); r3(0, 3);
     /* the frames an aim may miss: three */
-    uint32_t aims = BOX.aims; frame += 2; looks(1, 3); assert(BOX.aims == aims); frame += 3; looks(1, 3); assert(BOX.aims == aims + 1);
+    away(); hows(1, 3); uint32_t aims = BOX.aims; frame += 2; hows(1, 3); assert(BOX.aims == aims); frame += 3; hows(1, 3); assert(BOX.aims == aims + 1);
 
-    /* not ours: a scope, a weapon that starts with its sights, another ped, in a vehicle, getting in, third person, no view */
-    struct si_box was = BOX;
-#define NOTHING(on, back) do { on; uint32_t s = w.start; int other = w.other; w.done = 60; looks(3, s); w.done = 0; looks(3, s); back; if (!other) was.frame = 0; \
+    /* not ours: a scope, another ped, in a vehicle, getting in, third person, no view */
+    w.start = 2; look(0); struct si_box was = BOX;
+#define NOTHING(on, back) do { on; uint32_t s = w.start; int other = w.other; for (int k = 0; k < 6; k++) assert(look(k > 2) == s); back; if (!other) was.frame = 0; \
     assert(!memcmp(&was, &BOX, sizeof was)); } while (0)
     NOTHING(w.other = 1, w.other = 0);
-    NOTHING(w.iron = 0, w.iron = 1); NOTHING(w.start = 3, w.start = 2); NOTHING(w.start = 4, w.start = 2); NOTHING(w.start = 1, w.start = 2);
+    NOTHING(w.iron = 0, w.iron = 1); NOTHING(w.start = 4, w.start = 2); NOTHING(w.start = 1, w.start = 2);
     NOTHING(p32(part + 0x10, 0x20), ;); NOTHING(p32(part + 0x10, 0x800), p32(part + 0x10, 0));
     NOTHING(p64(ride + 2, NULL), p64(ride + 2, part));
     NOTHING(p32(view + 0x98, 1), ;); NOTHING(p32(view + 0x98, 3), p32(view + 0x98, 2));
     NOTHING(p32(slot, 1), p32(slot, 0x2B95EA5E)); NOTHING(p64(slot + 8, NULL), p64(slot + 8, view));
     NOTHING(p32(at(FOV_REG_CNT), 0), p32(at(FOV_REG_CNT), 0x80)); NOTHING(p64(at(FOV_REG_TBL), NULL), p64(at(FOV_REG_TBL), table));
-    looks(3, 3);                                                /* and then as he wanted it */
-    assert(!sir_set(0) && !sir_get()); assert(!sir_set(1)); looks(1, 3);
+    away(); hows(3, 3);                                         /* and then as he wanted it */
+    assert(!sir_set(0) && !sir_get()); assert(!sir_set(1)); hows(1, 3);
 
     /* ---- the log */
     text[0] = 0; reads = 0; g_on[0] = 1; si_tick(); assert(!reads); g_play_s = 1; g_on[0] = 0; si_tick(); g_on[0] = 1; g_own = 0; si_tick(); assert(!reads && !text[0] && sir_get() == -1); g_own = 1;
     live_set("First person sights", 0); si_tick(); assert(!text[0]); live_set("First person sights", 1);     /* left out, or another mod's bytes */
     broken = 1; si_tick(); assert(!text[0]); broken = 0;
-    BOX = (struct si_box){ .aims = 9, .raised = 4, .press = 3, .want = 1, .kept = 2 }; si_tick();
-    assert(verdict == CHECK_OK && !strcmp(text, "9 aims in first person, 4 with the sights from the start; R3 changed it 3 times, now with sights; 2 prompts ended without R3"));
-    BOX.want = 0; si_tick(); assert(strstr(text, "now without;"));
+    BOX = (struct si_box){ .aims = 9, .raised = 4, .press = 3, .want = 1, .left = 2 }; si_tick();
+    assert(verdict == CHECK_OK && !strcmp(text, "9 aims in first person, 4 with the sights wanted; R3 changed it 3 times (2 not remembered, another button came with it), now with sights"));
+    BOX.want = 0; si_tick(); assert(strstr(text, "now without"));
     BOX.aims = 0; si_tick(); assert(verdict == CHECK_WAITS);
     puts("First Person Sights tests passed");
     return 0;
