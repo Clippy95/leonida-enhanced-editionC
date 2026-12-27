@@ -1871,7 +1871,7 @@ static void play_game(pid_t pid, uint64_t base, uint64_t cr3) {
         if (held) kill(pid, SIGCONT);
         return;
     }
-    g_no_pro = console_no_pro();                               /* before the first look at the tab's lines */
+    g_no_pro = console_no_pro(); g_no_au = !uc_here();         /* before the first look at the tab's lines */
     if (HAS_DATA_LOOK) {
         int look = look_all(pid, base, held);
         if (look) {

@@ -78,19 +78,28 @@ int main(void) {
         put_all();
         int rows = describe(b ? text : first, sizeof text);
         assert(rows > 40 && (!b || !strcmp(first, text)));
-        /* a PS5 for sure: the same tab without the two PS5 Pro rows, and nothing else changed */
-        static char cut[1 << 16], want[1 << 16];
-        g_no_pro = 1; put_all();
-        assert(describe(cut, sizeof cut) == rows - 2);
-        int gone = 0; want[0] = 0;
-        for (const char *p = first, *e; *p; p = e) {
-            e = strchr(p, '\n') + 1;
-            if (!strncmp(p, "row ", 4) && (strstr(p, "/ PS5 Pro Preset /") > p && strstr(p, "/ PS5 Pro Preset /") < e)) { gone++; continue; }
-            if (!strncmp(p, "row ", 4) && (strstr(p, "/ PSSR Auto Exposure /") > p && strstr(p, "/ PSSR Auto Exposure /") < e)) { gone++; continue; }
-            strncat(want, p, (size_t)(e - p));
+        /* a PS5 for sure, a game that is not the AU/NZ copy, both: the same tab without their rows, and nothing else changed: not the others' order,
+           place, value, section or text. Every section still has a row, and the list ends in zeros */
+        for (int c = 1; c < 4; c++) {
+            static char cut[1 << 16], want[1 << 16];
+            g_no_pro = c & 1; g_no_au = c >> 1; put_all();
+            const int less = 2 * g_no_pro + g_no_au;
+            assert(describe(cut, sizeof cut) == rows - less);
+            for (int i = rows - less; i <= rows; i++) assert(!q(base + ROW_LIST + 8 * (unsigned)i));
+            int gone = 0; want[0] = 0;
+            for (const char *p = first, *e; *p; p = e) {
+                e = strchr(p, '\n') + 1;
+                char line[2048]; snprintf(line, sizeof line, "%.*s", (int)(e - p), p);
+                if (!strncmp(line, "row ", 4) && ((g_no_pro && (strstr(line, "Performance / PS5 Pro Preset / ") || strstr(line, "Performance / PSSR Auto Exposure / "))) ||
+                                                  (g_no_au && strstr(line, "World / Uncensored / ")))) { gone++; continue; }
+                strcat(want, line);
+            }
+            assert(gone == less && !strcmp(cut, want));
+            static const char *const SECTIONS[] = { "Performance", "Picture", "Camera", "Screen", "Weather", "World", "Driving", "Radio", "System" };
+            for (int i = 0; i < N(SECTIONS); i++) { char s[32]; snprintf(s, sizeof s, ": %s / ", SECTIONS[i]); assert(strstr(cut, s)); }
         }
-        assert(gone == 2 && !strcmp(cut, want));
-        g_no_pro = 0; put_all();
+        g_no_pro = g_no_au = 0; put_all();
+        assert(describe(text, sizeof text) == rows && !strcmp(first, text));   /* the next game is another copy: all of it again */
         for (int i = 0; i < N(g_names); i++) {
             const struct pline *l = &g_names[i];
             hexb(l->new_, plain, sizeof plain); line_new(base, l, nw, sizeof nw);

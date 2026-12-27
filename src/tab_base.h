@@ -35,10 +35,12 @@ static void tab_move(uint64_t base, const struct pline *l, uint8_t *b) {
     }
 }
 
-/* The rows that only do something on a PS5 Pro: PS5 Pro Preset and PSSR Auto Exposure. */
+/* Rows that would do nothing here are not in the list: PS5 Pro Preset and PSSR Auto Exposure on a PS5, Uncensored in a game that is not the AU/NZ copy.
+   Their keys stay in settings.txt. */
 #define TAB_ROW_LIST 0xE805C00u  /* src/port/tabrows.py ROW_LIST: a pointer to each row's menu object, 0 = the end */
-static int g_no_pro;             /* this console is a PS5 for sure (console_model.h): they are not in the list */
-static int tab_pro_row(uint32_t object) {
+static int g_no_pro;             /* this console is a PS5 for sure (console_model.h) */
+static int g_no_au;              /* the running game is not the AU/NZ copy (uncensored.h uc_here) */
+static int tab_row_hidden(uint32_t object) {
     for (size_t i = 0; i < sizeof g_names / sizeof g_names[0]; i++) {
         const struct pline *l = &g_names[i];
         uint8_t b[104];
@@ -46,16 +48,16 @@ static int tab_pro_row(uint32_t object) {
         if (l->rva != object || l->n != sizeof b || hexb(l->new_, b, sizeof b) != (int)sizeof b) continue;
         memcpy(&record, b + 0x60, 8);
         uint32_t title = (uint32_t)(record - TAB_BASE) + 0x10;
-        return title == OWNTOG_TITLE_26 || title == OWNTOG_TITLE_27;
+        return title == OWNTOG_TITLE_52 ? g_no_au : (title == OWNTOG_TITLE_26 || title == OWNTOG_TITLE_27) && g_no_pro;
     }
     return 0;
 }
-static void tab_without_pro(uint64_t base, uint8_t *list, uint32_t n) {
+static void tab_hide(uint64_t base, uint8_t *list, uint32_t n) {
     uint32_t to = 0;
     for (uint32_t i = 0; i < n; i += 8) {
         uint64_t v;
         memcpy(&v, list + i, 8);
-        if (v && tab_pro_row((uint32_t)(v - base))) continue;
+        if (v && tab_row_hidden((uint32_t)(v - base))) continue;
         memcpy(list + to, &v, 8);
         to += 8;
     }
@@ -67,7 +69,7 @@ static int line_new(uint64_t base, const struct pline *l, uint8_t *b, int max) {
     int n = hexb(l->new_, b, max);
     if (n < (int)l->n) return n;
     if (base != TAB_BASE) tab_move(base, l, b);
-    if (g_no_pro && l->rva == TAB_ROW_LIST) tab_without_pro(base, b, l->n);
+    if ((g_no_pro || g_no_au) && l->rva == TAB_ROW_LIST) tab_hide(base, b, l->n);
     return n;
 }
 
