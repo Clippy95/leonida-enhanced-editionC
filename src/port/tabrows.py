@@ -73,9 +73,10 @@ RETEXT = {
 # (RETEXT). The inert rows 4, 21 and 22 keep their Unused labels.
 DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE2, 0x7F70E965, 0x1654789A}
 
+MARKERS = 30                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most
 NEXT = " Applies the next time you start the game."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
-# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48, 57 and 59 to 63 are free. Order inside a section: priority, high first.
+# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48, 57, 59, 62 and 63 are free. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
      "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz)." + NEXT, "performance", 0x3E8, 2),
@@ -146,6 +147,12 @@ ROWS = [
     (52, "vip_au_items", "Uncensored",
      "Only for the AU/NZ copy of the game: brings back the Coke Baggie and the Vitality and Pure Manifestick. Basic Beach and "
      "The Lock Box sell both sticks for $5 each. Loading a save with this off removes the ones you have." + NEXT, "world", 0x3D8, 0),
+    (60, "vip_no_relationship_loss", "No Relationship Loss",
+     "The relationship of Jason and Lucia no longer drops: while this is on it only goes up. What the story itself sets stays the "
+     "story's.", "world", 0x3E2, 0),
+    (61, "vip_more_map_markers", "More Map Markers",
+     f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off you can add new ones "
+     "again once fewer than 10 are left.", "world", 0x3E1, 0),
     (43, "vip_gore_bodies", "Gore Dead Bodies",
      "Limbs can still be shot off long after someone died. The game stops that after 10 seconds.", "world", 0x3DB, 0),
     (44, "vip_dismemberment", "Dismemberment",
@@ -198,7 +205,7 @@ NEEDS = {
     "vip_pssr_exposure": "gPAE",
     "vip_weather": "HAS_WORLD gWR", "vip_time_of_day": "HAS_WORLD gWR", "vip_weather_fix": "HAS_WORLD",
     "vip_rain_fix": "HAS_WORLD", "vip_water_sun": "HAS_WORLD",
-    "vip_no_criminal_profile": "gNCP", "vip_atm_steps": "HAS_CASH gCA", "vip_cash_keypad": "HAS_CASH gCAK",
+    "vip_no_criminal_profile": "gNCP", "vip_no_relationship_loss": "gRL", "vip_more_map_markers": "gMK", "vip_atm_steps": "HAS_CASH gCA", "vip_cash_keypad": "HAS_CASH gCAK",
     "vip_no_clothing": "HAS_CLOTHES gNC", "vip_au_items": "gUC", "vip_gore_bodies": "gGD", "vip_dismemberment": "gDM", "vip_explosion_gore": "gEXD",
     "vip_smooth_steering": "gSS",
     "vip_custom_radio": "HAS_RADIO gCRG", "vip_radio_vol": "HAS_RADIO gCRG", "vip_menu_music": "gMM gMR",

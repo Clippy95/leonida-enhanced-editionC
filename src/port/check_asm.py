@@ -128,9 +128,32 @@ def check_prone(header):
         raise SystemExit("gPRN: a call does not lead where it should")
 
 
+def check_relationship(header):
+    """The two sites of No Relationship Loss: each leads to its own entry of the cave, and that one goes back behind its site."""
+    lines = body(header, "gRL")
+    if lines is None:
+        return
+    (at, _, code), event, mod = ROW.findall(lines)
+    at, code = int(at, 16), bytes.fromhex(code)
+    to = lambda a, b: a + 5 + int.from_bytes(b[1:5], "little", signed=True)
+    ends = len(code[:0x40].rstrip(b"\xCC")) - 5, len(code) - 5
+    for (site, size, new), entry, end in zip((event, mod), (0, 0x40), ends):
+        site = int(site, 16)
+        if to(site, bytes.fromhex(new)) != at + entry or code[end] != 0xE9 or to(at + end, code[end:]) != site + int(size):
+            raise SystemExit(f"gRL: the jump at {site:#x} or the one back does not lead where it should")
+
+
+def check_markers(header):
+    """More Map Markers: the number in the code is the one the row's text names, and the game's list has room for it."""
+    import tabrows
+    for _, _, new in ROW.findall(body(header, "gMK") or ""):
+        if new != f"83ff{tabrows.MARKERS:02x}" or not 10 < tabrows.MARKERS <= 60:
+            raise SystemExit(f"gMK: {new} is not tabrows.py's {tabrows.MARKERS} markers, or more than 60")
+
+
 # Ways into a group's code that are not at the start of one of its lines. None: checked one by one, in check_freecam and check_linked.
 ENTRIES = {"gFC": None, "gNC": None, "gBG": None, "gBP": None, "gW21": (0x26,), "gW32": (0x26,), "gV": (0x0A, 0x1E, 0x51),
-           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,), "gHZ1": (0x29,)}
+           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,), "gHZ1": (0x29,), "gRL": (0x40,)}
 
 
 def check_sites(folder, header):
@@ -167,6 +190,7 @@ def check_asm(folder, compiled=False):
         ("gWR", [0], "asm/weather_req"),
         ("gYT", [0], "asm/yellow_tint"),
         ("gPRN", [0], "asm/prone"),
+        ("gRL", [0], "asm/relationship"),
         ("gFP", [0], "asm/fps_counter"),
         ("gSE", [0], "asm/season"),
         ("gNCP", [0], "asm/profile_clamp_set"),
@@ -214,6 +238,8 @@ def check_asm(folder, compiled=False):
         check_freecam(header)
         check_fps_counter(header)
         check_prone(header)
+        check_relationship(header)
+        check_markers(header)
         # code the payload writes itself: the loader in shared.h, the radio's two in data_radio.h
         blobs = [("asm/ownload", bytes.fromhex(re.search(r'char OL_HEX\[\] = "([0-9a-f]+)"', header)[1]))]
         if len(blobs[0][1]) > 128:
