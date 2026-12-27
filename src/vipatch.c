@@ -1515,8 +1515,6 @@ static void own_tick(void) {
         lg("Own block: try %d of %d did not finish: again in %lld s", g_own_tries, OWN_TRIES, (long long)(d / 1000));
         return;
     }
-    if (r > 0) sp_memory(g_pid, g_base);                /* now: Gyro aim, put in below, takes the loader's place */
-    if (g_own_gone) return;
     if (r < 0) { lg("Own block: not made after %d tries: mods in the block are off this game", OWN_TRIES); r = 0; }
     g_own_pending = 0; g_own_last_n = -1;
     int ng = sizeof GROUPS / sizeof GROUPS[0], ok = 0, bad = 0, tab_on = 0;

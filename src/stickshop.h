@@ -1,12 +1,14 @@
 /* Uncensored, the two Manifesticks in the game's shops. No shop has them; the shops that sell the Driip Vape over a counter sell them too while
-   the option is on. Nothing of the game's data is written over: a list gets a longer copy in memory of ours, and the list's {pointer, how many}
-   is pointed there. Off: the game's own pointer is put back.
+   the option is on. A list gets a longer copy in memory of ours, and the list's {pointer, how many} is pointed there. Off: the game's own pointer is put back.
      menu places   the shop types' menus: a node's items, 0x18 each. The new entries are the vape's with another item number
      shops' lists  what one shop has: {item, menu place}, 8 each
-     prices        every price of the game, sorted by item, 0x28 each. Vitality is in it ($5), Pure is not
-   The game reads these tables again at each question, mostly the pointer first, but one reader of the prices takes the count first. The order here
-   is right for both: ours has the game's own entries first (lists), the pointer goes in before the longer count, and out after it. The prices are 1 MB: sp_memory asks the game's own mmap for that,
-   on the pad thread, right after our block is made. Without it Vitality is sold for the game's price and Pure is not.
+     prices        every price of the game, one list sorted by item, 0x28 each. Vitality is in it ($5), Pure is not
+   The game reads these tables again at each question, mostly the pointer first. The order here is right for all: ours has the game's own entries first, the pointer goes in
+   before the longer count, and out after it.
+   The prices have no room for one more, so Pure takes over the entry of a thing no shop is known to sell: SP_MOUNT, an aerial mount for a van. Between it and Pure's place
+   stands one entry, SP_FLATDECK, which moves by one. In: Flatdeck over the mount, then Pure over Flatdeck's old place. Out: the other way round. So the list is in order after
+   each write, and every other item is found with its own price. Pure is sold for what Vitality costs, by Vitality's own actions. If anything there is not as we know it,
+   nothing is written: Vitality is sold and Pure is not.
    That a stick may be shown and bought at all is said by asm/stick_ask.asm, as long as its price in sp_state is not 0. It is written last and
    taken out first, so whatever fails before that is not seen by anybody. The game's own flags of the sticks stay 0: they go into the save.
    Included by vipatch.c after uncensored.h, which calls sp_tick once a second. */
@@ -15,18 +17,17 @@
 #include "data_shops.h"
 
 #define SP_S      0xE82C000u                       /* struct sp_state */
-#define SP_STUB   0xE82C300u                       /* the call of mmap, 64 B */
 #define SP_PRICE  0xE82C020u                       /* sp_state.price, read by asm/stick_ask.asm */
 #define SP_LISTS  0xE82C400u                       /* our longer lists */
 #define SP_END    0xE82E000u                       /* caves:ignore: exclusive upper bound */
 #define SP_MAGIC  0x504f48534b495453ull            /* "STIKSHOP" */
-#define SP_MEM    (1088u << 10)                   /* room for 27840 prices */
 #define SP_PRICE_LIST 0x30                         /* in the price data */
 #define SP_VAPE   0xDBECA8C0u
 #define SP_VIT    0x06210773u
 #define SP_PURE   0x38586BE1u
-#define SP_VIT_COSTS  5                            /* dollars. The game's own price for Vitality is 5, the vape is 12 */
-#define SP_PURE_COSTS 5
+#define SP_MOUNT    0x38509505u                    /* vehiclemod_shifter_aerial_lr_mnt_02, $25 as all parts nobody gave a price */
+#define SP_FLATDECK 0x38535C4Cu
+#define SP_MOUNT_COSTS 25
 #define SP_CASH   0x7C407083u
 #define SP_BUY    0xC96FEC6Bu                      /* cost_shop_default */
 #define SP_ACTIONS 8
@@ -36,17 +37,18 @@
 #define SP_SETTLE 20000                            /* us between pointer and count: whoever read the one has read the other by then */
 struct sp_list { uint64_t at; uint16_t n, room; uint32_t pad; };   /* the game's {pointer, how many, room} */
 struct sp_slot { uint64_t at; struct sp_list game, ours; };        /* where it stands, what stood there, what we put */
-struct sp_state { uint64_t magic, mem, shops, prices; uint32_t price[2], n, used; struct sp_slot slot[SP_SLOTS]; };   /* price: what Vitality and Pure are sold for now, 0 = not sold */
+struct sp_price { uint32_t item, pad; uint64_t a; uint32_t item2, pad2; struct sp_list actions; };
+struct sp_pair { uint64_t at; struct sp_price game[2], pure; };    /* where the mount's price stands (Flatdeck's is the next), what stood there, what Pure gets. at 0 = as the game has it */
+struct sp_state { uint64_t magic, old, shops, prices; uint32_t price[2], n, used; struct sp_slot slot[SP_SLOTS]; struct sp_pair pair; };   /* price: what Vitality and Pure are sold for now, 0 = not sold.
+                                                      old: 3.0.0 to 3.1.0 note the memory of their own price list here; a slot of theirs may still point to it, so it stays until the game ends */
 struct sp_node { uint32_t key, w[5]; struct sp_list kids, items; };
 struct sp_item { uint32_t item, w[5]; };
 struct sp_type { uint32_t type, pad; struct sp_list nodes, items; };
 struct sp_shop { uint32_t list, type; struct sp_list items, never; };          /* besides what its type has, and what of that it does not have */
-struct sp_price { uint32_t item, pad; uint64_t a; uint32_t item2, pad2; struct sp_list actions; };
 struct sp_action { uint32_t action, many; uint64_t a; struct sp_list costs; uint64_t b[2]; };
-struct sp_own { struct sp_action action[SP_ACTIONS]; uint32_t cost[2]; };       /* ours, behind our price table: the actions and the price of a stick */
-_Static_assert(sizeof(struct sp_state) <= SP_STUB - SP_S && SP_S + offsetof(struct sp_state, price) == SP_PRICE && sizeof(struct sp_node) == 0x38 && sizeof(struct sp_item) == 0x18 && sizeof(struct sp_type) == 0x28 &&
+_Static_assert(offsetof(struct sp_state, pair) == 0x210 && sizeof(struct sp_state) <= 0x340 /* asm/stick_ask.asm */ && SP_S + offsetof(struct sp_state, price) == SP_PRICE && sizeof(struct sp_node) == 0x38 && sizeof(struct sp_item) == 0x18 && sizeof(struct sp_type) == 0x28 &&
                sizeof(struct sp_shop) == 0x28 && sizeof(struct sp_price) == 0x28 && sizeof(struct sp_action) == 0x30, "the game's shop data");
-static struct { pid_t pid; const char *said; int tries, had, none; uint64_t shops, prices; } g_sp;   /* tries: that failed in this game; had: our state was there; none: looks without it; shops, prices: at the last look */
+static struct { pid_t pid; const char *said, *no; int tries, had, none; uint64_t shops, prices; } g_sp;   /* no: why Pure stays out; tries: that failed in this game; had: our state was there; none: looks without it; shops, prices: at the last look */
 static struct sp_state g_sps;
 
 static int sp_rd(uint64_t a, void *v, size_t n) { static unsigned k; return (!(++k & 15) && own_gone(g_pid)) || phys_rw(a, v, n, 0); }   /* a closed game is seen soon, and before every write */
@@ -110,52 +112,93 @@ static void sp_walk(uint64_t node, int depth, int pure, int *seen, int *places) 
     if (n < 0) *places = -1;
     for (int i = 0; i < n && *places >= 0; i++) sp_walk(kids[i], depth + 1, pure, seen, places);
 }
-/* the action that sells an item for cash; its index, -1 = none */
-static int sp_sale(const struct sp_action *a, int n, uint32_t cost[2]) {
+/* what an item is sold for: how many of its actions sell it for cash (1 is what we know), the price in *cost */
+static int sp_sales(const struct sp_price *p, uint32_t *cost) {
+    struct sp_action a[SP_ACTIONS]; uint32_t c[2]; int n = sp_all(&p->actions, a, sizeof *a, SP_ACTIONS), sales = 0;
     for (int i = 0; i < n; i++)
-        if (a[i].action == SP_BUY && a[i].costs.n == 1 && !sp_rd(a[i].costs.at, cost, 8) && cost[0] == SP_CASH) return i;
-    return -1;
+        if (a[i].action == SP_BUY && a[i].costs.n == 1 && !sp_rd(a[i].costs.at, c, 8) && c[0] == SP_CASH) { sales++; *cost = c[1]; }
+    return sales;
 }
-/* the prices: a copy of the whole table with Pure in it, both sticks with our price. price = what they will cost. NULL = ok */
-static const char *sp_prices(uint64_t db, uint32_t price[2]) {
-    static const uint32_t item[2] = { SP_VIT, SP_PURE }, costs[2] = { SP_VIT_COSTS, SP_PURE_COSTS };
-    struct sp_list l; struct sp_price *p; struct sp_action act[SP_ACTIONS]; uint32_t cost[2]; const char *why = NULL; int vit = -1, pure = -1, at = 0, sale = 0, na = 0;
-    if (sp_rd(db + SP_PRICE_LIST, &l, sizeof l) || !l.at || l.at & 7 || l.n < 1000) return "the game's prices are not as we know them";
-    size_t n = l.n, table = (n + 1) * sizeof *p, size = table + 2 * sizeof(struct sp_own);
-    if (!(p = calloc(2, size))) return "no memory for the prices";
-    if (sp_rd(l.at, p, n * sizeof *p)) why = "the game's prices could not be read";
-    for (size_t i = 0; i < n && !why; i++) {
-        if (i && p[i].item <= p[i - 1].item) why = "the game's prices are not in the order we know";
-        if (p[i].item == SP_VIT) vit = (int)i;
-        if (p[i].item == SP_PURE) pure = (int)i;
-        if (p[i].item < SP_PURE) at = (int)i + 1;
+/* the rest of an entry is as in all of the game's */
+static int sp_plain(const struct sp_price *p, uint64_t a) { return p->a == a && !p->pad && !p->pad2 && !p->actions.pad && p->actions.n == p->actions.room; }
+/* whose the two entries are now, every byte of them compared */
+enum { SP_UNREAD = -2, SP_OTHERS, SP_GAMES, SP_HALF, SP_OURS };
+static int sp_whose(void) {
+    const struct sp_pair *t = &g_sps.pair; struct sp_list l; struct sp_price now[2];
+    if (sp_rd(g_sps.prices + SP_PRICE_LIST, &l, sizeof l) || sp_rd(t->at, now, sizeof now)) return SP_UNREAD;
+    if (t->at < l.at || t->at + sizeof now > l.at + l.n * sizeof *now) return SP_OTHERS;     /* the game's list is somewhere else by now */
+    if (!memcmp(now, t->game, sizeof now)) return SP_GAMES;
+    if (memcmp(&now[0], &t->game[1], sizeof *now)) return SP_OTHERS;
+    return !memcmp(&now[1], &t->game[1], sizeof *now) ? SP_HALF : !memcmp(&now[1], &t->pure, sizeof *now) ? SP_OURS : SP_OTHERS;
+}
+/* What the page tables say of a place: may it be read, written and run and how is it cached, 0 = it is not there or may not be written. phys_rw goes past all of this. */
+static uint64_t sp_page(uint64_t va) {
+    uint64_t t = g_cr3;
+    for (int sh = 39; sh >= 12; sh -= 9) {
+        uint64_t e = (uint64_t)kernel_getlong((intptr_t)(g_dmap + (t & 0x000ffffffffff000ull) + ((va >> sh) & 0x1ff) * 8));
+        if ((e & 3) != 3) return 0;
+        if ((e & 0x80) || sh == 12) return e & 0xfff000000000011full;       /* not its address, its size, and what the processor and the kernel note there */
+        t = e;
     }
-    if (!why && (vit < 0 || (na = sp_all(&p[vit].actions, act, sizeof *act, SP_ACTIONS)) <= 0 || (sale = sp_sale(act, na, cost)) < 0)) why = "the Vitality Manifestick has no price in this copy";
-    else if (!why && pure >= 0) why = "the Pure Manifestick has a price already";
-    else if (!why && (!g_sps.mem || size > SP_MEM)) {
-        lg("Manifesticks in the shops: Pure stays out, %s", g_sps.mem ? "there are more prices than we have room for" : "the game gave no memory for its price");
-        price[0] = cost[1];
-    } else if (!why) {
-        struct sp_own *o = (struct sp_own *)((uint8_t *)p + table);
-        memmove(p + at + 1, p + at, (n - at) * sizeof *p);
-        p[at] = p[vit];                                                       /* Vitality's number is the smaller one: it has not moved */
-        p[at].item = p[at].item2 = SP_PURE;
-        for (int k = 0; k < 2; k++) {
-            uint64_t to = g_sps.mem + table + k * sizeof *o;
-            memcpy(o[k].action, act, na * sizeof *act);
-            o[k].cost[0] = SP_CASH; o[k].cost[1] = price[k] = costs[k];
-            o[k].action[sale].costs.at = to + offsetof(struct sp_own, cost);
-            p[item[k] == SP_VIT ? vit : at].actions.at = to;
+    return 0;
+}
+/* The two entries lie in memory like that of the list's head, which has been written since 3.0.0 */
+static int sp_like(uint64_t at) {
+    uint64_t head = sp_page(g_sps.prices + SP_PRICE_LIST);
+    return head && sp_page(at) == head && sp_page(at + 2 * sizeof(struct sp_price) - 1) == head;
+}
+/* Pure's price in or out, noted before, with the game stopped. Each write is read back; one that fails is taken back at once. 0 = done */
+static int sp_turn(int in) {
+    const struct sp_pair *t = &g_sps.pair; struct sp_price was[2], now; int r = -1;
+    if (!sp_like(t->at) || game_stop()) return -1;
+    int whose = sp_like(t->at) ? sp_whose() : SP_UNREAD;
+    if ((in ? whose == SP_GAMES : whose == SP_HALF || whose == SP_OURS) && !sp_rd(t->at, was, sizeof was)) {
+        r = 0;
+        for (int i = 0; i < 2 && !r; i++) {
+            int k = in ? i : 1 - i;
+            uint64_t at = t->at + k * sizeof now;
+            const struct sp_price *to = !in ? &t->game[k] : k ? &t->pure : &t->game[1];
+            if (!sp_wr(at, to, sizeof now) && !sp_rd(at, &now, sizeof now) && !memcmp(&now, to, sizeof now)) continue;
+            r = -1;
+            sp_wr(at, &was[k], sizeof now);
+            if (i) sp_wr(t->at + (1 - k) * sizeof now, &was[1 - k], sizeof now);
         }
-        if (sp_wr(g_sps.mem, p, size) || sp_rd(g_sps.mem, (uint8_t *)p + size, size) || memcmp(p, (uint8_t *)p + size, size)) why = "our price list could not be written";
-        else if (sp_put(db + SP_PRICE_LIST, &l, g_sps.mem, (int)n + 1)) why = "the price list could not be put in";
+    }
+    game_cont();
+    return r;
+}
+/* the prices: what Vitality costs, and Pure with the same. price = what they will cost, 0 = not sold. NULL = ok */
+static const char *sp_prices(uint64_t db, uint32_t price[2]) {
+    struct sp_list l; struct sp_price *p; const char *why = NULL; int vit = -1, at = 0, has = 0; uint32_t cost = 0;
+    if (sp_rd(db + SP_PRICE_LIST, &l, sizeof l) || !l.at || l.at & 7 || l.n < 1000) return "the game's prices are not as we know them";
+    if (!(p = malloc(l.n * sizeof *p))) return "no memory for the prices";
+    if (sp_rd(l.at, p, l.n * sizeof *p)) why = "the game's prices could not be read";
+    for (int i = 0; i < l.n && !why; i++) {
+        if ((i && p[i].item <= p[i - 1].item) || p[i].item2 != p[i].item) why = "the game's prices are not in the order we know";
+        if (p[i].item == SP_VIT) vit = i;
+        if (p[i].item < SP_PURE) at = i + 1;
+        has |= p[i].item == SP_PURE;
+    }
+    if (!why && (vit < 0 || sp_sales(&p[vit], &price[0]) != 1 || !price[0])) why = "the Vitality Manifestick has no price in this copy";
+    if (!why) {
+        g_sp.no = has ? "it has a price already" : at < 2 || p[at - 2].item != SP_MOUNT || p[at - 1].item != SP_FLATDECK || !sp_plain(&p[at - 2], p[vit].a) || !sp_plain(&p[at - 1], p[vit].a) || !sp_plain(&p[vit], p[vit].a) ?
+                  "the prices beside its place are not the ones we know" : sp_sales(&p[at - 2], &cost) != 1 || cost != SP_MOUNT_COSTS ? "the price it would take over is not the one we know" :
+                  !sp_like(l.at + (at - 2) * sizeof *p) ? "its place is not in memory as we know it" : g_sp.tries == SP_TRIES - 1 ? "its price could not be written" : NULL;
+        if (g_sp.no) lg("Manifesticks in the shops: Pure stays out, %s", g_sp.no);
+        else {
+            g_sps.pair = (struct sp_pair){ l.at + (at - 2) * sizeof *p, { p[at - 2], p[at - 1] }, p[vit] };
+            g_sps.pair.pure.item = g_sps.pair.pure.item2 = SP_PURE;
+            lg("Manifesticks in the shops: Pure's price goes in at %llx, page %llx", (unsigned long long)g_sps.pair.at, (unsigned long long)sp_page(g_sps.pair.at));
+            if (sp_keep() || sp_turn(1)) why = "Pure's price could not be written";
+            else price[1] = price[0];
+        }
     }
     free(p);
     return why;
 }
 /* everything back as the game had it; a place that holds something else by now is the game's */
 static void sp_undo(void) {
-    int back = 0, n = (int)g_sps.n;
+    int back = 0, n = (int)g_sps.n + !!g_sps.pair.at;
     g_sps.price[0] = g_sps.price[1] = 0;           /* first of all nobody sees a stick any more */
     if (sp_keep()) return;
     while (g_sps.n && !own_gone(g_pid)) {
@@ -166,6 +209,14 @@ static void sp_undo(void) {
             back++;
         }
         g_sps.n--;
+    }
+    if (g_sps.pair.at) {
+        int whose = sp_whose();
+        usleep(SP_SETTLE);                         /* one wrong read must not cost us this note */
+        if (whose == SP_UNREAD || sp_whose() != whose || (whose > SP_GAMES && sp_turn(0))) return;     /* the next look goes on */
+        if (whose == SP_OTHERS) lg("Manifesticks in the shops: something else stands where Pure's price was: left as it is");
+        back += whose > SP_GAMES;
+        g_sps.pair.at = 0;
     }
     if (own_gone(g_pid)) return;
     if (n) usleep(SP_SETTLE);                      /* our lists are written anew next time */
@@ -226,7 +277,7 @@ static void sp_tick(void) {
     if (sp_rd(g_base + SP_SHOPS, &shops, 8) || sp_rd(g_base + SP_SHOPS - 8, &file, 8) || sp_rd(g_base + SP_PRICES, &prices, 8) || sp_rd(g_base + SP_PRICES - 8, &price_file, 8)) return;
     int again = shops == g_sp.shops && prices == g_sp.prices;
     g_sp.shops = shops; g_sp.prices = prices;
-    if (g_sps.n && (shops != g_sps.shops || prices != g_sps.prices)) {
+    if ((g_sps.n || g_sps.pair.at) && (shops != g_sps.shops || prices != g_sps.prices)) {
         if (!again) return;                                   /* only what two looks in a row say */
         lg("Manifesticks in the shops: the game loaded its shops again");
         /* the list that did not change place still has ours in it, and gets the game's back like the rest; the other's place is gone */
@@ -236,47 +287,26 @@ static void sp_tick(void) {
             if (price ? prices == g_sps.prices : shops == g_sps.shops) g_sps.slot[k++] = g_sps.slot[i];
         }
         g_sps.n = k;
+        if (prices != g_sps.prices) g_sps.pair.at = 0;
         if (sp_keep()) return;
         sp_undo();
         return;                                               /* in again at the next look */
     }
     const char *why = !on ? off : !shops || !prices || !file || !price_file ? none : in;
-    if (!on || !shops || !prices) { if (g_sps.n) sp_undo(); }
+    if (!on || !shops || !prices) { if (g_sps.n || g_sps.pair.at) sp_undo(); }
     else if (why == in) {
-        int whole = g_sps.n > 0;
+        int whole = g_sps.n > 0 && g_sps.price[0] && (!g_sps.pair.at || sp_whose() == SP_OURS);
         for (uint32_t i = 0; i < g_sps.n; i++) whole &= sp_stands(&g_sps.slot[i], &g_sps.slot[i].ours);
         if (!whole) {
             sp_undo();
-            if (own_gone(g_pid) || g_sps.n) return;
+            if (own_gone(g_pid) || g_sps.n || g_sps.pair.at) return;
             if ((why = sp_in(shops, prices)) != NULL) { sp_undo(); g_sp.tries++; }
             else why = in;
         }
     }
     if (own_gone(g_pid)) return;
     sp_say(why);
-    check_value("Manifesticks in the shops", why == in ? CHECK_OK : g_sp.tries >= SP_TRIES ? CHECK_WRONG : CHECK_WAITS, "%s; %u places changed, Vitality $%u, Pure $%u", why, g_sps.n, g_sps.price[0], g_sps.price[1]);
-}
-/* own_tick, once our block is there and before Gyro aim takes the place the loader needs: memory for the price list */
-static void sp_memory(pid_t pid, uint64_t base) {
-    static uint8_t page[0x4000];
-    struct sp_state s; uint64_t mm, r = 0; int bad = 0, had;
-    if (!uc_wanted() || own_gone(pid) || phys_rw(base + SP_S, &s, sizeof s, 0) || (s.magic == SP_MAGIC && s.mem)) return;
-    had = s.magic == SP_MAGIC;
-    if (!(mm = own_mmap(pid))) return;
-    uint8_t stub[] = { 0x31, 0xff, 0xbe, 0, 0, 0, 0, 0xba, 3, 0, 0, 0, 0xb9, 0x02, 0x10, 0, 0, 0x49, 0x83, 0xc8, 0xff, 0x45, 0x31, 0xc9,   /* mmap(0, SP_MEM, read and write, private and anonymous, -1, 0) */
-                       0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, 0xff, 0xe0 };
-    static const uint32_t size = SP_MEM;
-    memcpy(stub + 3, &size, 4); memcpy(stub + 26, &mm, 8);
-    if (own_gone(pid) || phys_rw(base + SP_STUB, stub, sizeof stub, 1) || own_load(pid, base, base + SP_STUB, 0, &r)) return;
-    if (!r || r & 0x3FFF || r >> 47) { lg("Manifesticks in the shops: the game gave no memory (%llx)", (unsigned long long)r); return; }
-    for (uint32_t o = 0; o < SP_MEM && !bad; o += sizeof page) bad = own_gone(pid) || proc_rw(pid, r + o, page, sizeof page, 1) || phys_rw(r + o, page, 1, 0);
-    if (bad) { lg("Manifesticks in the shops: the memory at %llx could not be used", (unsigned long long)r); return; }
-    /* looked at once more: a Leonida before this one that got no memory has noted what it changed */
-    if (own_gone(pid) || phys_rw(base + SP_S, &s, sizeof s, 0)) return;
-    if (s.magic != SP_MAGIC && had) return;                    /* read wrong: no memory costs us Pure, a blank state all its notes */
-    if (s.magic != SP_MAGIC) { memset(&s, 0, sizeof s); s.magic = SP_MAGIC; }
-    if (s.mem) return;                                         /* the first look was wrong: it has some */
-    s.mem = r;
-    if (!own_gone(pid) && !phys_rw(base + SP_S, &s, sizeof s, 1)) lg("Manifesticks in the shops: %u KB at %llx for the price list", SP_MEM >> 10, (unsigned long long)r);
+    check_value("Manifesticks in the shops", why == in ? CHECK_OK : g_sp.tries >= SP_TRIES ? CHECK_WRONG : CHECK_WAITS, "%s; %u places changed, Vitality $%u, Pure $%u%s%s", why, g_sps.n + !!g_sps.pair.at, g_sps.price[0], g_sps.price[1],
+                why == in && g_sp.no ? ", it stays out: " : "", why == in && g_sp.no ? g_sp.no : "");
 }
 #endif
