@@ -740,7 +740,7 @@ static void sp_tick(void);       /* stickshop.h, which needs uc_wanted */
 #include "stickshop.h"
 /* called right after the game appeared, with the game stopped (SIGSTOP); resumes it briefly while libs load */
 static void hz_install(pid_t pid, uint64_t base) {
-    uint32_t h = 0; intptr_t op = 0, isp = 0, cfg = 0; uint64_t slot = 0; int close = S_FAIL;
+    uint32_t h = 0; intptr_t op = 0, isp = 0, cfg = 0; uint64_t slot = 0; int one = S_FAIL;
     g_base = base;
     for (int t = 0, ready = 0; t < 600; t++) {
         if (proc_cr3(pid) != g_cr3) return;
@@ -748,15 +748,15 @@ static void hz_install(pid_t pid, uint64_t base) {
             op = kernel_dynlib_dlsym(pid, h, "sceVideoOutOpen");
             isp = kernel_dynlib_dlsym(pid, h, "sceVideoOutIsOutputSupported");
             cfg = kernel_dynlib_dlsym(pid, h, "sceVideoOutConfigureOutput");
-            close = lines_state(&gHZ[1], 1);
-            if (op && isp && cfg && !phys_rw(base + HZ_GOT, &slot, 8, 0) && slot && (close == S_ORIG || close == S_DONE || ready++ > 40)) break;
+            one = lines_state(gHZ1, N_LINES(gHZ1));
+            if (op && isp && cfg && !phys_rw(base + HZ_GOT, &slot, 8, 0) && slot && (one == S_ORIG || one == S_DONE || ready++ > 40)) break;
         }
         kill(pid, SIGCONT); usleep(5000); kill(pid, SIGSTOP);
     }
     if (!op || !isp || !cfg || !slot) { lg("120 Hz: libSceVideoOut not ready (base %llx open %llx slot %llx)", (unsigned long long)base, (unsigned long long)op, (unsigned long long)slot); return; }
     uint64_t cave = base + HZ_CAVE;
     if (slot == cave) {
-        if (lines_state(gHZ, 1) != S_DONE) { g_hz_off = "different screen hook"; return; }
+        if (lines_state(gHZ, N_LINES(gHZ)) != S_DONE) { g_hz_off = "different screen hook"; return; }
         uint32_t stat = 0;
         if (phys_rw(base + HZ_S + 24, &stat, 4, 0)) { lg("120 Hz: hook already in (result not readable)"); return; }
         if (stat > 1) g_hz_off = "the display does not take 120 Hz";
@@ -772,7 +772,7 @@ static void hz_install(pid_t pid, uint64_t base) {
         return;
     }
     uint64_t v[3] = { slot, (uint64_t)isp, (uint64_t)cfg }; uint32_t z[6] = {0}; uint64_t chk = 0;
-    int st = lines_state(gHZ, 1);
+    int st = lines_state(gHZ, N_LINES(gHZ));
     if (st != S_ORIG && st != S_DONE) {
         lg("120 Hz: cave area not free (state %d)", st);
         if (st == S_MIXED) taken_note("120 Hz");
@@ -780,10 +780,10 @@ static void hz_install(pid_t pid, uint64_t base) {
         return;
     }
     if (st == S_ORIG && !bss_free(HZ_S, 0x30)) { g_hz_off = "its place in memory is not free"; return; }
-    if ((st == S_ORIG && lines_write(gHZ, 1, 1)) || phys_rw(base + HZ_S, v, 24, 1) || phys_rw(base + HZ_S + 24, z, sizeof z, 1)) { lg("120 Hz: cave/bss write failed"); return; }
+    if ((st == S_ORIG && lines_write(gHZ, N_LINES(gHZ), 1)) || phys_rw(base + HZ_S, v, 24, 1) || phys_rw(base + HZ_S + 24, z, sizeof z, 1)) { lg("120 Hz: cave/bss write failed"); return; }
     if (phys_rw(base + HZ_GOT, &cave, 8, 1) || phys_rw(base + HZ_GOT, &chk, 8, 0) || chk != cave) { lg("120 Hz: GOT write failed"); return; }
-    if (close != S_DONE && (close != S_ORIG || lines_write(&gHZ[1], 1, 1)))
-        lg("120 Hz: the call of the first close is not in (state %d): the output changes three times instead of once", close);
+    if (one != S_DONE && (one != S_ORIG || lines_write(gHZ1, N_LINES(gHZ1), 1)))
+        lg("120 Hz: the first screen is not kept (state %d): the output changes three times instead of once", one);
     if (g_found_running)   /* loaded in the first seconds of a launch: the hook's own report says whether it was in time */
         lg("120 Hz: Open hooked %lld ms after GTA started: 120 Hz comes on if the game had not opened its screen yet (the"
            " log says which within a minute) (open %llx isp %llx cfg %llx)", (long long)gta_age_ms(), (unsigned long long)op, (unsigned long long)isp, (unsigned long long)cfg);

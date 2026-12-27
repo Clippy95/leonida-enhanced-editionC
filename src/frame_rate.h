@@ -98,20 +98,20 @@ static void fps40_in(void) {
     else if (st == S_ORIG) lg("40 FPS: SKIPPED (%s)", why);
     else lg("40 FPS: SKIPPED (bytes are not " GAME_VERSION " originals, state %d)", st);
 }
-/* gHZ[0] is the hook, gHZ[1] the call of the first close, which only saves two changes of the output: 120 Hz goes in without it too. */
 static int hz_installed(void) {
     uint64_t slot = 0;
-    return !phys_rw(g_base + HZ_GOT, &slot, 8, 0) && slot == g_base + HZ_CAVE && lines_state(gHZ, 1) == S_DONE;
+    return !phys_rw(g_base + HZ_GOT, &slot, 8, 0) && slot == g_base + HZ_CAVE && lines_state(gHZ, N_LINES(gHZ)) == S_DONE;
 }
 /* Another mod wrote over the hook after the game opened its screen: the slot goes back to the game's own function, so
    the next screen open cannot run into the other code. The output stays at 120 Hz. */
 static void hz_guard(void) {
     uint64_t slot = 0, real = 0;
+    if (lines_state(gHZ1, 1) == S_MIXED && (lines_state(&gHZ1[1], 1) == S_DONE || lines_state(&gHZ1[2], 1) == S_DONE))   /* the same for hzkeep.asm: its two calls are the game's again */
+        lg("120 Hz: another mod wrote over the code of the two openings: taken out rc %d", lines_write(&gHZ1[1], 2, 0));
     if (phys_rw(g_base + HZ_GOT, &slot, 8, 0) || slot != g_base + HZ_CAVE) return;
-    int st = lines_state(gHZ, 1);
+    int st = lines_state(gHZ, N_LINES(gHZ));
     if (st == S_DONE || st == S_FAIL || phys_rw(g_base + HZ_S, &real, 8, 0) || !real) return;
     int r = phys_rw(g_base + HZ_GOT, &real, 8, 1);
-    if (lines_state(&gHZ[1], 1) == S_DONE) r |= lines_write(&gHZ[1], 1, 0);   /* and the call of the first close */
     lg("120 Hz: another mod wrote over the screen hook: hook taken out rc %d", r);
 }
 /* 120 Hz could not be set up after the game started: say why; 40 FPS, if it waited for 120 Hz, stays out */
@@ -129,7 +129,7 @@ static void hz_tick(void) {
     if (g_hz_off) { g_hz_state = 3; return; }   /* decided at game start (late load, or an earlier run's result) */
     if (g_hz_state == 2) {
         /* For the log: how often the game opened the screen, the result after the last open, and whether the second open got the
-           screen of the first (hzopen.asm), so that the output changed once. */
+           screen of the first (hzkeep.asm), so that the output changed once. */
         uint32_t r[4] = { 0, 0, 0, 0 }, open[2] = { 0, 0 };         /* stat, r1, r2, handle; opens, the first screen's handle */
         if (phys_rw(g_base + HZ_S + 24, r, 16, 0) || phys_rw(g_base + HZ_S + 0x28, open, 8, 0)) return;
         uint32_t nopen = open[0];

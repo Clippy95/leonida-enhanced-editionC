@@ -32,6 +32,7 @@ SHAPE(gW32, 3);
 SHAPE(gV, 6);     /* the two caves first, the projection site last */
 #define LENS_LINES 2
 _Static_assert(!IN_SHAPE(gNB) || IN_SHAPE(gL), "No Bloom needs the force lines of No lens flare (gL)");
+_Static_assert(!IN_SHAPE(gHZ) || IN_SHAPE(gHZ1), "120 Hz needs hzkeep.asm (gHZ1), or the output changes three times at the start");
 _Static_assert(!IN_SHAPE(gHZ) || IN_SHAPE(gHZK), "120 Hz needs its frame pacing (gHZK), or 60 FPS runs uneven");
 
 /* The same list, in the same order, for every version: settings.txt is shared, and a setting a version does not have

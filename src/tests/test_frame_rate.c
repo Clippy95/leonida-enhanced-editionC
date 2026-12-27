@@ -1,4 +1,4 @@
-/* needs: gHZ gHZK g0 g40 */
+/* needs: gHZ gHZ1 gHZK g0 g40 */
 /* 60 and 40 FPS, 120 Hz and the speed of the game (frame_rate.h) on a simulated game. The game here does what the real one's code does
    with the places Leonida writes: its settings give the frame time, the lock and the smallest step of the clock, its pacing
    makes a number of refreshes per picture of them, and its clock counts a picture as at least that step. */
@@ -117,7 +117,7 @@ static void leonida(int rate, int hz) {
     uint64_t slot, cave = g_base + HZ_CAVE; memcpy(&slot, image + HZ_GOT, 8);
     if (hz_wanted() && slot != cave) {
         if (late) g_hz_off = HZ_LATE;
-        else { lines_write(gHZ, N_LINES(gHZ), 1); put(HZ_S, slot, 8); phys_rw(g_base + HZ_GOT, &cave, 8, 1); }
+        else { lines_write(gHZ, N_LINES(gHZ), 1); if (lines_state(gHZ1, N_LINES(gHZ1)) == S_ORIG) lines_write(gHZ1, N_LINES(gHZ1), 1); put(HZ_S, slot, 8); phys_rw(g_base + HZ_GOT, &cave, 8, 1); }
     }
     g_hz_hook = hz_installed();
     if (!g_hz_off && !g_hz_hook) g_hz_off = "screen hook unavailable";
@@ -131,9 +131,9 @@ static void leonida(int rate, int hz) {
 }
 static void seconds(int n) { while (n--) { clock_ms += 1000; hz_guard(); hz_tick(); rate_tick(); assert(!stopped); } }
 static void fresh(void) {
-    static const struct { const struct pline *l; int n; } ALL[] = { { ROW_LINES(g0) }, { ROW_LINES(g40) }, { ROW_LINES(gHZ) }, { ROW_LINES(gHZK) } };
-    for (int i = 0; i < 4; i++) for (int k = 0; k < ALL[i].n; k++) hexb(ALL[i].l[k].orig, AT(ALL[i].l[k]), (int)ALL[i].l[k].n);
-    put(HZ_GOT, 0x88033da30ull, 8); memset(image + HZ_S, 0, 0x2C);
+    static const struct { const struct pline *l; int n; } ALL[] = { { ROW_LINES(g0) }, { ROW_LINES(g40) }, { ROW_LINES(gHZ) }, { ROW_LINES(gHZK) }, { ROW_LINES(gHZ1) } };
+    for (int i = 0; i < 5; i++) for (int k = 0; k < ALL[i].n; k++) hexb(ALL[i].l[k].orig, AT(ALL[i].l[k]), (int)ALL[i].l[k].n);
+    put(HZ_GOT, 0x88033da30ull, 8); memset(image + HZ_S, 0, 0x30);
     put(FRAME_US, 1000, 4); image[FRAMELOCK] = 0xFF;            /* the start values, both versions */
     write_fails = unread = 0; no_stop = late = 0; display = 1; output = 60; game_rate = 30;
 }
@@ -230,9 +230,15 @@ int main(void) {
     }
     /* another mod writes over the hook after the screen was opened with it: the output stays at 120 Hz */
     fresh(); leonida(40, 1); game_opens_screen(); AT(gHZ[0])[5] ^= 0x55; seconds(3); game_settings(); seconds(1); s = speed(&p);
-    assert(output == 120 && near(s, 1) && has("hook taken out") && strstr(note, "40 FPS left out") && lines_state(&gHZ[1], 1) == S_ORIG);
-    /* the call of the first close is another mod's: 120 Hz goes in and stays all the same */
-    fresh(); AT(gHZ[1])[4] ^= 0x55; s = play(40, 1, &p); assert(output == 120 && near(s, 1) && near(p, 40) && hz_installed() && notes == 1);
+    assert(output == 120 && near(s, 1) && has("hook taken out") && strstr(note, "40 FPS left out"));
+    /* the same over hzkeep.asm: the game's two calls are its own again, the hook stays */
+    for (int k = 1; k < 4; k++) {
+        fresh(); leonida(40, 1); assert(lines_state(gHZ1, N_LINES(gHZ1)) == S_DONE); game_opens_screen(); seconds(1); assert(!has("taken out"));
+        AT(gHZ1[0])[9] ^= 0x55; if (k < 3) AT(gHZ1[k])[4] ^= 0x55; seconds(3); game_settings(); seconds(1); s = speed(&p);
+        assert(output == 120 && near(s, 1) && near(p, 40) && hz_installed() && has("the two openings: taken out rc 0") && lines_state(&gHZ1[1], 2) == S_ORIG && notes == 1);
+    }
+    /* one of the two calls is another mod's from the start: 120 Hz goes in and stays all the same */
+    for (int k = 1; k < 3; k++) { fresh(); AT(gHZ1[k])[4] ^= 0x55; s = play(40, 1, &p); assert(output == 120 && near(s, 1) && near(p, 40) && hz_installed() && notes == 1); }
 
     /* the rows changed while the game runs count from its next start; Leonida started again in the running game with them */
     for (int before = 40; before <= 60; before += 20) for (int now = 30; now <= 60; now += now == 30 ? 10 : 20) for (int hz = 0; hz < 2; hz++) {
