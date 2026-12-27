@@ -1,5 +1,5 @@
-; No clothing: the two jumps into undress.c. Each hook replaces one whole game instruction; the other three
-; sites are calls of the game that go to tick and script_capture instead.
+; No clothing: the two jumps into undress.c. Each hook replaces one whole game instruction; of the other
+; three sites two are calls of the game that go to script_capture instead, one is the jump to unlock at the end of PLAYER_PED_ID that goes to tick.
 BITS 64
 extern pad, tick, guard, PAD_BACK, DRESS_GO, DRESS_NOT
 global pad_entry, guard_entry
