@@ -107,7 +107,7 @@ ROWS = [
      "R3 + D-pad Right switches between first and third person." + NEXT, "camera", 0x3E1, 0),
     (62, "vip_fp_sights", "First Person Sights",
      "In first person the game remembers whether you aimed down the sights: press R3 once while you aim, and every L2 after that uses the "
-     "sights until you press R3 again. On foot only. Scopes stay as they are.", "camera", 0x3E0, 0),
+     "sights until you press R3 again. On foot only. Works with red dots too, scopes stay as they are.", "camera", 0x3E0, 0),
     (30, "vip_freecam", "Freecam",
      "R3 + D-pad Left: a free camera you fly with the sticks. R3 + D-pad Left again to go back. "
      "The right stick follows the game's Inverted Controls setting.", "camera", 0x3D5, 0),
@@ -153,7 +153,7 @@ ROWS = [
     (60, "vip_no_relationship_loss", "No Relationship Loss",
      "Losses no longer lower the relationship of Jason and Lucia. The story and the game's own limits still can.", "world", 0x3E2, 0),
     (61, "vip_more_map_markers", "More Map Markers",
-     f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off you can add new ones "
+     f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work "
      "again once fewer than 10 are left.", "world", 0x3E1, 0),
     (43, "vip_gore_bodies", "Gore Dead Bodies",
      "Limbs can still be shot off long after someone died. The game stops that after 10 seconds.", "world", 0x3DB, 0),

@@ -1,5 +1,5 @@
 ; First Person Sights row (vipatch.c sights.h): in first person the next L2 aims down the sights again when the last R3 said so.
-; The game works out anew in every frame how the player aims (+0xC58 of his aim object): 2 = without the sights, 3 = with iron sights,
+; The game works out anew in every frame how the player aims (+0xC58 of his aim object): 2 = without the sights, 3 = with iron sights or a red dot,
 ; 4 = with a scope. It starts from the way he holds the gun now, and turns that round while the R3 prompt is done: for one or two frames.
 ; By then his hands follow, and from there the game starts from the new way by itself, until L2 is let go or R3 turns it round again.
 ; Here, before the game looks at the prompts, a start from 2 becomes 3 while the sights are wanted. His hands follow that too. Nothing else is
