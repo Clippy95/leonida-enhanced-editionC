@@ -500,6 +500,11 @@ static int ri_state_write(void) {             /* fields the payload owns; ring /
     return phys_rw(g_base + RADIO_STATE, &g_ri_malloc, 8, 1) | phys_rw(g_base + RADIO_STATE + 0x18, &g_ri_target, 4, 1) |
            (ver != RI_MAGIC ? phys_rw(g_base + RADIO_STATE + 0x20, &gn, 4, 1) : 0) | phys_rw(g_base + RADIO_STATE + 0x2C, &m, 4, 1);
 }
+static void ri_other_version(const char *what) {
+    lg("Radio inject: %s is in this game: off", what);
+    notify("Another Leonida version is still in this game. Restart GTA VI to use this one.");
+    g_ri = -1;
+}
 static void ri_install(void) {
     g_ri_hr = 0;
     static const char *const libs[] = { "libSceLibcInternal.sprx", "libc.prx", "libSceLibcInternal.prx" };
@@ -509,11 +514,7 @@ static void ri_install(void) {
     g_ri_malloc = (uint64_t)m;
     uint64_t slot = 0;
     enum rh in = rh_look(g_base, &slot);
-    if (in == RH_OLDER) {
-        lg("Radio inject: an older Leonida's radio is in this game: off");
-        notify("Another Leonida version is still in this game. Restart GTA VI to use this one.");
-        g_ri = -1; return;
-    }
+    if (in == RH_OLDER) { ri_other_version("an older Leonida's radio"); return; }
     if (in == RH_CHANGED || in == RH_UNREAD) {
         lg("Radio inject: the wave player's function %x is %s (its slot holds %llx): off", RI_GENF,
            in == RH_UNREAD ? "not readable" : "not the game's: another mod or another game build", (unsigned long long)slot); g_ri = -1; return;
@@ -522,6 +523,7 @@ static void ri_install(void) {
     hexb(RI_CAVE_HEX, cave, RI_CAVE_LEN);
     if (phys_rw(g_base + RI_CAVE, cur, RI_CAVE_LEN, 0)) { lg("Radio inject: cave area unreadable: off"); g_ri = -1; return; }
     if (memcmp(cur, cave, RI_CAVE_LEN)) {
+        if (in == RH_OURS) { ri_other_version("another Leonida's radio"); return; }   /* the jump is there, the code behind it is not this build's */
         for (int i = 0; i < RI_CAVE_LEN; i++) if (cur[i]) { lg("Radio inject: cave area 0x%x not free: off", RI_CAVE); g_ri = -1; return; }
         if (phys_rw(g_base + RI_CAVE, cave, RI_CAVE_LEN, 1) || phys_rw(g_base + RI_CAVE, cur, RI_CAVE_LEN, 0) || memcmp(cur, cave, RI_CAVE_LEN)) {
             lg("Radio inject: cave write failed: off"); g_ri = -1; return;
