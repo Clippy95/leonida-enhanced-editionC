@@ -107,6 +107,14 @@ int main(void) {
     }
     assert(strstr(logged, "(no hop) station only"));
     player_sings("Song B"); run(1000); assert(SHOWS("Song B") && focus == 1);   /* the next song, as before */
+    /* a title on two lines: the empty line above the buttons goes, five lines in all as before; the longest text the player writes fits whole */
+    player_sings("Song A~n~Artist"); run(1000); assert(strstr(drawn, "Artist~n~~n~~INPUT"));
+    player_sings("A long title on~n~two lines"); run(1000); assert(strstr(drawn, "two lines~n~~n~~INPUT"));
+    player_sings("A long title on~n~two lines~n~Artist"); run(1000); assert(strstr(drawn, "Artist~n~~INPUT") && strstr(drawn, "Skip song"));
+    g_fic_n = 3; for (int k = 0; k < 3; k++) g_fic_songs[k] = 5;
+    memset(song, 'x', sizeof song); song[22 + 9 + 88 + 40] = 0; memcpy(song + 22, "~n~", 3); memcpy(song + 60, "~n~", 3); memcpy(song + 116, "~n~", 3);
+    run(1000); assert(!strncmp(drawn, song, strlen(song)) && SHOWS("Playlist 1/3"));
+    g_fic_n = 0; memset(g_fic_songs, 0, sizeof g_fic_songs);
 
     /* X many times in a row: its events push the wheel's last choice out of the queue. What the wheel shows in the end is what the radio does. */
     for (int first = 0; first < 2; first++) for (int presses = 1; presses <= 9; presses++) for (int gap = 50; gap <= 700; gap += 50) {
