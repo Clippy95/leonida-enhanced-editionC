@@ -360,15 +360,15 @@ static void rc_pad(void) {
     g_pad_last = h;
 }
 /* Radio inject: our songs through the game's own wave
-   player. Cave radioinject/ri.c (RI_CAVE_LEN B at RI_CAVE) = slot 0 of the wave player vtable (RVA 0xA2F1688, original
-   GenerateFrame 0x5CC5E0). State bss RADIO_STATE (struct RS in ri.c): +0 game malloc, +0x18 target station sound id,
+   player. Cave radioinject/ (RI_CAVE_LEN B at RI_CAVE), entered from the wave player's GenerateFrame (radio_hook.h).
+   State bss RADIO_STATE (struct RS in ri.c): +0 game malloc, +0x18 target station sound id,
    +0x20 gain, +0x24 headroom of Custom's game track, +0x2C "IRAD". The player (vi-radio.elf) fills the ring
    the cave allocates.
    T1 (console-proven 2026-12-01): any car station. T2: Custom = the real hidden station 0xFD094486 ("Thrillbilly", list
    index 40) unlocked onto the wheel (asset +0x1 flags &= ~0x30, asset +0xC order = last, radio +0x978 = 1 list changed);
    target = its sound id (station +0x8, 52 live). */
 #include "ri_cave.h"
-#define RI_CAVE  0xE802600u     /* own memory block */
+#include "radio_hook.h"
 #define RI_MAGIC 0x44415249u
 static int g_ri;                              /* 0 not yet, 1 installed, -1 off / failed (this game) */
 static uint32_t g_ri_hr;                      /* this game: headroom bits of Custom's game track last logged */
@@ -507,10 +507,16 @@ static void ri_install(void) {
     for (int i = 0; i < 3 && !m; i++) if (!kernel_dynlib_handle(g_pid, libs[i], &h) && h) { m = kernel_dynlib_dlsym(g_pid, h, "malloc"); lib = libs[i]; }
     if (!m) { lg("Radio inject: malloc not found in the game: off"); g_ri = -1; return; }
     g_ri_malloc = (uint64_t)m;
-    uint64_t slot = 0, cave_va = g_base + RI_CAVE;
-    if (phys_rw(g_base + RI_VT, &slot, 8, 0) || (slot != g_base + RI_GENF && slot != cave_va)) {
-        lg("Radio inject: wave player slot reads %llx (want %llx): other game build, off", (unsigned long long)slot,
-           (unsigned long long)(g_base + RI_GENF)); g_ri = -1; return;
+    uint64_t slot = 0;
+    enum rh in = rh_look(g_base, &slot);
+    if (in == RH_OLDER) {
+        lg("Radio inject: an older Leonida's radio is in this game: off");
+        notify("Another Leonida version is still in this game. Restart GTA VI to use this one.");
+        g_ri = -1; return;
+    }
+    if (in == RH_CHANGED || in == RH_UNREAD) {
+        lg("Radio inject: the wave player's function %x is %s (its slot holds %llx): off", RI_GENF,
+           in == RH_UNREAD ? "not readable" : "not the game's: another mod or another game build", (unsigned long long)slot); g_ri = -1; return;
     }
     static uint8_t cave[RI_CAVE_LEN], cur[RI_CAVE_LEN];
     hexb(RI_CAVE_HEX, cave, RI_CAVE_LEN);
@@ -522,12 +528,15 @@ static void ri_install(void) {
         }
     }
     if (ri_state_write()) { lg("Radio inject: state write failed: off"); g_ri = -1; return; }
-    if (slot != cave_va && (phys_rw(g_base + RI_VT, &cave_va, 8, 1) || phys_rw(g_base + RI_VT, &slot, 8, 0) || slot != cave_va)) {
-        lg("Radio inject: wave player slot write failed: off"); g_ri = -1; return;
+    uint8_t now[sizeof RH_JUMP];
+    uint64_t word = g_base + RI_GENF + RH_WORD;
+    if (in == RH_GAME && (own_site_write(g_pid, word, RH_JUMP, sizeof RH_JUMP) || phys_rw(word, now, sizeof now, 0) || memcmp(now, RH_JUMP, sizeof now))) {
+        lg("Radio inject: the jump in the wave player's function could not be written: off"); g_ri = -1; return;
     }
     g_ri = 1;
-    lg("Radio inject: on (music through the game's own radio): malloc %llx (%s), cave %llx in wave player slot %llx",
-       (unsigned long long)m, lib, (unsigned long long)cave_va, (unsigned long long)(g_base + RI_VT));
+    lg("Radio inject: on (music through the game's own radio): malloc %llx (%s), jump at %x -> %x%s", (unsigned long long)m, lib,
+       RI_GENF + RH_WORD + 1, RI_CAVE, in == RH_OURS ? ", there since an earlier run" : "");
+    if (slot != g_base + RI_GENF) lg("Radio inject: another mod has the sound slot (%llx) and calls the game's function: both are heard", (unsigned long long)slot);
 }
 /* No song line under Custom (as in 1.9; user 2026-12-01: our song name is parked, RADIO-INJECT.md sec. 5). The game's
    "current track of a station" 0xF9C0B0 answers NULL (no track) for Custom: 37-byte cave RI_BLANK compares rdi with the

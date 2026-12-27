@@ -1,7 +1,7 @@
 /* Leonida Enhanced radio (RADIO-INJECT.md): our songs played by the game's own wave player.
  * v2 (stations per folder + live label): besides RS.target, every sound id set in the bitmap RIBM gets the ring.
- * Installed as slot 0 of the game's wave player vtable (RVA 0xA2F1688, original GenerateFrame 0x5CC5E0).
- *   1. run the game's GenerateFrame (it decodes 256 samples per channel into the mixer buffers)
+ * Entered from inside the game's GenerateFrame 0x5CC5E0 (entry.asm), the only routine a wave player's sound slot holds.
+ *   1. run the game's GenerateFrame from its start (it decodes 256 samples per channel into the mixer buffers)
  *   2. if this wave player belongs to the target station (word +0x34 == RS.target), overwrite its channel buffers
  *      with 256 frames of our music from the ring (filled by vi-radio.elf through game memory writes)
  * One 256-frame block per mixer tick (game clock [[0xE6D7F80] + 0x1548]); for RS.target only ONE wave player gets it.
