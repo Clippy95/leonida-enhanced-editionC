@@ -30,7 +30,7 @@
 enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };
 static uint8_t *image, heap[HEAP_SIZE];
 static uint64_t g_base = BASE, g_cr3 = 1;
-static int g_on[48], g_cfg[48], g_own = 1, g_own_pending, g_40_wait, read_ms, notes, g_found_running, unread;
+static int g_on[64], g_cfg[64], g_own = 1, g_own_pending, g_40_wait, read_ms, notes, g_found_running, unread;
 static const char *g_hz_off, *g_uc_off;
 static int rate = -1, at120;                                    /* frame_rate.h: the group chosen, 120 Hz on */
 static int rate_chosen(void) { return rate; }
@@ -119,8 +119,8 @@ int main(void) {
     assert((image = calloc(1, IMAGE)) && mkdtemp(dir) && !chdir(dir));
 
     /* the look: groups with a site of their own in the game's code */
-    int own[48], n = 0;
-    uint32_t at[48];
+    int own[64], n = 0;
+    uint32_t at[64];
     for (int i = 0; i < N_GROUPS; i++) for (int k = 0; k < GROUPS[i].n && IS_HERE(GROUPS[i].l); k++) {
         const struct pline *l = &GROUPS[i].l[k];
         int shared = l->rva >= OWN_RVA || line_is_cave(l);

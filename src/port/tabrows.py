@@ -76,7 +76,7 @@ DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE
 MARKERS = 30                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most
 NEXT = " Applies the next time you start the game."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
-# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48, 57, 59, 62 and 63 are free. Order inside a section: priority, high first.
+# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48, 57, 59 and 63 are free. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
      "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz)." + NEXT, "performance", 0x3E8, 2),
@@ -104,7 +104,10 @@ ROWS = [
      "0 = Off: the game's own view. 1-74 widens or narrows the third-person view: 14 = 100 %, each step 5 % "
      "(35 % to 400 %). The value is also saved in fov.txt. Not used while Ultrawide is on.", "camera", 0x3E2, 74),
     (29, "vip_first_person", "First Person",
-     "R3 + D-pad Right switches between first and third person." + NEXT, "camera", 0x3DE, 0),
+     "R3 + D-pad Right switches between first and third person." + NEXT, "camera", 0x3E1, 0),
+    (62, "vip_fp_sights", "First Person Sights",
+     "In first person the game remembers whether you aimed down the sights: press R3 once while you aim, and every L2 after that uses the "
+     "sights until you press R3 again. On foot only. Scopes stay as they are.", "camera", 0x3E0, 0),
     (30, "vip_freecam", "Freecam",
      "R3 + D-pad Left: a free camera you fly with the sticks. R3 + D-pad Left again to go back. "
      "The right stick follows the game's Inverted Controls setting.", "camera", 0x3D5, 0),
@@ -198,7 +201,7 @@ NEEDS = {
     "vip_no_vignette": "g3", "vip_no_dark_edges": "gD", "vip_no_dof": "g4", "vip_no_lens_flare": "gL",
     "vip_no_motion_blur": "gMB", "vip_no_bloom": "gNB", "vip_no_heat_haze": "gHH", "vip_no_yellow_tint": "gYT", "vip_fps_counter": "gFP", "vip_color_filter": "gCFS", "vip_filter_strength": "gCFS",
     "vip_ultrawide": "gW21 gW32", "vip_fp_fov": "gV", "vip_tp_fov": "gV", "vip_no_cam_shake": "gCS",
-    "vip_first_person": "g2", "vip_freecam": "gFC", "vip_prone": "gPRN",
+    "vip_first_person": "g2", "vip_fp_sights": "gSI", "vip_freecam": "gFC", "vip_prone": "gPRN",
     "vip_gyro": "gGY", "vip_gyro_tp": "gGY", "vip_gyro_fp": "gGY", "vip_gyro_sens": "gGY", "vip_gyro_sens_y": "gGY",
     "vip_gyro_inv_x": "gGY", "vip_gyro_inv_y": "gGY",
     "vip_frame_rate": "g0 g40", "vip_120hz": "gHZ", "vip_resolution": "g1 g720", "vip_pro_preset": "gPS gPT",

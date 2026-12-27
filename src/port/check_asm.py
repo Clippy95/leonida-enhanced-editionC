@@ -191,6 +191,7 @@ def check_asm(folder, compiled=False):
         ("gYT", [0], "asm/yellow_tint"),
         ("gPRN", [0], "asm/prone"),
         ("gRL", [0], "asm/relationship"),
+        ("gSI", [0], "asm/sights"),
         ("gFP", [0], "asm/fps_counter"),
         ("gSE", [0], "asm/season"),
         ("gNCP", [0], "asm/profile_clamp_set"),
