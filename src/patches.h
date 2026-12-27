@@ -25,6 +25,7 @@ SHAPE(gL, 4);     /* LENS_LINES of its own, then the force lines No Bloom shares
 SHAPE(gGY, 6);    /* the constants, the code, the site */
 SHAPE(gSS, 2);    /* the cave, the site */
 SHAPE(gPRN, 2);   /* the cave, the site */
+SHAPE(gRL, 3);    /* the cave, the two sites */
 SHAPE(gFP, 2);    /* the cave, the site */
 SHAPE(gCAL, 2);   /* the cave, the site */
 SHAPE(gW21, 3);   /* the cave, the projection site, the aspect site */
@@ -67,6 +68,7 @@ static const struct pgroup GROUPS[] = {
   {"PSSR auto exposure", 0, LINES(gPAE)},
   {"No Dark Edges", 0, LINES(gD)},
   {"No criminal profile", 0, LINES(gNCP)},
+  {"No relationship loss", 0, LINES(gRL)},
   {"Offline Store notice", 0, LINES(gSN)},
   {"Allow recording everywhere", 0, LINES(gAR)},
   {"Smooth steering", 0, LINES(gSS)},
