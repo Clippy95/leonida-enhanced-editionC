@@ -29,6 +29,7 @@ static int cf_pwr(void *c, uint64_t a, const void *p, size_t n) {
 static int cfg_index(const char *k) { return !strcmp(k, "Weather fix") ? 0 : -1; }
 static int64_t now_ms(void) { return ms; }
 static int64_t wf_latest_save(void) { return 0; }
+__attribute__((unused)) static int guest_in_game(void) { return 0; }
 static void lg(const char *f, ...) {
     size_t n = strlen(logs); va_list a; va_start(a, f);
     vsnprintf(logs + n, sizeof logs - n, f, a); va_end(a); strncat(logs, "\n", sizeof logs - strlen(logs) - 1);

@@ -172,6 +172,13 @@ static void wf_tick(void) {
     if (action == WF_SEASON && !fix) action = WF_WAIT;
     if (action == WF_SEASON && WF_IN_GAME) { se_again(&w); return; }
     if (action == WF_WAIT) { g_wf_event = WF_WAIT; return; }
+    /* OpenLeonidaMenu holds the weather the player picks there with the same lock: nobody can tell it from a forgotten one. Its
+       "Natural weather" takes either away. With the Weather row in use the player's pick is ours, and the rules stay. */
+    if ((action == WF_AFTER_SAVE || action == WF_AFTER_DAY) && !wr_active() && guest_in_game()) {
+        if (g_wf_event != action) lg("%s: weather lock %d stays: another mod is in this game and may have set it", who, w.pin);
+        g_wf_event = action;
+        return;
+    }
     static const char *const why[] = {"wait", "expired hold", "pin after save", "pin after a day", "story season"};
     if (WEATHER_OBSERVE) {
         if (g_wf_event != action) lg("%s: observe only, would correct %s", who, why[action]);

@@ -61,6 +61,8 @@ static int64_t wf_latest_save(void) { return 123; }
 static int own_pin = -1;
 static int wr_owned(void) { return own_pin; }
 static int wr_active(void) { return own_pin >= 0; }
+static int guest;
+static int guest_in_game(void) { return guest; }
 static char last_log[512];
 static int log_lines;
 static void lg(const char *fmt, ...) {
@@ -177,6 +179,31 @@ static void seasons(void) {
     wf_tick();
     assert(writes == !WEATHER_OBSERVE && !wf_sample_read(&w));
     assert(w.active.set == (WEATHER_OBSERVE ? 0 : 2));
+
+    /* a lock nobody takes back: it goes after a day, but stays while OpenLeonidaMenu is in the game, unless the Weather row is in use */
+    static const struct { int guest, row, stays; } locks[] = {{0, -1, 0}, {1, -1, 1}, {1, 5, 0}, {0, 5, 0}};
+    for (unsigned i = 0; !WEATHER_OBSERVE && i < sizeof locks / sizeof *locks; i++) {
+        guest = locks[i].guest; own_pin = locks[i].row;
+        u32(g_base + WF_PINNED, 37);
+        uint32_t pin = 37;
+        int minutes = 0, lines;
+        for (; minutes < WF_STALE + 60 && pin == 37; minutes += 10) {
+            if ((c.minute += 10) >= 60) { c.minute -= 60; if (++c.hour == 24) { c.hour = 0; c.day++; } }
+            put(g_base + WF_CLOCK, &c, sizeof c);
+            timestamp += 3000;
+            lines = log_lines;
+            wf_tick();
+            cf_prd(NULL, g_base + WF_PINNED, &pin, 4);
+        }
+        assert(locks[i].stays ? pin == 37 && log_lines == lines : pin == UINT32_MAX && minutes >= WF_STALE);
+        guest = 0;
+        for (int k = 0; k < 2 && locks[i].stays; k++) {            /* the menu is gone: the rule goes on */
+            timestamp += 3000; c.minute++; put(g_base + WF_CLOCK, &c, sizeof c); wf_tick();
+            cf_prd(NULL, g_base + WF_PINNED, &pin, 4);
+            assert(pin == UINT32_MAX);
+        }
+    }
+    own_pin = -1;
 }
 
 /* Linear probing insert into the synthetic 32-slot flag set at 0x1000. */

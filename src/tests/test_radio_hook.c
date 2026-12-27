@@ -16,6 +16,7 @@ static int phys_rw(uint64_t va, void *b, size_t n, int wr) {
     memcpy(b, image + (va - BASE), n);
     return 0;
 }
+static uint64_t g_base = BASE;
 #include "radio_hook.h"
 
 static uint64_t slot;
@@ -38,7 +39,10 @@ int main(void) {
 
     assert(look(BASE + RI_GENF) == RH_GAME);
     for (size_t i = 0; i < sizeof others / sizeof *others; i++) assert(look(others[i]) == RH_GAME);   /* OpenLeonidaMenu came first */
-    assert(look(BASE + RI_CAVE) == RH_OLDER);                       /* 3.1.0 has it, and its code is in our block */
+    assert(guest_in_game());
+    assert(look(BASE + RI_CAVE) == RH_OLDER && !guest_in_game());                       /* 3.1.0 has it, and its code is in our block */
+    assert(look(0) == RH_CHANGED && !guest_in_game());
+    assert(look(BASE + RI_GENF) == RH_GAME && !guest_in_game());
     assert(look(BASE + 0x1000) == RH_CHANGED && look(BASE + OWN_RVA + 0x10) == RH_CHANGED);
 
     memcpy(word, RH_JUMP, 8);                                       /* Leonida started again, the menu before or after it */
@@ -53,7 +57,7 @@ int main(void) {
         f[i] ^= 0x10;
     }
     unreadable = BASE + RI_GENF; assert(look(BASE + RI_GENF) == RH_UNREAD);
-    unreadable = BASE + RI_VT; assert(look(BASE + RI_GENF) == RH_UNREAD);
+    unreadable = BASE + RI_VT; assert(look(others[0]) == RH_UNREAD && !guest_in_game());
     free(image);
     puts("Custom radio hook tests passed");
     return 0;

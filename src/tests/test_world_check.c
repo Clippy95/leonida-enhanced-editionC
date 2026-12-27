@@ -34,6 +34,7 @@ static int cfg_index(const char *name) { for (int i = 0; i < (int)(sizeof GROUPS
 static int64_t now_ms(void) { return clock_ms; }
 static int64_t gta_age_ms(void) { return clock_ms; }
 static int own_gone(int pid) { (void)pid; return 0; }
+__attribute__((unused)) static int guest_in_game(void) { return 0; }
 static void lg(const char *f, ...) { (void)f; }
 static void notify(const char *f, ...) { (void)f; }
 static uint32_t joaat_l(const char *s) { return (uint32_t)strlen(s); }
