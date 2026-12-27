@@ -87,7 +87,7 @@ int main(void) {
     fresh(1); icons(1000, 911); ticks(64); assert(!sets && state == 1); ticks(1); assert(sets == 1 && !state && told == 1 && left && !strcmp(logged, "More map markers: off, 911 of 1000 map icons are in use")); ticks(50); assert(sets == 1 && told == 1);
     fresh(1); icons(1000, 911); ticks(64); icons(1000, 910); ticks(1); icons(1000, 960); sets = 0; ticks(50); assert(!sets && state == 1);   /* 90 free once, then 40 will do */
     fresh(1); icons(1000, 100); ticks(59); icons(1000, 911); ticks(6); assert(!state);                                                       /* the save's own icons count */
-    fresh(0); icons(1000, 910); assert(!mkr_set(1)); icons(1000, 960); sets = 0; ticks(100); assert(!sets && state == 1);
+    fresh(0); icons(1000, 910); assert(!mkr_set(1)); g_on[0] = 1; icons(1000, 960); sets = 0; ticks(100); assert(!sets && state == 1);
     fresh(1); icons(1500, 100); mkr_set(0);
     /* the player switches it on again */
     assert(!mkr_set(1) && state == 1); ticks(1); assert(!strncmp(text, "up to 60; 100 of 1500", 21));
