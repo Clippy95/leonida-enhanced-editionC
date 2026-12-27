@@ -90,6 +90,8 @@ int main(void) {
     /* another mod's bytes there: not ours to take out */
     fresh(1); sets = 0; state = -1; ticks(20); assert(!sets && !told && !text[0]);
     icons(1500, 100); state = 1; ticks(1); assert(text[0]); state = 0; ticks(1); assert(!text[0]);   /* no "ok" while the number is not in */
+    /* the same number put in by another mod while the row is off: not ours either */
+    fresh(0); state = 1; icons(1500, 1499); ticks(20); assert(!sets && !told && !text[0] && state == 1);
     puts("More Map Markers tests passed");
     return 0;
 }
