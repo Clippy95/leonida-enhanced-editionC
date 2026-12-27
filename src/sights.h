@@ -12,7 +12,7 @@ static int sir_set(int v) { return live_set("First person sights", v); }
 static void si_tick(void) {
     int i = cfg_index("First person sights");
     struct si_box b;
-    if (!g_play_s || !g_own || i < 0 || !g_on[i] || phys_rw(g_base + SI_BOX, &b, sizeof b, 0)) return;
+    if (!g_play_s || i < 0 || !g_on[i] || sir_get() != 1 || phys_rw(g_base + SI_BOX, &b, sizeof b, 0)) return;
     if (!b.aims) { check_value("First person sights", CHECK_WAITS, "not aimed in first person yet"); return; }
     check_value("First person sights", CHECK_OK, "%u aims in first person, %u with the sights from the start; R3 changed it %u times, now %s; %u prompts ended without R3",
                 b.aims, b.raised, b.press, b.want ? "with sights" : "without", b.kept);

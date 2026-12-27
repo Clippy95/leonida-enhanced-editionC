@@ -132,6 +132,7 @@ int main(void) {
 
     /* ---- the log */
     text[0] = 0; reads = 0; g_on[0] = 1; si_tick(); assert(!reads); g_play_s = 1; g_on[0] = 0; si_tick(); g_on[0] = 1; g_own = 0; si_tick(); assert(!reads && !text[0] && sir_get() == -1); g_own = 1;
+    live_set("First person sights", 0); si_tick(); assert(!text[0]); live_set("First person sights", 1);     /* left out, or another mod's bytes */
     broken = 1; si_tick(); assert(!text[0]); broken = 0;
     BOX = (struct si_box){ .aims = 9, .raised = 4, .press = 3, .want = 1, .kept = 2 }; si_tick();
     assert(verdict == CHECK_OK && !strcmp(text, "9 aims in first person, 4 with the sights from the start; R3 changed it 3 times, now with sights; 2 prompts ended without R3"));
