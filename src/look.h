@@ -116,7 +116,7 @@ static const struct look_data LOOK_DATA[] = {
     { "frame time in us", FRAME_US, 4, 5000, 100000 }, { "frame lock", FRAMELOCK, 1, 0, 255 }, { "frame counter", FRAME_COUNT, 4, 1, ~0u },
     { "player", PLAYER_PED, 8, 0, 0 }, { "entity pool stride", ENTITY_POOL, 4, 1, 0x100000 }, { "radio", RADIO_OBJECT, 8, 0, 0 },
     { "region word", REGION_WORD, 4, 1, ~0u }, { "game settings", GAME_SETTINGS, 8, 0, 0 }, { "picture modifiers", CF_MODS_N, 2, 1, 0xFFFF }, { "criminal profiles", PROFILES, 8, 0, 0 }, { "PS5 Pro", PRO_CONSOLE, 1, 0, 1 },
-    { "relationship", RL_MGR, 8, 0, 0 }, { "map icons", MK_POOL, 8, 0, 0 },
+    { "relationship", RL_MGR, 8, 0, 0 }, { "map icons", MK_POOL, 8, 0, 0 }, { "button prompts", SI_PROMPTS, 8, 0, 0 },
 #if HAS_WORLD
     { "weather types", WX_TYPES, 4, 1, 512 }, { "season table", WF_SETS, 8, 0, 0 }, { "seasons", WF_SETS + 8, 2, 4, 4 },
 #endif
@@ -226,7 +226,7 @@ static int is_on(const char *name) { int i = cfg_index(name); return i >= 0 && g
 static int ck_wanted(int i) {          /* Menu Music on Radio puts the lines of Off in too */
     return g_on[i] || (GROUPS[i].l == gMM && is_on("Menu music radio"));
 }
-static uint8_t g_was_on[48];           /* on at some time in this game: this payload run put it in */
+static uint8_t g_was_on[64];           /* on at some time in this game: this payload run put it in */
 static int g_uw_start;                 /* Ultrawide was on when the game was patched, so the FOV lines were left out */
 static void look_on(void) { for (int i = 0; i < N_GROUPS; i++) g_was_on[i] |= ck_wanted(i) != 0; }
 /* On in settings.txt, but not in this game on purpose, or not yet. */
@@ -261,7 +261,7 @@ static struct {
     int i, k;                          /* the option (or note) and its line */
     int ours, game, other, in_block; uint32_t at;
     int off, off_bad, rounds; int64_t longest;
-    int on[48], waits;                 /* the settings when the option's first line was read */
+    int on[64], waits;                 /* the settings when the option's first line was read */
 } g_ck;
 static int ck_waits(void) { return g_own_pending * 2 + g_40_wait; }
 static void ck_option(int i) {

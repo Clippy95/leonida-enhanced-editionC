@@ -44,10 +44,10 @@
    screen, mount saves) has happened */
 static int g_late;
 /* ------------------------------------------------------------ config: /data/leonida-ee/settings.txt */
-static int g_on[48];                 /* the settings this game was patched with */
-static int g_cfg[48];                /* what settings.txt holds, i.e. the next game start (LEONIDA rows keep it) */
+static int g_on[64];                 /* the settings this game was patched with */
+static int g_cfg[64];                /* what settings.txt holds, i.e. the next game start (LEONIDA rows keep it) */
 static int64_t g_cfg_mtime = -1, g_cfg_size = -1;   /* settings.txt's mtime and size when g_cfg was last read (cfg_follow) */
-_Static_assert(sizeof GROUPS / sizeof GROUPS[0] <= 48, "g_on, seen and st hold 48 groups");
+_Static_assert(sizeof GROUPS / sizeof GROUPS[0] <= 64, "g_on, seen and st hold 64 groups");
 /* one settings.txt line: the group index and its value; -1 = no setting, -2 = a dropped VI-Patch feature, -3 = unknown
    (*k then names it) */
 static int cfg_line(char *b, int n, int *val, const char **k) {
@@ -93,7 +93,7 @@ static void load_config(int n) {
         lg("no config: wrote defaults to " CFG);
         return;
     }
-    char b[256]; int seen[48] = {0}, lastnl = 1;
+    char b[256]; int seen[64] = {0}, lastnl = 1;
     while (fgets(b, sizeof b, f)) {
         size_t bl = strlen(b); lastnl = bl && b[bl - 1] == '\n';
         const char *k; int v = 0, i = cfg_line(b, n, &v, &k);
@@ -1192,6 +1192,7 @@ static int hhr_set(int v) { return live_set("No Heat Haze", v); }
 static int ytr_get(void) { return g_own ? live_get("No Yellow Tint") : -1; }
 static int ytr_set(int v) { return live_set("No Yellow Tint", v); }
 #include "prone.h"
+#include "sights.h"
 #include "relationship.h"
 #include "map_markers.h"
 static int exr_get(void) { return live_get("Explosion dismemberment"); }
@@ -1253,6 +1254,7 @@ static const struct orow OROWS[] = {
     { OWNTOG_TITLE_56, OWNTOG_VAL_56, "vip_no_yellow_tint", "No Yellow Tint", { "No Yellow Tint" }, NULL, ytr_get, ytr_set },
     { OWNTOG_TITLE_29, OWNTOG_VAL_29, "vip_first_person", "First person", { "First person" }, NULL, NULL, NULL },
     { OWNTOG_TITLE_30, OWNTOG_VAL_30, "vip_freecam", "Freecam", { "Freecam" }, NULL, fcr_get, fcr_set },
+    { OWNTOG_TITLE_62, OWNTOG_VAL_62, "vip_fp_sights", "First person sights", { "First person sights" }, NULL, sir_get, sir_set },
     { OWNTOG_TITLE_58, OWNTOG_VAL_58, "vip_prone", "Prone", { "Prone" }, NULL, prr_get, prr_set },
     { OWNTOG_TITLE_31, OWNTOG_VAL_31, "vip_weather_fix", "Weather fix", { "Weather fix" }, NULL, wfr_get, wfr_set },
     { OWNTOG_TITLE_32, OWNTOG_VAL_32, "vip_rain_fix", "Rain fix", { "Rain fix" }, NULL, rfr_get, rfr_set },
@@ -1650,6 +1652,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
         if (IS_HERE(gFC)) fc_tick();
         if (IS_HERE(gFP)) fp_tick();
         if (IS_HERE(gPRN)) pr_tick();
+        if (IS_HERE(gSI)) si_tick();
         if (IS_HERE(gRL)) rl_tick();
         if (IS_HERE(gMK)) mk_tick();
         if (g_own && steering >= 0 && g_on[steering]) {
@@ -1710,7 +1713,7 @@ static int patch_game(uint64_t base, int n) {
     names_site_reset(base);                             /* also with Custom radio off: an earlier run may have left its jump */
 
     int ok = 0, already = 0, skipped = 0, later = 0;
-    int st[48], xi = -1, xr = 0;   /* Close game fix: its group index once written in the wait below, apply result */
+    int st[64], xi = -1, xr = 0;   /* Close game fix: its group index once written in the wait below, apply result */
     int64_t xage = 0;              /* and the game's age then */
     /* wait until the code is loaded: every group either original or already patched (max 60 s). In a game that was
        already running its code is loaded, so a mixed group will stay mixed: 2 s, then on (it is skipped below).
@@ -1719,7 +1722,7 @@ static int patch_game(uint64_t base, int n) {
        mixed or not yet loaded, may hold it up.
        When all that is left are groups another mod changed (code_foreign), the others do not wait for them longer than FOREIGN_MS. */
     int64_t w0 = now_ms(), mixed_since = -1, foreign_since = -1;
-    uint32_t taken[48] = {0};      /* a cave with another mod's code: it will not change, so nothing waits for it */
+    uint32_t taken[64] = {0};      /* a cave with another mod's code: it will not change, so nothing waits for it */
     while (now_ms() - w0 < 60000) {
         if (proc_cr3(g_pid) != g_cr3) return -1;
         uc_look();                                             /* too late is said now, not after the wait */

@@ -27,7 +27,7 @@ enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };
 static uint8_t *image;
 static uint64_t g_base = 0x400000, g_cr3 = 1, cr3_now = 1;
 static pid_t g_pid = 1;
-static int g_on[48], stopped, no_stop, notes, writes;
+static int g_on[64], stopped, no_stop, notes, writes;
 static uint32_t write_fails, unread;                           /* a place where that goes wrong */
 static int64_t clock_ms;
 static char logged[1 << 16], note[1024];

@@ -97,6 +97,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | Close game fix | on for 01.002.001, off for 01.003.001 | Close Game after loading a save no longer hangs with CE-108255-1. GTA VI 01.003.001 closed without it in every test. A setting you already have stays as it is. | Yes |
 | Remote Play vibration fix | off | Controller vibration over Remote Play. | Partly |
 | First person | off | R3 + D-pad Right switches first and third person. | Yes |
+| First Person Sights | off | In first person the game remembers whether you aimed down the sights: press R3 once while you aim, and every L2 after that uses the sights until you press R3 again. It works on foot with weapons that have iron sights. Scopes, vehicles and third person stay as they are. Switched live in the tab. | Not yet |
 | Freecam | off | R3 + D-pad Left: a free camera. The right stick follows the game's own setting Inverted Controls: Look. | Yes |
 | Prone | off | Double-tap Circle on foot to lie down and crawl. One press of X puts you on your feet, one of Circle gets you up to a crouch. Aiming lifts you to a crouch too, so there is no shooting while lying. It works only where Circle makes you crouch. Switched live in the tab. | Yes |
 | Gyro aim | off | Hold L2 on foot and turn the controller to aim. | Partly |

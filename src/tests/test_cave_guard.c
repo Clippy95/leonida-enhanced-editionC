@@ -23,7 +23,7 @@
 enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };
 static uint8_t *image;
 static uint64_t g_base;
-static int g_on[48], stopped, stops, notes;
+static int g_on[64], stopped, stops, notes;
 static char last_note[512], last_log[512];
 static void lg(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(last_log, sizeof last_log, f, a); va_end(a); }
 static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(last_note, sizeof last_note, f, a); va_end(a); notes++; }
