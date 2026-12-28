@@ -93,6 +93,7 @@ static void check_looks(void) {
         /* with No Bloom on no look brings glow of its own, and the rest of it stays; with it off everything goes in */
         int glow = 0, glow_nb = 0, all = cf_nvars(p, 0), nb = cf_nvars(p, 1);
         for (int k = 0; k < p->nvars; k++) { glow += p->vars[k].var == CF_BLOOM; glow_nb += k < nb && p->vars[k].var == CF_BLOOM; }
+        for (int k = 0; k < p->nvars; k++) assert(p->vars[k].var != CF_BLOOM || p->vars[k].a < 1);     /* from 1.0 on it is white fog */
         assert(all == p->nvars && !glow_nb && nb == all - glow && glow == (i == 18));
     }
 }
