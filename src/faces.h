@@ -2,8 +2,8 @@
    data only, the hair, beard and hair colour need a hook (looks_hair.h).
    The game keeps lists of body pieces. A record says what a piece number draws: model, skin picture, head file. All these people share one body
    model, skeleton and way to walk, so a few numbers in the records of Jason's or Lucia's own pieces give the other head, eyes, brows, lashes and
-   first hair. They stay themselves for the story and in a save, which holds piece numbers only. The skin of the body comes along: its
-   pictures and the skin tone, one without the other leaves a hard edge at the neck. The tone is one name for the whole person, in an entry that any
+   first hair. They stay themselves for the story and in a save, which holds piece numbers only. The skin of the body comes along: the
+   skin tone, and its pictures where the lead's own do not fit the face. The tone is one name for the whole person, in an entry that any
    piece worn may have. Their own lower body has an entry with the skin's class that three more of their pieces have as well: that one is made the
    tone. The class itself stays theirs: it picks variants of clothes, not the color.
    Lucia has two head pieces with the same head, one for a set of clothes of its own. Jason's second one is left out, because another person has it
@@ -174,9 +174,14 @@ static int face_write(const struct face_place *p, uint64_t at, uint64_t v) {
     uint64_t back = 0;
     return phys_rw(at, &v, face_size(p), 1) || phys_rw(at, &back, face_size(p), 0) || back != v ? -1 : 0;
 }
-static int face_nth(const struct face *f, int set, int n) { return set ? n : f->places - 1 - n; }
+/* Which place is the n-th to be written: a set with a tone from the front, one without from the end. So the key says "skin tone" only while a tone
+   stands behind it. */
+static int face_nth(const struct face *f, int set, int n) {
+    const int key = f->places - 1;
+    return f->set[set].v[f->place[key].n] == SKIN_TONE ? n : key - n;
+}
 /* Gives Jason or Lucia the numbers of this set: 0 = they are there already, 1 = written, -1 = not (g_face_why). The game stands still meanwhile, so
-   that it never builds anybody from half a set. The own numbers go in from the end: the key says "skin tone" only while a tone stands behind it.
+   that it never builds anybody from half a set.
    mix: also when they are a mix, which a Leonida that was ended between two of the writes leaves. */
 static int face_put(const struct face *f, int set, int mix) {
     struct face_seen s;

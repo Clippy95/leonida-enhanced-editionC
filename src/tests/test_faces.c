@@ -174,9 +174,10 @@ static void read_files(int list) {        /* the game reads its piece file into 
     if (!g_unfilled) fill(0, WORN_N);
     put(l + 0x10, RECORDS, 8); put(l + 0x18, GROUPS_N, 4); put(l + 0x20, TABLE, 8); put(l + 0x28, 1, 1);
 }
-/* the skin tone each of them wears a piece for, from the game's files; Raul has none and gets the one of his skin's class */
+/* the skin tone each of them wears a piece for, from the game's files; Raul has none and gets the one of his skin's class;
+   0 = no tone of ours, Cal keeps Jason's */
 static const struct { const char *name; uint32_t tone; } TONES[] = {
-    { "Jason", 0 }, { "Cal", 0x30001D26 }, { "Brian", 0xC9575610 }, { "Kent Paul", 0xC9575610 }, { "Raul", 0xF0D8A63D }, { "Donnie", 0x45904F60 },
+    { "Jason", 0 }, { "Cal", 0 }, { "Brian", 0xC9575610 }, { "Kent Paul", 0xC9575610 }, { "Raul", 0xF0D8A63D }, { "Donnie", 0x45904F60 },
     { "Lucia", 0 }, { "Mandy", 0xC9575610 }, { "Vicki", 0xEFA5445E }, { "Andrea", 0xCD7A3A1D },
 };
 static uint32_t tone_of(const char *name) { size_t k = 0; while (strcmp(TONES[k].name, name)) assert(++k < sizeof TONES / sizeof *TONES); return TONES[k].tone; }
@@ -253,15 +254,15 @@ int main(void) {
     /* the numbers themselves: compared with the piece files of both versions, so a slip of the finger shows here. One sum for each face, by name */
     static const struct { const char *name; uint64_t sum; } SUMS[] = {
         { "Jason", 0xebfd679d4af65c59ull },
-        { "Cal", 0x60ec330f65e504aeull },
-        { "Brian", 0x682dbe175d294044ull },
-        { "Kent Paul", 0x446d23a505c00cd6ull },
-        { "Raul", 0x57abab93842d20a9ull },
-        { "Donnie", 0xbf243cdd7718f2bcull },
+        { "Cal", 0x390c2e2f448e924bull },
+        { "Brian", 0x1512cda7851fdc05ull },
+        { "Kent Paul", 0x283577ca394c0e2full },
+        { "Raul", 0x25ea659c3b93e233ull },
+        { "Donnie", 0x11466a75a7dab66dull },
         { "Lucia", 0x4053c59646b2c889ull },
         { "Mandy", 0xc86d70b0d3a261c5ull },
         { "Vicki", 0x97a952d5562c0348ull },
-        { "Andrea", 0x602b416aba167137ull },
+        { "Andrea", 0xc0d1805f8bc5af4cull },
     };
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
         uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0;
@@ -329,13 +330,13 @@ int main(void) {
 
         /* a write that fails, or arrives by half: everything goes back, the row too, and the next second it works */
         for (int how = 0; how < 2; how++) for (int n = 1; n <= F->places; n++) {
-            if (how && VAL(n - 1, w) == VAL(n - 1, 0)) continue;   /* half of the same number is no fault */
+            if (how && VAL(face_nth(F, w, n - 1), w) == VAL(face_nth(F, w, n - 1), 0)) continue;   /* half of the same number is no fault */
             playing(0); g_fail_at = n; g_fail_how = how; assert(row(w) == -1 && row_is() == 0 && !changed() && !g_stopped); assert(!row(w)); build(); assert(g_seen == w);
         }
         /* the same from one look to another, and at off, which is taken: there the next second does it */
         for (int how = 0; how < 2; how++) for (int n = 1; n <= F->places; n++) {
             playing(0); row(w); g_writes = 0; g_fail_at = n; g_fail_how = how;
-            if (!how || VAL(n - 1, w) != VAL(n - 1, o)) { assert(row(o) == -1 && row_is() == w); build(); assert(g_seen == w); }
+            if (!how || VAL(face_nth(F, o, n - 1), w) != VAL(face_nth(F, o, n - 1), o)) { assert(row(o) == -1 && row_is() == w); build(); assert(g_seen == w); }
             g_fail_at = 0; assert(!row(o)); build(); assert(g_seen == o); assert(!row(0) && !changed());
             playing(0); row(w); g_writes = 0; g_fail_at = n; g_fail_how = how; assert(!row(0) && row_is() == 0); g_fail_at = 0; second(2); assert(!changed()); build(); assert(!g_seen);
         }
@@ -345,7 +346,7 @@ int main(void) {
             const int to = from == 2 ? o : from ? 0 : w;
             playing(0); if (from) row(w);
             g_writes = 0; g_fail_at = n; g_fail_how = 2; assert(row(to) == (to ? -1 : 0)); g_fail_at = 0;
-            const int parts = to ? n > 1 && n <= F->places - F->along : n > F->along + 1;
+            const int parts = tone_of(F->set[to].name) ? n > 1 && n <= F->places - F->along : n > F->along + 1;
             if (next) face_new_game();
             if (next == 2) for (int k = 1; k < F->sets; k++) ON(k) = k == w;
             if (!parts) { second(2); build(); assert(g_seen == row_is()); }
@@ -372,7 +373,7 @@ int main(void) {
                 ON(w) = 1; second(30); assert(!memcmp(mixed, g_mem, sizeof g_mem) && verdict == CHECK_WRONG && strstr(text, "mix"));
                 face_new_game(); ON(w) = 0; second(30); assert(!memcmp(mixed, g_mem, sizeof g_mem) && !g_writes);
                 /* a write that fails puts the mix back as it was */
-                g_fail_at = off ? 1 : i + 1; g_fail_how = off; assert(row(w) == -1 && !memcmp(mixed, g_mem, sizeof g_mem)); g_fail_at = 0;
+                g_fail_at = 1 + face_nth(F, w, off ? 0 : i); g_fail_how = off; assert(row(w) == -1 && !memcmp(mixed, g_mem, sizeof g_mem)); g_fail_at = 0;
                 if (off) { assert(!row(w)); build(); assert(g_seen == w); }
                 ON(w) = 1; assert(!row(0) && !changed()); build(); assert(g_seen == 0);
             }
