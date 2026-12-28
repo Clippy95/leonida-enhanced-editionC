@@ -8,10 +8,10 @@
 #define LEONIDA_LOOKS_HAIR_H
 
 #define LH_BOX   0xE81E200u
-#define LH_EACH  8                         /* slots for each of the two */
+#define LH_EACH  12                        /* slots for each of the two */
 struct lh_slot { uint64_t of[LH_PARTS][4]; uint32_t colour, skin[LH_PARTS], tint; };      /* model, picture, relief, material; the hair's colour; on the skin, and the beard's colour there */
 struct lh_box { uint16_t sel[FACE_PLAYERS][LH_PARTS]; uint32_t done, none; struct lh_slot slot[FACE_PLAYERS * LH_EACH]; };         /* asm/looks_hair.asm */
-_Static_assert(sizeof(struct lh_slot) == 0x50 && offsetof(struct lh_box, slot) == 0x10 && sizeof(struct lh_box) == 0x510, "layout of asm/looks_hair.asm");
+_Static_assert(sizeof(struct lh_slot) == 0x50 && offsetof(struct lh_box, slot) == 0x10 && sizeof(struct lh_box) == 0x790, "layout of asm/looks_hair.asm");
 _Static_assert(FACE_N(JASON_SETS) - 1 <= LH_EACH && FACE_N(LUCIA_SETS) - 1 <= LH_EACH, "looks_hair.h: more faces than slots");
 
 static char g_hair_why[96];                /* why the last hair_put could not */
@@ -34,7 +34,7 @@ static void hair_slots(struct lh_slot *slot) {
 }
 static const char *hair_text(int who, const int set[LH_PARTS]) {
     static char b[64]; const struct face *f = &FACES[who];
-    int beard = f->part[LH_BEARD] != NULL;
+    int beard = f->part[LH_BEARD].n;
     snprintf(b, sizeof b, "hair of %s%s%s", f->set[set[LH_HAIR]].name, beard ? ", beard of " : "", beard ? f->set[set[LH_BEARD]].name : "");
     return b;
 }

@@ -27,7 +27,7 @@ DEFAULT REL
 %define SEL    S                  ; for Jason, for Lucia: u16 whose slot for the hair, u16 for the beard, 1 to SLOTS, 0 = the player's own
 %define DONE   S + 0x08           ; u32 how many pieces got other numbers
 %define SLOT   S + 0x10           ; the slots: u64 hair[4], u64 beard[4], u32 colour, u32 picture on the skin for the hair, for the beard, u32 its colour
-%define SLOTS  16
+%define SLOTS  24
 %define SIZE   0x50
 %define MANY   255                ; the most pieces the job's own steps can count
 %define PIECES 0x114              ; in the job: u32 how many, u64 their list at +4: 24 B each, +0 number, +8 form, +0xC kind

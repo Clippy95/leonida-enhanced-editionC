@@ -17,11 +17,12 @@
 #define HAIR 0x864B03AEu
 #define BEARD 0x44D2709Fu
 #define USUAL 0x44E21C90u
+#define SLOTS 24
 #define JASON 0x1FFA54DCu
 #define LUCIA 0x144E6EE3u
 struct piece { uint32_t number, a, form, kind, b, c; };
 struct slot { uint64_t hair[4], beard[4]; uint32_t colour, skin[2], tint; };
-struct box { struct { uint16_t hair, beard; } sel[2]; uint32_t done, none; struct slot slot[16]; };
+struct box { struct { uint16_t hair, beard; } sel[2]; uint32_t done, none; struct slot slot[SLOTS]; };
 
 static uint8_t *B; static uint64_t asked[2]; static int finds;
 static void *find(uint64_t list, uint64_t number) { assert(!((uintptr_t)__builtin_frame_address(0) & 15)); asked[0] = list; asked[1] = number; finds++; return (void *)0x1234; }
@@ -39,7 +40,7 @@ static void *room(int i, size_t n) { return g_edge[i] - n; }
 static uint8_t job[0x400], was_job[sizeof job], res[0x80];
 static struct box *box;
 static uint64_t num(int slot, int i) { return (uint64_t)slot << 32 | 0xA000u | (uint32_t)i; }
-static void slots(void) { memset(box, 0, sizeof *box); for (int s = 1; s <= 16; s++) { for (int i = 0; i < 4; i++) { box->slot[s - 1].hair[i] = num(s, i); box->slot[s - 1].beard[i] = num(s, 4 + i); } box->slot[s - 1].colour = 0xC0000u + (uint32_t)s; for (int i = 0; i < 2; i++) box->slot[s - 1].skin[i] = 0xD0000u + (uint32_t)(i * 256 + s); box->slot[s - 1].tint = 0xE0000u + (uint32_t)s; } }
+static void slots(void) { memset(box, 0, sizeof *box); for (int s = 1; s <= SLOTS; s++) { for (int i = 0; i < 4; i++) { box->slot[s - 1].hair[i] = num(s, i); box->slot[s - 1].beard[i] = num(s, 4 + i); } box->slot[s - 1].colour = 0xC0000u + (uint32_t)s; for (int i = 0; i < 2; i++) box->slot[s - 1].skin[i] = 0xD0000u + (uint32_t)(i * 256 + s); box->slot[s - 1].tint = 0xE0000u + (uint32_t)s; } }
 /* one result: which slot's numbers it has now (+ 100 = the beard's), 0 = nothing was put in */
 static int run(struct piece *p, uint32_t n, uint32_t at, uint32_t *lines, uint32_t nlines) {
     memset(job, 0xEE, sizeof job); memset(res, 0, sizeof res); finds = 0;
@@ -97,9 +98,9 @@ int main(void) {
 #define CHOOSE(who, h, b) do { box->sel[who].hair = (uint16_t)(h); box->sel[who].beard = (uint16_t)(b); } while (0)
     /* every head, every choice of hair with every one of beard, the other player with something else chosen: one never brings the other along */
     static const uint32_t HEADS[] = { JASON, LUCIA, 0xA4EE28A8u, 0x32711341u, 0x4242u }; static const int WHO[] = { 0, 1, 1, -1, -1 };   /* Jason's other head is not his look's */
-    for (int h = 0; h < 5; h++) for (uint32_t s = 0; s < 20; s++) for (uint32_t t = 0; t < 20; t++) for (uint32_t o = 0; o < 20; o += 19) {
-        FILL(HEADS[h]); LINES3(); int who = WHO[h]; CHOOSE(0, s, t); CHOOSE(1, s, t); if (who >= 0) CHOOSE(!who, o, 19 - o);
-        const int hair = who >= 0 && s <= 16 ? (int)s : 0, beard = who >= 0 && t <= 16 ? (int)t : 0; const uint32_t colour = hair ? 0xC0000u + s : OWN_H;
+    for (int h = 0; h < 5; h++) for (uint32_t s = 0; s < SLOTS + 4; s++) for (uint32_t t = 0; t < SLOTS + 4; t++) for (uint32_t o = 0; o < SLOTS + 4; o += SLOTS + 3) {
+        FILL(HEADS[h]); LINES3(); int who = WHO[h]; CHOOSE(0, s, t); CHOOSE(1, s, t); if (who >= 0) CHOOSE(!who, o, SLOTS + 3 - o);
+        const int hair = who >= 0 && s <= SLOTS ? (int)s : 0, beard = who >= 0 && t <= SLOTS ? (int)t : 0; const uint32_t colour = hair ? 0xC0000u + s : OWN_H;
         assert(run(p, N, CLOTHES, c, 6) == 0 && c[3] == colour && c[5] == OWN_B);      /* the hair's colour is there with the first result, whatever piece it is */
         LINES3(); assert(run(p, N, CUT, c, 6) == hair && c[3] == colour && c[5] == OWN_B);
         LINES3(); assert(run(p, N, STUBBLE, c, 6) == (beard ? beard + 100 : 0) && c[3] == colour && c[5] == (beard ? 0 : OWN_B));   /* 0: the colour of the beard's model */
@@ -114,7 +115,7 @@ int main(void) {
     }
     /* numbers no payload writes, slots nobody has written, no beard */
     FILL(JASON); LINES3();
-    static const uint16_t WILD[] = { 17, 0x7FFF, 0x8000, 0xFFFF };
+    static const uint16_t WILD[] = { SLOTS + 1, 0x7FFF, 0x8000, 0xFFFF };
     for (int i = 0; i < 4; i++) { CHOOSE(0, WILD[i], WILD[i]); CHOOSE(1, WILD[i], WILD[i]); assert(!run(p, N, CUT, c, 6) && !run(p, N, STUBBLE, c, 6) && c[3] == OWN_H && c[5] == OWN_B); }
     CHOOSE(0, 4, 4); memset(&box->slot[3], 0, sizeof box->slot[3]); assert(!run(p, N, CUT, c, 6) && !run(p, N, STUBBLE, c, 6) && c[3] == OWN_H && c[5] == OWN_B && paint(p, N, HAIR, USUAL) == OWN && paint(p, N, BEARD, USUAL) == OWN);
     slots(); CHOOSE(0, 3, 5);

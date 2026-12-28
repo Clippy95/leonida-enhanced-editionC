@@ -182,14 +182,14 @@ ROWS = [
      "Jason and Lucia no longer lose strength and cardio when they skip the gym. Training still counts. What they have lost already does "
      "not come back.", "rules", 0x3E0, 0),
     (48, "vip_jason_look", "Jason's Look",
-     "0 = Off, 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie, 6 = Dre'Quan, 7 = Boobie. "
-     "Gives Jason that face, hair and beard, with the skin to match. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E1, 7),
+     "0 = Off, 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie, 6 = Dre'Quan, 7 = Boobie, 8 = Kirk. "
+     "Gives Jason that face, hair and beard, with the skin to match. Kirk has no hair and no beard. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E1, 8),
     (57, "vip_lucia_look", "Lucia's Look",
      "0 = Off, 1 = Mandy, 2 = Vicki, 3 = Andrea, 4 = Roxy, 5 = Bae-Luxe. "
      "Gives Lucia that face and hair, with the skin to match. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E0, 5),
     (64, "vip_jason_hair", "Jason's Hair",
-     "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie. "
-     "Only to mix: Jason's Look has its hair already. Also with that off. Seen after a load or a change of clothes.", "advanced_looks", 0x3E8, 8),
+     "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie, 9 = Kirk. "
+     "Only to mix: Jason's Look has its hair already. Also with that off. Kirk has none. Seen after a load or a change of clothes.", "advanced_looks", 0x3E8, 9),
     (65, "vip_jason_beard", "Jason's Beard",
      "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie. "
      "Only to mix: Jason's Look has its beard already. Also with that off. Kent Paul has none. Seen after a load or a change of clothes.",

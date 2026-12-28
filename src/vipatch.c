@@ -1219,7 +1219,7 @@ static int up_get(void) {
 static int up_set(int v) { (void)v; return 0; }
 
 #include "rate_hint.h"
-#define OR_CHOICES 9           /* the player's own hair, and LH_EACH other people */
+#define OR_CHOICES 13          /* the player's own hair, and LH_EACH other people */
 struct orow {
     uint32_t title, val; const char *key, *name;
     const char *cfg[OR_CHOICES];   /* settings.txt names: one = on / off; more = choices, value v turns cfg[v - 1] on */
