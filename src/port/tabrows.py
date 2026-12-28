@@ -174,20 +174,20 @@ ROWS = [
      "Jason and Lucia no longer lose strength and cardio when they skip the gym. Training still counts. What they have lost already does "
      "not come back.", "rules", 0x3E0, 0),
     (48, "vip_jason_look", "Jason's Look",
-     "0 = Off, 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie. "
-     "Gives Jason that face, hair and beard, with the skin to match. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E1, 5),
+     "0 = Off, 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie, 6 = Dre'Quan, 7 = Boobie. "
+     "Gives Jason that face, hair and beard, with the skin to match. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E1, 7),
     (57, "vip_lucia_look", "Lucia's Look",
-     "0 = Off, 1 = Mandy, 2 = Vicki, 3 = Andrea. "
-     "Gives Lucia that face and hair, with the skin to match. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E0, 3),
+     "0 = Off, 1 = Mandy, 2 = Vicki, 3 = Andrea, 4 = Roxy, 5 = Bae-Luxe. "
+     "Gives Lucia that face and hair, with the skin to match. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E0, 5),
     (64, "vip_jason_hair", "Jason's Hair",
-     "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie. "
-     "The hair alone, also with Jason's Look off. Seen after a load or a change of clothes.", "looks", 0x3DF, 6),
+     "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie. "
+     "The hair alone, also with Jason's Look off. Seen after a load or a change of clothes.", "looks", 0x3DF, 8),
     (65, "vip_jason_beard", "Jason's Beard",
-     "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie. "
-     "The beard alone, also with Jason's Look off. Kent Paul has none. Seen after a load or a change of clothes.", "looks", 0x3DE, 6),
+     "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie. "
+     "The beard alone, also with Jason's Look off. Kent Paul has none. Seen after a load or a change of clothes.", "looks", 0x3DE, 8),
     (66, "vip_lucia_hair", "Lucia's Hair",
-     "0 = as Lucia's Look says, 1 = her own, 2 = Mandy, 3 = Vicki, 4 = Andrea. "
-     "The hair alone, also with Lucia's Look off. Seen after a load or a change of clothes.", "looks", 0x3DD, 4),
+     "0 = as Lucia's Look says, 1 = her own, 2 = Mandy, 3 = Vicki, 4 = Andrea, 5 = Roxy, 6 = Bae-Luxe. "
+     "The hair alone, also with Lucia's Look off. Seen after a load or a change of clothes.", "looks", 0x3DD, 6),
     (61, "vip_more_map_markers", "More Map Markers",
      f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work "
      "again once fewer than 10 are left.", "money", 0x3E1, 0),
