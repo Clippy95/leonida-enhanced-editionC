@@ -29,16 +29,18 @@ static pid_t g_pid = 1;
 static int g_on[64], g_cfg[64], g_late, g_only_tab, g_again, block, said;
 static void lg(const char *f, ...) { (void)f; said++; }
 static void notify(const char *f, ...) { (void)f; assert(0); }
+static int phys_rw(uint64_t va, void *b, size_t n, int wr);
 static int own_gone(pid_t pid) { (void)pid; return 0; }
 static int cfg_index(const char *name) { for (int i = 0; i < N_GROUPS; i++) if (!strcmp(GROUPS[i].name, name)) return i; return -1; }
 static int hexb(const char *h, uint8_t *o, int max) { int n = 0; unsigned v; while (h[0] && h[1] && n < max && sscanf(h, "%2x", &v) == 1) { o[n++] = (uint8_t)v; h += 2; } return n; }
+#include "tab_base.h"
+#include "names_site.h"
 static int phys_rw(uint64_t va, void *b, size_t n, int wr) {
     uint32_t rva = (uint32_t)(va - g_base);
-    assert(!wr);                                               /* it only reads the game */
+    if (wr) { assert(rva == CAP_SITE && n == 8); memcpy(image + rva, b, n); return 0; }   /* it only reads the game, but for the borrowed jump */
     if (rva >= OWN_RVA && !block) return -1;
     memcpy(b, image + rva, n); return 0;
 }
-#include "tab_base.h"
 static int group_state(uint64_t base, const struct pgroup *g) {
     int orig = 0, done = 0;
     for (int i = 0; i < g->n; i++) {
@@ -95,12 +97,12 @@ int main(void) {
         for (size_t k = 0; k < sizeof START / sizeof *START; k++) is |= !strcmp(START[k], g->name);
         assert(next_row(g->name, &o) == is); starts += is;
         if (!g->n || !supported_setting(g)) continue;
-        int special = g->l == gHZ || g->l == gUC, rate = g->l == g0 || g->l == g40;
+        int special = g->l == gHZ || g->l == gUC;
         /* switched on since: it waits. 40 FPS by itself is patch_game's, 120 Hz hz_install's, Uncensored uc_install's; a live row goes in as ever */
         game(); g_on[i] = 1; load(); int waits = is && !special && g->l != g40;
         assert(g_again && g_on[i] == !waits && g_waits == waits && said == waits);
         /* switched off since: it is still on in this game */
-        if (g->l != gV) { game(); lines_put(g, 1); load(); assert(g_on[i] == (is && !special) && g_waits == (is && !special && !rate)); }
+        if (g->l != gV) { game(); lines_put(g, 1); load(); assert(g_on[i] == (is && !special) && g_waits == (is && !special)); }
         /* as it is in the game */
         game(); lines_put(g, 1); g_on[i] = 1; load(); assert(g_again && g_on[i] && !g_waits && !said);
         /* the first load, a load in the first seconds, a safe start: nothing of it */
@@ -118,6 +120,10 @@ int main(void) {
         game(); lines_put(&GROUPS[o], 1); g_on[i] = g_on[o] = 1; load(); assert(g_on[o] && !g_waits);
     }
     assert(starts == 15);
+    /* the tab is switched off since, and the radio had borrowed one of its lines when the earlier Leonida ended: the tab is in, so it stays served */
+    int tab = cfg_index("Unlock hidden settings");
+    game(); lines_put(&GROUPS[tab], 1); memcpy(image + CAP_SITE, CAP_SITE_NEW, 8); load();
+    assert(g_on[tab] && g_waits && !memcmp(image + CAP_SITE, CAP_SITE_PAY, 8));
     /* each sign of an earlier Leonida by itself */
     uint64_t v = g_base + HZ_CAVE;
     game(); lines_put(&GROUPS[cfg_index("FOV")], 0); memcpy(image + HZ_GOT, &v, 8); load(); assert(g_again);

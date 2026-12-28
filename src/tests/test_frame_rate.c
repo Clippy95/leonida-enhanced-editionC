@@ -89,6 +89,7 @@ static const struct { const char *name; int cfg; } TOG[] = { { "Skip intro logos
 static const struct { const char *cfg[2]; int (*get)(void); } OROWS[] = { { { "60 FPS", "40 FPS" }, NULL }, { { "120 Hz" }, NULL } };
 #define NTOG 1
 #define NOR 2
+static void names_site_reset(uint64_t base) { (void)base; }   /* test_names_site.c, test_next_start.c */
 #include "next_start.h"
 #pragma GCC diagnostic pop
 
@@ -149,12 +150,11 @@ static void leonida(int rate, int hz) {
     if (code_wait(g_base, N_GROUPS, &w)) return;
     waited = clock_ms - waited;
     if (g_hz_off == HZ_THEIRS) return;
-    if (g_on[i120] && g_hz_off == HZ_LATE && g_again) g_waits = 1;
     int i = rate_chosen(), st = i < 0 ? S_DONE : group_state(g_base, &GROUPS[i]);
     if (st == S_MIXED && half_in(GROUPS[i].l, GROUPS[i].n)) st = S_ORIG;
     if (st != S_ORIG) { if (g_waits) notify(NEXT); return; }
     if (i == i40) {
-        if (g_again && (!g_hz_off || g_hz_off == HZ_LATE)) g_waits = g_rate_told = 1;
+        if (g_again && (!g_hz_off || g_hz_off == HZ_LATE)) { g_waits |= !g_hz_off; g_rate_told = 1; }
         else if (g_hz_off) fps40_left_out(g_hz_off); else g_40_wait = 1;
     } else if (!apply_group(g_base, &GROUPS[i])) {
         uint32_t us = 1000000 / 60;
@@ -338,20 +338,20 @@ int main(void) {
         assert(g_hz_off == HZ_LATE && !has("another mod") && !strstr(note, "Another mod"));
     }
     /* Leonida loaded again into a game that has been running, by whatever it shows that it was there (own block, screen hook, the other rate): a rate
-       that was changed since is not written, one message says when it comes. The same rate, or 30 now: nothing is said */
+       that was changed since is not written, one message says when it comes. The same rate: nothing is said, and 40 FPS that cannot go in without 120 Hz is for the log */
     for (int before = 30; before <= 60; before += before == 30 ? 10 : 20) for (int now = 30; now <= 60; now += now == 30 ? 10 : 20) for (int hz = 0; hz < 2; hz++) for (int mark = 0; mark < 2; mark++) {
         if (!mark && (before == 30 || !hz)) continue;           /* nothing of Leonida's to see: a first load */
         fresh(); play(before, hz, &p); if (mark) put(OWN_MARK, OWN_MAGIC, 8);
         float shown; speed(&shown); static uint8_t was[8][8]; for (int k = 0; k < N_LINES(g40); k++) memcpy(was[k], AT(g40[k]), g40[k].n);
-        late = g_found_running = 1; int waits = now != 30 && now != before && (now == 60 || hz || before == 60);
+        late = g_found_running = 1; int waits = now == 60 ? before != 60 : now == 40 ? before == 60 : before == 60 || (before == 40 && hz);
         leonida(now, hz); g_found_running = 0; if (waits) assert(!strcmp(note, NEXT)); int first = notes; seconds(5); s = speed(&p);
         for (int k = 0; k < N_LINES(g40); k++) assert(!memcmp(was[k], AT(g40[k]), g40[k].n));
         assert(near(s, 1) && near(p, shown) && !has("could not go in") && !has("another mod") && first == waits && notes == waits + (output == 120));
         game_settings(); seconds(1); s = speed(&p); assert(near(s, 1) && near(p, shown) && rate_chosen() == (now == 40 && before == 30 && hz ? i40 : before == 60 ? i60 : before == 40 && (hz || now == 40) ? i40 : now == 40 ? i40 : -1));
     }
-    /* the first load into a running game puts 60 FPS in; and again: it is in, only 120 Hz waits */
+    /* the first load into a running game puts 60 FPS in; and again: it is in, and nothing was changed: no message about 120 Hz */
     fresh(); late = g_found_running = 1; s = play(60, 1, &p); assert(near(s, 1) && near(p, 60) && !g_again && g_hz_off == HZ_LATE);
-    put(OWN_MARK, OWN_MAGIC, 8); leonida(60, 1); seconds(3); assert(notes == 1 && !strcmp(note, NEXT));
+    put(OWN_MARK, OWN_MAGIC, 8); leonida(60, 1); seconds(3); assert(!notes);
     leonida(60, 0); seconds(3); assert(!notes);
     /* both choices on in settings.txt: the first one counts, and nothing waits */
     fresh(); play(60, 1, &p); late = 1; put(OWN_MARK, OWN_MAGIC, 8); old_run(); g_on[i60] = g_on[i40] = g_cfg[i60] = g_cfg[i40] = 1; next_start(g_base); assert(g_again && !g_waits && g_on[i60]);

@@ -28,7 +28,7 @@ static int here_before(uint64_t base) {
     }
     return 0;
 }
-/* Before anything is written or stopped. 120 Hz, and 40 FPS that is only missing, need no change of g_on: neither is written into a game that has
+/* Before anything else is written or stopped. 120 Hz, and 40 FPS that is only missing, need no change of g_on: neither is written into a game that has
    been running (hz_install, patch_game). A choice another mod's bytes are in the place of keeps its own message, and an own block that is not made
    yet gets its tab and radio as after a start. */
 static void next_start(uint64_t base) {
@@ -37,6 +37,7 @@ static void next_start(uint64_t base) {
     if (!g_late || g_only_tab || !here_before(base)) return;
     g_again = 1;
     g_base = base;                                     /* for half_in */
+    names_site_reset(base);                            /* the radio may still have borrowed one of the tab's lines: the tab is in all the same */
     for (int i = 0; i < N_GROUPS; i++) in[i] = supported_setting(&GROUPS[i]) && GROUPS[i].n && group_state(base, &GROUPS[i]) == S_DONE;
     for (int i = 0; i < N_GROUPS; i++) {                   /* the preset with TAA has all of the one with PSSR and more: it is the larger one */
         int o;
@@ -52,8 +53,7 @@ static void next_start(uint64_t base) {
             if (!swapped && (st == S_ORIG ? g->l == g40 : in_own(g) || !half_in(g->l, g->n))) continue;
         }
         lg("%s: %s in this running game, settings.txt says %s since: that waits for the next start", g->name, in[i] ? "on" : "off", g_on[i] ? "on" : "off");
-        /* 30 FPS chosen and all of 60 or 40 in the game can be another mod's work, as README advises beside ViceTuner: no message */
-        if (g_on[i] || (g->l != g0 && g->l != g40)) g_waits = 1;
+        g_waits = 1;
         g_on[i] = in[i];
     }
 }

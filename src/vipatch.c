@@ -1707,7 +1707,7 @@ static int patch_game(uint64_t base, int n) {
     if (g_uc.in_at) g_own_pending = 1;                  /* Uncensored is in: the baggie's code (baggie.h) */
     if (IS_HERE(gDM) && dm_saved()) g_own_pending = 1;                  /* Dismemberment has no settings.txt line */
     if (ws_needs_block(base)) g_own_pending = 1;        /* its mark is there, but none of its code */
-    names_site_reset(base);                             /* also with Custom radio off: an earlier run may have left its jump */
+    if (!g_again) names_site_reset(base);               /* also with Custom radio off: an earlier run may have left its jump. Again: next_start did it */
 
     int ok = 0, already = 0, skipped = 0, later = 0;
     struct code_wait w;
@@ -1741,8 +1741,7 @@ static int patch_game(uint64_t base, int n) {
             if (!g_hz_off) ok++;
             else {
                 lg("%s: not this launch (%s)", g->name, g_hz_off);
-                if (g_hz_off == HZ_LATE && g_again) g_waits = 1;
-                else if (g_hz_off == HZ_LATE) late_note("no 120 Hz");
+                if (g_hz_off == HZ_LATE && !g_again) late_note("no 120 Hz");   /* again: it may have been on all the time, so the log only */
             }
             continue;
         }
@@ -1763,7 +1762,7 @@ static int patch_game(uint64_t base, int n) {
         }
         if (w.st[i] == S_DONE) { lg("%s: already in place", g->name); already++; continue; }
         if (g->l == g40 && w.st[i] == S_ORIG) {   /* only once 120 Hz is on (fps40_in) */
-            if (g_again && (!g_hz_off || g_hz_off == HZ_LATE)) { lg("%s: waits for the next start", g->name); g_waits = g_rate_told = 1; continue; }
+            if (g_again && (!g_hz_off || g_hz_off == HZ_LATE)) { lg("%s: waits for the next start", g->name); g_waits |= !g_hz_off; g_rate_told = 1; continue; }
             if (!g_hz_off) { lg("%s: later, once 120 Hz is on (at 60 Hz it would run at 20 FPS)", g->name); g_40_wait = 1; later++; continue; }
             fps40_left_out(g_hz_off);
             if (g_hz_off == HZ_LATE) late_note("no 40 FPS");

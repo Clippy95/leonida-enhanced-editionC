@@ -45,7 +45,8 @@ copy (fpkg) of 01.003.001 or 01.002.001.
 
 Load it before GTA VI starts (autoload does that). Loaded later, 120 Hz, 40 FPS and Uncensored stay off and the Close
 game fix comes too late. Loaded again in a running game, rows that count from the next start,
-such as Frame Rate and Resolution, stay as they are in that game, and a message says so if you have changed one. If a message says that Uncensored is not on this time, close GTA before a save loads and start it
+such as Frame Rate and Resolution, stay as they are in that game, and a message says so if you have changed one
+(only the log says it for 120 Hz, and for 40 FPS when 120 Hz is not on in that game). If a message says that Uncensored is not on this time, close GTA before a save loads and start it
 again, or the save loses its items.
 
 Updating while GTA VI runs with an older Leonida in it: close the game and start it again, or parts of the old version stay in it.
