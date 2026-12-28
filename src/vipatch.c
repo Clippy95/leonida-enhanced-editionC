@@ -1715,6 +1715,7 @@ static int patch_game(uint64_t base, int n) {
     if (g_uc.in_at) g_own_pending = 1;                  /* Uncensored is in: the baggie's code (baggie.h) */
     if (IS_HERE(gDM) && dm_saved()) g_own_pending = 1;                  /* Dismemberment has no settings.txt line */
     if (ws_needs_block(base)) g_own_pending = 1;        /* its mark is there, but none of its code */
+    if (looks_need_block()) g_own_pending = 1;          /* hair and beard: their code is not one of the settings' lines */
     if (!g_again) names_site_reset(base);               /* also with Custom radio off: an earlier run may have left its jump. Again: next_start did it */
 
     int ok = 0, already = 0, skipped = 0, later = 0;

@@ -33,7 +33,7 @@ static int tone_half(void);
 /* ---- vipatch.c, live_code.h and log_check.h on this memory */
 static long g_play_s;
 static char logged[512], text[192], told[128]; static int verdict, said, notes; static const char *noted;
-static uint8_t g_block[0x510]; static int g_own, g_hook, g_block_fail;       /* the hair's box in the own memory block, its hook */
+static uint8_t g_block[0x510]; static int g_own, g_own_pending, g_hook, g_block_fail;       /* the hair's box in the own memory block, its hook */
 static int phys_rw(uint64_t a, void *b, size_t n, int w) {
     uint8_t *p = mem(a, n);
     g_reads++;
@@ -200,7 +200,7 @@ static void new_game(void) {
     memset(g_mem, 0, sizeof g_mem);
     g_mem[0].at = (g_base + FACE_LISTS) & ~0xFFFull; g_mem[1].at = LISTS; g_mem[2].at = TABLE; g_mem[3].at = RECORDS;
     memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_unfilled = g_fail_at = g_no_stop = g_closes = g_own_gone = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
-    memset(g_block, 0, sizeof g_block); g_own = 1; g_hook = g_block_fail = 0;
+    memset(g_block, 0, sizeof g_block); g_own = 1; g_own_pending = g_hook = g_block_fail = 0;
     face_new_game();
 }
 static void second(int seconds) { while (seconds--) { if (g_mem[0].at && g_play_s) g_play_s++; face_tick(); for (int i = 0; i < 20; i++) face_early(); } }
@@ -341,7 +341,8 @@ int main(void) {
         row(w); face_new_game(); ON(w) = 0; ON(o) = 1; second(2); build(); assert(g_seen == o);
 
         /* the hair goes with the face: in with it, another one's, out without a trace; found again by a Leonida that is started later */
-        new_game(); g_own = 0; ON(w) = 1; read_files(0); face_early(); build(); assert(g_seen == w && !hair_is(P)); g_play_s = 1; second(1); assert(verdict == CHECK_WAITS && strstr(text, "not the hair") && !notes);
+        new_game(); g_own = 0; g_own_pending = 1; ON(w) = 1; read_files(0); face_early(); build(); assert(g_seen == w && !hair_is(P)); g_play_s = 1; second(1); assert(verdict == CHECK_WAITS && strstr(text, "not the hair") && !notes);
+        g_own_pending = 0; second(2); assert(verdict == CHECK_WRONG);      /* it could not be made */
         g_own = 1; second(1); assert(hair_is(P) == BOTH(w) && verdict == CHECK_OK && strstr(text, "hair of ") && strstr(text, ": 0 pieces"));
         playing(0); assert(!row(w) && hair_is(P) == BOTH(w) && !hair_is(!P)); assert(!row(o) && hair_is(P) == BOTH(o)); assert(!row(0) && !hair_is(P) && !g_hook);
         playing(0); row(w); face_new_game(); second(3); assert(hair_is(P) == BOTH(w)); ON(w) = 0; face_new_game(); g_own = 0; second(20); g_own = 1; second(2); assert(!hair_is(P) && !changed()); g_reads = 0; second(50); assert(!g_reads);
@@ -459,7 +460,7 @@ int main(void) {
         /* off, and the write is refused: the next second does it */
         playing(0); assert(!hair_row(part, 2)); g_block_fail = 1; assert(!hair_row(part, 0) && hair_is(P)); second(1); g_block_fail = 0; second(1); assert(!hair_is(P) && !g_hook);
         /* the own memory block comes later */
-        playing(0); g_own = 0; assert(!hair_row(part, 2)); second(2); assert(verdict == CHECK_WAITS && !notes); g_own = 1; second(1); assert(hair_is(P) == 1 << 8 * part && verdict == CHECK_OK);
+        playing(0); g_own = 0; g_own_pending = 1; assert(!hair_row(part, 2)); second(2); assert(verdict == CHECK_WAITS && !notes); g_own_pending = 0; second(2); assert(verdict == CHECK_WRONG && !notes); g_own = 1; second(1); assert(hair_is(P) == 1 << 8 * part && verdict == CHECK_OK);
     }
     /* a face that cannot go in: hair by its own row all the same, and the rest stays the player's; it stays when the list is only away for a moment */
     playing(0); put(number_at(0), 5, 8); assert(!hair_row(LH_HAIR, 3)); assert(row(1) == -1 && hair_is(P) == 2); ON(1) = 1; second(20); assert(hair_is(P) == 2 && notes == 1);
@@ -493,6 +494,11 @@ int main(void) {
         assert(row(1) == -1 && !changed() && !g_writes && !g_stopped && g_reads < 200);
     }
     playing(0); g_dead = 1; assert(row(2) == -1);
+    /* any row with somebody else asks for the own memory block at the start of the game, the hook is in it; the own hair and beard do not */
+    new_game(); assert(!looks_need_block()); for (int part = 0; part < LH_PARTS && F->part[part]; part++) PART(part, 1) = 1;
+    assert(!looks_need_block());
+    for (int w = 1; w < F->sets; w++) { new_game(); ON(w) = 1; assert(looks_need_block()); }
+    for (int part = 0; part < LH_PARTS && F->part[part]; part++) for (int v = 2; v <= F->sets; v++) { new_game(); PART(part, v) = 1; assert(looks_need_block()); }
     }
     /* both rows at once: each has its own numbers, and one that cannot go in does not hold the other */
     P = FACE_OF_JASON; new_game(); read_files(0); jar_set(1); lur_set(2); g_on[cfg_index(FACES[FACE_OF_JASON].cfg[1])] = g_on[cfg_index(FACES[FACE_OF_LUCIA].cfg[2])] = 1;

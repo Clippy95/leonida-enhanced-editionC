@@ -264,7 +264,7 @@ static int hair_check(int who, const int set[LH_PARTS]) {
         if (v < 1) continue;
         rows |= v > 1;
         if (r > 0) check_value(f->part[p][v], CHECK_OK, "%s: %u pieces drawn", hair_text(who, set), hair_done());
-        else check_value(f->part[p][v], r ? CHECK_WRONG : CHECK_WAITS, "not in: %s", why);
+        else check_value(f->part[p][v], r || !g_own_pending ? CHECK_WRONG : CHECK_WAITS, "not in: %s", why);
     }
     if (r < 0 && !g_face[who].hair_told++) {
         lg("%s: %s not in: %s", f->who, hair_text(who, set), why);
@@ -288,7 +288,7 @@ static void face_check(int who) {
     if (r >= 0) {
         const char *of = f->set[want].name;
         if (hair > 0) check_value(f->cfg[want], CHECK_OK, "all %d numbers are those of %s; %s: %u pieces drawn", f->places, of, hair_text(who, set), hair_done());
-        else check_value(f->cfg[want], hair ? CHECK_WRONG : CHECK_WAITS, "all %d numbers are those of %s, but not the hair: %s", f->places, of, hair ? g_hair_why : "Leonida's memory block is not in the game");
+        else check_value(f->cfg[want], hair || !g_own_pending ? CHECK_WRONG : CHECK_WAITS, "all %d numbers are those of %s, but not the hair: %s", f->places, of, hair ? g_hair_why : "Leonida's memory block is not in the game");
         return;
     }
     if (!late) return;                                     /* the list is away for a moment while the game reads its files or closes */
@@ -299,6 +299,7 @@ static void face_check(int who) {
     notify("%s's look: not switched on (see payload.log)", f->who);
 }
 static int face_on(int who) { return face_get(who) > 0 || hair_get(who, LH_HAIR) > 1 || hair_get(who, LH_BEARD) > 1; }      /* a row brings something of somebody else */
+static int looks_need_block(void) { return face_on(FACE_OF_JASON) || face_on(FACE_OF_LUCIA); }      /* at the game's start: the hook is in the own block */
 /* One player a second, in turn: a look is 140 to 190 reads, and no button is looked at meanwhile. */
 static void face_tick(void) {
     static int last;
