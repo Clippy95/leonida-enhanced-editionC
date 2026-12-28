@@ -61,10 +61,11 @@ static int live_write(const struct pline *l, int n, int on) {
 #include "rowpic.h"
 
 /* a setting's picture: rows and settings all differ, setting 4 of the last row has none */
-static int decoded;
+static int decoded, closes_meanwhile;
 static uint32_t dot(uint32_t row, uint32_t setting, uint32_t k) { return (row * 1000003u + setting * 7919u + k) * 2654435761u | 0xFF000000u; }
 int row_pic(uint32_t row, uint32_t setting, uint8_t *rgba) {
-    decoded++; if (row >= RP_N || setting > 18 || (row == RP_N - 1 && setting == 4)) return 0;
+    decoded++; if (closes_meanwhile && !--closes_meanwhile) gone = 1;
+    if (row >= RP_N || setting > 18 || (row == RP_N - 1 && setting == 4)) return 0;
     for (uint32_t k = 0; k < RP_W * RP_H; k++) { uint32_t v = dot(row, setting, k); memcpy(rgba + 4 * k, &v, 4); }
     return 1;
 }
@@ -140,7 +141,7 @@ static void new_game(void) {
     static uint8_t b[2048];
     for (int i = 0; i < nimages; i++) free(planes[i].data);
     for (int i = 0; i < ntextures; i++) free(gpus[i].mem);
-    g_pid++; next_leonida(); gone = closes = fails = taken = no_write = no_image = no_texture = odd_memory = nimages = ntextures = decoded = size_calls = texture_calls = wraps = 0; g_own = g_tab_ready = 1; g_only_tab = 0;
+    g_pid++; next_leonida(); gone = closes = closes_meanwhile = fails = taken = no_write = no_image = no_texture = odd_memory = nimages = ntextures = decoded = size_calls = texture_calls = wraps = 0; g_own = g_tab_ready = 1; g_only_tab = 0;
     memset(menu, 0, sizeof menu); memset(at(BP_S), 0, sizeof(struct bp_state)); g_log[0] = g_check[0] = 0;
     for (int i = 0; i < (int)N_LINES(gRP); i++) { hexb(gRP[i].orig, b, sizeof b); memcpy(at(gRP[i].rva), b, gRP[i].n); }
     for (int i = 0; i < (int)N_LINES(gBP); i++) { hexb(gBP[i].orig, b, sizeof b); memcpy(at(gBP[i].rva), b, gBP[i].n); }
@@ -201,14 +202,19 @@ int main(void) {
         g_log[0] = 0; d = decoded; no_pictures(); second(200); assert(!g_log[0] && decoded == d);
     }
     /* the game lets go of one of our textures: that row has no picture any more, the others keep theirs */
-    for (int k = 0; k < 2; k++) {
-        new_game(); second(1); open_page(); second(20); if (k) images[1].tex = 0; else gpus[1].owners = 1, menu[1].g = NULL; if (k) menu[1].g = NULL;
-        uint32_t n = menu[1].name; int w = wraps; assert(!ask_texture(n) && wraps == w); second(2); assert(SAYS("none at Jason's Look: OUR TEXTURE IS GONE") && ask_size(n) == 3 && !name_of(1) && name_of(0));
+    for (int k = 0; k < 4; k++) {
+        new_game(); second(1); open_page(); second(20); menu[1].g = NULL;
+        if (!k) gpus[1].owners = 1; else if (k == 1) images[1].tex = 0; else if (k == 2) images[1].tex = images[0].tex; else STATE->item[PIC_ROWS + 1].texture = 0;
+        uint32_t n = menu[1].name; int w = wraps; assert(!ask_texture(n) && wraps == w); if (k == 3) continue; second(2); assert(SAYS("none at Jason's Look: OUR TEXTURE IS GONE") && ask_size(n) == 3 && !name_of(1) && name_of(0));
         set(0, 9); set(1, 1); second(2); assert(shows(0, 9) && g_ok == CHECK_WRONG);
     }
     /* the game moves the pixels: not written into the old place; a wrong look does not end it, a lasting one does */
-    new_game(); second(1); open_page(); second(20); uint8_t *old = gpus[0].mem, *moved = calloc(1, 1 << 20); gpus[0].mem = moved; set(0, 3); second(1); assert(!moved[0]); gpus[0].mem = old; second(30); assert(shows(0, 3) && !SAYS("none at"));
+    new_game(); second(1); open_page(); second(20); uint8_t *old = gpus[0].mem, *moved = aligned_alloc(4096, 1 << 20); memset(moved, 0, 1 << 20); gpus[0].mem = moved; set(0, 3); second(30); assert(!moved[0]); gpus[0].mem = old; second(30); assert(shows(0, 3) && !SAYS("none at"));
     gpus[0].mem = moved; set(0, 5); second(150); assert(!moved[0] && !moved[4096] && SAYS("none at Color Filter")); gpus[0].mem = old; free(moved);
+
+    /* nobody holds our texture any more, and the menu has not asked for it since: not written into. The game closes while a picture is unpacked: the same */
+    new_game(); second(1); open_page(); second(20); uint8_t *px = gpus[0].mem; menu[0].g = NULL; gpus[0].owners = 1; set(0, 8); second(1); assert(!memcmp(px, &(uint32_t){ dot(0, 0, 0) }, 4));
+    new_game(); second(1); open_page(); second(20); closes_meanwhile = 1; set(0, 8); second(1); assert(gone && !memcmp(gpus[0].mem, &(uint32_t){ dot(0, 0, 0) }, 4));
 
     /* the next Leonida in the same game, after any number of looks of the last one: the pictures are there, nothing is made twice */
     for (int stop = 0; stop < 24; stop++) for (int half = 0; half < 2; half++) {

@@ -25,7 +25,6 @@ static uint8_t g_rp_px[RP_BYTES];
 
 static int rp_on(int i, uint32_t on) { return BP_PUT_OF(PIC_ROWS + i, on, on); }
 static void rp_off(int i, const char *why) {       /* for the rest of this game */
-    if (own_gone(g_pid)) return;                   /* no fault: the game closed */
     rp_on(i, RP_NONE);
     g_rp.of[i].off = why;
     lg("%s: none at %s: %s", RP_NAME, RP_ROWS[i].name, why);
