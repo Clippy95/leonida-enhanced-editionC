@@ -1620,7 +1620,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
     int64_t cave_at = 0;
     const int steering = cfg_index("Smooth steering");
     int steering_seen = 0;
-    g_pid = pid; g_base = base; g_game = 1; g_cave = 0; g_mem_t = g_mem_p = 0; memset(g_tog_last, 0xff, sizeof g_tog_last); memset(g_or_last, 0xff, sizeof g_or_last); g_tpfov_last = g_tpfov_file = -1; g_uw_last = -1; g_dm = g_dm_row = -1; nc_new_game(); g_hz_state = 0; g_hz_nre = 0; g_fc_init = 0; g_gy_init = 0;
+    g_pid = pid; g_base = base; g_game = 1; g_cave = 0; g_mem_t = g_mem_p = 0; memset(g_tog_last, 0xff, sizeof g_tog_last); memset(g_or_last, 0xff, sizeof g_or_last); g_tpfov_last = g_tpfov_file = -1; g_uw_last = -1; g_dm = g_dm_row = -1; nc_new_game(); g_hz_state = 0; g_fc_init = 0; g_gy_init = 0;
     g_gyr_last = -1; g_fpfov_last = -1;                   /* new game: the rows start empty, put the saved values back */
     radio_new_game();
     cf_reset();

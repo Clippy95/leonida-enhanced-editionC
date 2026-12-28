@@ -224,7 +224,13 @@ int main(void) {
         fresh(); display = way; AT(g40[4])[0] ^= 0x55; s = play(60, !way, &p); assert(near(s, 1) && output == 60 && !notes);
     }
 
-    /* 120 Hz that comes on after Leonida gave it up: the TV refuses the first time the game opens its screen */
+    /* the TV refuses the first time the game opens its screen and takes 120 Hz at the second, 4 s later: as if it had taken it at once */
+    for (int rate = 40; rate <= 60; rate += 20) {
+        fresh(); display = 0; leonida(rate, 1); game_opens_screen(); seconds(4); assert(!notes && output == 60);
+        display = 1; game_opens_screen(); seconds(2); game_settings(); seconds(60); s = speed(&p);
+        assert(output == 120 && near(s, 1) && near(p, (float)rate) && notes == 1 && !strcmp(note, "120 Hz on"));
+    }
+    /* 120 Hz that comes on after Leonida gave it up */
     for (int rate = 40; rate <= 60; rate += 20) {
         fresh(); display = 0; s = play(rate, 1, &p); display = 1; game_opens_screen(); assert(output == 120);
         seconds(1); s = speed(&p); assert(near(s, 1) && notes == (rate == 40));
@@ -285,6 +291,35 @@ int main(void) {
     seconds(1); assert(!writes && !g_steps);
     assert(speed_seen(1151, 1000) && !speed_seen(1151, 1000)); seconds(1); assert(g_steps == 1);
     leonida(30, 0); assert(!g_fast);
+
+    /* what the log says about the screen: for every choice what it really does, once, and why 40 FPS is not there */
+#define SHOWS(n) do { for (int k = 0; k < 10; k++) rate_second(n, 1000); } while (0)
+    static const struct { int rate, hz, tv; uint32_t pictures; const char *line; } SHOWN[] = {
+        { 40, 1, 1, 40, "Screen: at 120 Hz (40.0 pictures a second, 3 refreshes each); 120 Hz: accepted; Frame Rate 40 FPS: in; Resolution 1440p\n" },
+        { 40, 1, 1, 30, "Screen: at 120 Hz (30.0 pictures a second, 3 refreshes each); 120 Hz: accepted; Frame Rate 40 FPS: in, but the console does not make 40 here; Resolution 1440p\n" },
+        { 40, 1, 1, 20, "Screen: as at 60 Hz (20.0 pictures a second, 3 refreshes each); 120 Hz: accepted; Frame Rate 40 FPS: in, but the screen is not at 120 Hz; Resolution 1440p\n" },
+        { 40, 1, 0, 30, "Screen: as at 60 Hz (30.0 pictures a second, 2 refreshes each); 120 Hz: the display does not take 120 Hz; Frame Rate 40 FPS: left out, it needs 120 Hz; Resolution 1440p\n" },
+        { 40, 0, 1, 30, "120 Hz: 120 Hz is off in settings.txt; Frame Rate 40 FPS: left out, it needs 120 Hz" },
+        { 30, 1, 1, 30, "Screen: as at 60 Hz (30.0 pictures a second, 2 refreshes each); 120 Hz: neither 60 nor 40 FPS is on, and the game's own 30 FPS stays at 60 Hz; Frame Rate 30 FPS: the game's own" },
+        { 60, 1, 1, 33, "Screen: at 120 Hz (33.0 pictures a second, 2 refreshes each); 120 Hz: accepted; Frame Rate 60 FPS: in" },
+        { 60, 1, 1, 27, "Screen: rate not known, too few pictures to tell (27.0 pictures a second, 2 refreshes each); 120 Hz: accepted" } };
+    for (size_t i = 0; i < sizeof SHOWN / sizeof *SHOWN; i++) {
+        fresh(); display = SHOWN[i].tv; play(SHOWN[i].rate, SHOWN[i].hz, &p);
+        if (image[FRAMELOCK] == 0xFF) image[FRAMELOCK] = 2;     /* the game writes what it picked there */
+        SHOWS(90); SHOWS(90); assert(!has("Screen: "));         /* catching up after the load */
+        for (int k = 0; k < 9; k++) rate_second(SHOWN[i].pictures, 1000);
+        rate_second(0, 1); assert(!has("Screen: "));            /* a pause: ten seconds in a row */
+        SHOWS(SHOWN[i].pictures); assert(has(SHOWN[i].line));
+        logged[0] = 0; SHOWS(SHOWN[i].pictures); assert(!logged[0]);
+    }
+    fresh(); play(40, 1, &p); SHOWS(40); SHOWS(40); SHOWS(40); logged[0] = 0;
+    SHOWS(15); assert(!logged[0]); SHOWS(20); assert(has("Screen: as at 60 Hz"));                    /* 120 Hz lost while playing; a slow stretch says nothing */
+    logged[0] = 0; SHOWS(40); assert(has("Screen: at 120 Hz")); for (int i = 0; i < 9; i++) SHOWS(i & 1 ? 40 : 20);
+    logged[0] = 0; SHOWS(20); SHOWS(40); assert(!logged[0]);    /* five lines per game */
+    fresh(); AT(g0[4])[0] ^= 0x55; play(60, 1, &p); image[FRAMELOCK] = 2; SHOWS(30); SHOWS(30); SHOWS(40); assert(has("Frame Rate 60 FPS: not in"));
+    /* both answers of the console are in the log: a refusal, then the second one */
+    fresh(); display = 0; leonida(40, 1); game_opens_screen(); seconds(2); assert(has("the console says this screen does not take it") && !has("accepted"));
+    display = 1; game_opens_screen(); seconds(1); assert(has("ConfigureOutput = 0x0, accepted") && has("120 Hz: on"));
 
     /* the game closes: nothing is written into it any more */
     fresh(); leonida(30, 1); g_hz_hook = 1; put(HZ_S + 24, 1, 4); writes = 0;
