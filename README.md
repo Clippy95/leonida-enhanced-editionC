@@ -17,8 +17,11 @@ when another mod changed the code it checks, it changes nothing and says so in a
 14.10 to 14.22 and 14.40, not tested yet. If something is wrong there, please open an issue and add the log. On any other firmware
 above 14.23 it does not start, and no message comes.
 
-**PS Store copies on firmware 14:** the console can lock the code of a GTA VI from the PS Store there. Leonida asks the console first,
-leaves such a copy alone and says so in a notification about half a minute after the game has started. These copies are not supported.
+**PS Store and disc copies are not supported.** Such a copy is encrypted, and from firmware 14 on the PS5 also locks the code of the
+game: it can run, but nothing can read or change it. Leonida works by changing that code in memory while you play. When it finds a
+locked copy, it changes nothing and says so in a notification about half a minute after the game has started. A few simple changes may
+be possible on these copies, but most of the options here would be missing, so there is no plan to support them. You need a dumped
+copy (fpkg) of 01.003.001 or 01.002.001.
 
 **Video:** [Leonida Enhanced Edition 2.0.0 on YouTube](https://youtu.be/Dk9AVzvFB3M) (80 s, every main feature)
 
