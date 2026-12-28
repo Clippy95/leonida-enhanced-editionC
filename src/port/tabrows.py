@@ -119,7 +119,7 @@ ROWS = [
      "The right stick follows the game's Inverted Controls setting.", "camera", 0x3D5, 0),
     (58, "vip_prone", "Prone",
      "Press crouch twice (Circle, or L3 with Classic controls) on foot to lie down and crawl. One press of crouch or Jump gets you up to a crouch. "
-     "You can aim a pistol or machine pistol while lying. With other weapons you crouch.", "camera", 0x3D4, 0),
+     "You can aim a pistol or machine pistol while lying. With other weapons and in first person you crouch.", "camera", 0x3D4, 0),
     (31, "vip_weather_fix", "Weather Fix",
      "Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix.", "weather", 0x3E8, 0),
     (32, "vip_rain_fix", "Rain Fix",

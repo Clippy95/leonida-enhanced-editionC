@@ -14,7 +14,7 @@ static int prr_get(void) { return g_own ? live_get("Prone") : -1; }
 static int prr_set(int v) { return live_set("Prone", v); }
 /* The button the game took for "crouch": it depends on the player's control scheme. */
 static const char *pr_button(uint32_t b) { return b == 0x20 ? "Circle" : b == 0x200 ? "L3" : b == 0x400 ? "R3" : "another button"; }
-/* Why he had to get up to a crouch when he aimed the last time. First person was not seen to do it: he aims and shoots lying there too. */
+/* Why he had to get up to a crouch when he aimed the last time. */
 static const char *pr_why(uint32_t w) {
     return w == 1 ? "first person" : w == 2 ? "a scope" : w == 3 ? "nothing in his hands" : w ? "another weapon" : "never";
 }

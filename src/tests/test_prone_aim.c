@@ -164,6 +164,15 @@ static void questions(void) {
             else assert(walks == 2 && r == answers[1] && !memcmp(&heard[1], &other, sizeof q) && !BOX.own && BOX.asked == (found == 2) && BOX.empty == !found);
         }
     assert(ours == 4 * 3 * 4 * 2 * 2 * 3 && theirs > 20000);
+    /* first person: the game's own question and answer, whatever he does and whether it finds something: no pose of ours, so LIFT gets its turn */
+    for (int s = 0; s < 4; s++) for (int d = 0; d < 6; d++) for (int found = 0; found < 2; found++) for (int l = 0; l < 2; l++) {
+        struct keys q = { 18, 18, { [1] = SHORT, [2] = (uint32_t)does[d], [3] = JASON, [6] = (uint32_t)lie[l], [7] = (uint32_t)NORMAL, [15] = (uint32_t)NORMAL } }, was = q;
+        fresh(); first_person(1); asks_for(ped); answers[0] = found ? 0x12345678ABCDull : 0; answers[1] = 0x9988776655ull; walks = 0;
+        uint64_t r = call_from(sites[s], 0x7777, (uint64_t)(uintptr_t)&q);
+        assert(walks == 1 && r == answers[0] && !memcmp(&heard[0], &was, sizeof q) && !memcmp(&q, &was, sizeof q));
+        assert(!BOX.asked && !BOX.own && !BOX.empty && BOX.why == (d < 3 && !l ? 1u : 0u));
+    }
+    first_person(0);
 }
 
 /* the tables of the game's files, 0 = nothing. Who he is does not matter there: the game goes from his name to PLAYER. The pose and the clips

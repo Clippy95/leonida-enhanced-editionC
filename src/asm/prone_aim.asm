@@ -5,15 +5,16 @@
 ;   CLIPS  the question to the aim clips: the one for aiming with the sights is not made for the pose on his side
 ;   SWEEPS the question to the body poses: lying with a pistol is filed under shooting without aim only, on his side. The clips for aiming
 ;          are made for that pose. Shooting without aim is filed for the pistol only
-; LIFT and USE make the call and turn a no into a yes for the player with a gun of that class, never with a scope:
-; there he crouches as the game wants it, as with everything else he can hold. The look at the view (why = 1) was meant to do the same in first
-; person, but on the console he stayed down there, aimed and shot, and it looks good: so it is left as it is. LIFT only while he aims or shoots, and not when jump is
+; LIFT and USE make the call and turn a no into a yes for the player with a gun of that class, never in first person and never with a
+; scope: there he crouches as the game wants it, as with everything else he can hold. LIFT only while he aims or shoots, and not when jump is
 ; pressed: the game does not stand him up while he aims, so its crouch is his way up.
 ; CLIPS and SWEEPS ask with the game's own keys first and with other ones when those find nothing, only for the player. Who he is (key 3) is
 ; not looked at: the game knows more names than the tables and goes from each to PLAYER by itself. rsi = {u32 room, u32 count, u32 keys[]},
 ; the caller's copy; it is as before when they return. 32 bytes of arguments lie behind the return address. The ped is in the caller's
 ; frame, at the same place in both versions.
 ; All of them are calls: every register but rax, rbx, rbp and r12 to r15 is free behind them, and the vector registers and flags too.
+; In first person they ask with the game's keys only: with a pose he stayed down, aimed and shot without LIFT being asked, and once the view
+; was under the ground (seen on the console). Without one he crouches, as in 3.2.0.
 ; What must stay as it is stays. PA_STANCE and PA_AIM change rax, rcx and rdi only and use no stack.
 ; Every other gun gets him up to a crouch when he aims or shoots, as the game wants it. Rifles have a pose and clips for lying too (seen on the
 ; console): they shoot, but his left hand stands in the air, the arm gets stretched to the left, and far to the right no shot comes.
@@ -26,7 +27,7 @@ DEFAULT REL
 %define LET    0x00               ; u32 frames in which LIFT let him aim
 %define ASKED  0x04               ; u32 questions answered with other keys
 %define EMPTY  0x08               ; u32 questions without an answer
-%define WHY    0x0C               ; u32 why LIFT let him be lifted the last time: 1 first person, 2 scope, 3 nothing in his hands, else what he holds
+%define WHY    0x0C               ; u32 why he was lifted or got no pose the last time: 1 first person, 2 scope, 3 nothing in his hands, else what he holds
 %define OWN    0x10               ; u32 questions answered with the game's own keys
 %define WHO    0x14               ; u32 key 3 of the last question
 %define SHORT  0x74D02303         ; key 1, what he holds: pistols and machine pistols
@@ -95,29 +96,10 @@ may:    push    rdi
 .way:   mov     ecx, 2
         cmp     dword [rax + 0xC58], 4
         je      .why
-        mov     ecx, [R(FOV_REG_CNT)]
-        mov     rax, [R(FOV_REG_TBL)]
-        jecxz   .hands
-        test    rax, rax
-        jz      .hands
-        dec     ecx
-        and     ecx, VIEW_HASH
-        imul    rcx, rcx, 0x110
-        add     rax, rcx
-        mov     ecx, 16
-.view:  cmp     dword [rax + 0x10], VIEW
-        je      .found
-        add     rax, 0x10
-        dec     ecx
-        jnz     .view
-        jmp     .hands
-.found: mov     rax, [rax + 0x18]
-        test    rax, rax
-        jz      .hands
+        call    first
         mov     ecx, 1
-        cmp     dword [rax + 0x98], 2
         je      .why
-.hands: mov     ecx, 3
+        mov     ecx, 3
         test    r8, r8
         jz      .why
         mov     ecx, [r8 + 0xE0]
@@ -134,6 +116,30 @@ may:    push    rdi
         jz      .no
         mov     [R(S + WHY)], ecx
 .no:    xor     eax, eax
+        ret
+
+; ZF = 1: first person. Only rax and rcx change.
+first:  mov     ecx, [R(FOV_REG_CNT)]
+        mov     rax, [R(FOV_REG_TBL)]
+        jecxz   .not
+        test    rax, rax
+        jz      .not
+        dec     ecx
+        and     ecx, VIEW_HASH
+        imul    rcx, rcx, 0x110
+        add     rax, rcx
+        mov     ecx, 16
+.view:  cmp     dword [rax + 0x10], VIEW
+        je      .found
+        add     rax, 0x10
+        dec     ecx
+        jnz     .view
+.not:   or      al, 1
+        ret
+.found: mov     rax, [rax + 0x18]
+        test    rax, rax
+        jz      .not
+        cmp     dword [rax + 0x98], 2
         ret
 
         align   16, int3
@@ -167,7 +173,12 @@ ask:    test    rax, rax
         je      .ours
 .game:  jmp     R(PA_WALK)
 
-.ours:  push    rbx
+.first: mov     dword [R(S + WHY)], 1
+        jmp     R(PA_WALK)
+.ours:  call    first
+        je      .first
+        mov     eax, [KEY(2)]
+        push    rbx
         mov     rbx, rsi
         sub     rsp, 0x60
         mov     [rsp + 0x40], rdi
