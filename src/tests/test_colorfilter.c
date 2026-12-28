@@ -85,6 +85,10 @@ static void check_looks(void) {
         char name[64]; snprintf(name, sizeof name, "%d %s", i, p->name);
         assert(!strcmp(p->name, SAVED[i]) && strstr(text, name) && p->def_strength <= 10);
         assert((p->kind == CF_VARS) == (p->nvars > 0) && (p->kind == CF_VARS || !i) == !p->hash && p->nvars <= CF_HOST_MAX);
+        float r = 1, g = 1, blue = 1;                          /* a tint changes the color, not how bright the picture is: 1 is neutral. 3, 10 and 11 are older */
+        for (int k = 0; k < p->nvars; k++) if (p->vars[k].var == CF_TINT_R) r = p->vars[k].a; else if (p->vars[k].var == CF_TINT_G) g = p->vars[k].a; else if (p->vars[k].var == CF_TINT_B) blue = p->vars[k].a;
+        float light = 0.21f * r + 0.72f * g + 0.07f * blue;
+        assert(i < 12 || (light > 0.9f && light < 1.1f));
         for (int k = 0; k < p->nvars; k++) for (int j = 0; j < k; j++) assert(p->vars[k].var != p->vars[j].var);
     }
 }
