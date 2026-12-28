@@ -5,7 +5,7 @@
 #define LEONIDA_TABS_H
 
 #define TAB_COUNTS 0xE80F1C8u   /* own block: struct tab_counts */
-#define TABS_WANTED 2u          /* port/tabrows.py TABS */
+#define TABS_WANTED 2u          /* port/tabrows.py TAB_HEADS */
 struct tab_counts { uint32_t opened, added; };
 static struct tab_counts g_tabs_last;
 

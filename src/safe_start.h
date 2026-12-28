@@ -1,7 +1,7 @@
 /* Safe start, for a version of the game we cannot run ourselves. A mark is written before the first patch and taken away
    after SAFE_PLAY_S seconds of play, or when the game was closed before that. Still there at the next start of the game = that start
-   crashed, or nobody saw its end (the console went off): only the LEONIDA tab and the Close game fix go in, also when settings.txt has
-   them off (the tab is the way to switch the bad option off, and without the fix this version hangs at Close Game), and the player is
+   crashed, or nobody saw its end (the console went off): only the LEONIDA tabs and the Close game fix go in, also when settings.txt has
+   them off (the tabs are the way to switch the bad option off, and without the fix this version hangs at Close Game), and the player is
    told. Such a start leaves no mark, so everything is back at the one after it. settings.txt stays as it is. Included by vipatch.c. */
 #ifndef LEONIDA_SAFE_START_H
 #define LEONIDA_SAFE_START_H
@@ -44,7 +44,7 @@ static void safe_begin(void) {
     g_left_game = 0;
     if (left && g_safe_game == g_pid) { /* this safe start goes on: it has no mark, and the player knows */
         safe_only_tab();
-        lg("Safe start: still the same game: only the LEONIDA tab and the Close game fix");
+        lg("Safe start: still the same game: only the LEONIDA tabs and the Close game fix");
         return;
     }
     g_only_tab = g_marked = g_safe_game = 0;
@@ -58,7 +58,7 @@ static void safe_begin(void) {
     if (found) {
         int r = safe_unmark();
         safe_only_tab();
-        lg("Safe start: the last start did not reach %d s of play and was not closed: only the LEONIDA tab and the Close game fix this time, mark %s",
+        lg("Safe start: the last start did not reach %d s of play and was not closed: only the LEONIDA tabs and the Close game fix this time, mark %s",
            SAFE_PLAY_S, r ? "NOT removed" : "removed");
         notify("GTA VI crashed at its last start, or the console went off. This time only the LEONIDA tabs and the Close Game Fix "
                "are on. Your options are back at the next start.");

@@ -20,6 +20,7 @@ import csv
 import hashlib
 import re
 import struct
+import subprocess
 import sys
 from pathlib import Path
 from typing import NamedTuple
@@ -27,6 +28,7 @@ from typing import NamedTuple
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
 from check_caves import check, load_map
+import game_addr
 import tabrows
 
 BASE = tabrows.BASE
@@ -68,7 +70,7 @@ GAME = {
 # The ones with a name in data_tab.h, for asm/tab_list.asm and test_tabs.c: name -> 01.002.001.
 NAMES = {"TAB_SITE": 0x51D207E, "TAB_ROWS_SITE": 0x52BF070, "TAB_ALL_ROWS": 0x8C42A40, "TAB_ADD_ROW": 0x52C0010, "TAB_ALLOC": 0x6B700,
          "TAB_MAKE": 0xAB31A0, "TAB_CLASS": 0xA0DD8C0, "TAB_ADD": 0x21C6600, "TAB_FIELD_PAGE": 0xE799360, "TAB_FIELD_TITLE": 0xE799380}
-TAB_LIST = 0xE818850   # asm/tab_list.asm in place of 1.2.0's code for its one tab. check_asm.py compares it
+TAB_LIST = 0xE818850   # asm/tab_list.asm in place of 1.2.0's code for its one tab
 # 1.2.0's code lines and in each the 32-bit distances to somewhere else: (offset, offset of the next instruction).
 CODE = {
     0x52E964A: (),                                                      # shows the rows the game hides
@@ -247,7 +249,8 @@ def relocate(source, sites, folder):
     defines += tabrows.extend(data, pointers, move(OLD_LIST, places), left_out, tabrows.TEXTS.get(version, {}))
     check_pointers(data, pointers)
     code = relocate_code(other, version)
-    code[TAB_LIST] = bytearray().join(bytearray.fromhex(m[4]) for m in LINE.finditer(text) if int(m[1], 16) == TAB_LIST)
+    code[TAB_LIST] = subprocess.run(["nasm", "-f", "bin", *game_addr.nasm(folder), "-o", "/dev/stdout", HERE.parent / "asm/tab_list.asm"],
+                                    check=True, capture_output=True).stdout
     errors += [f"{name} is not {game(old, version):#x}" for name, old in NAMES.items()
                if not re.search(rf"^#define {name}\s+0x{game(old, version):X}u", text, re.M)]
     for addr, buf in [*data.items(), *code.items()]:
@@ -322,7 +325,9 @@ def write(header, data, code, pointers, defines):
     for line in header[start:stop].split("\n")[1:]:
         m = LINE.search(line)
         if m and int(m[1], 16) in code:
-            line = line.replace(m[4], code[int(m[1], 16)].hex())
+            new = code[int(m[1], 16)]
+            old = m[3] if len(new) == int(m[2]) else "00" * len(new)   # our own code has got longer or shorter
+            line = line.replace(m[0], f'{{{m[1]}, {len(new)}, "{old}", "{new.hex()}"}}')
         elif m or line == note:
             continue
         keep.append(line)

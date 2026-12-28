@@ -1,4 +1,4 @@
-/* Is this console a PS5 Pro? Two rows of the LEONIDA tab do something on a PS5 Pro only, and are left out of the tab (tab_base.h) where
+/* Is this console a PS5 Pro? Two rows of the LEONIDA tabs do something on a PS5 Pro only, and are left out (tab_base.h) where
    it is sure that this is none. Not sure = they stay. settings.txt has their keys on every console. Included by vipatch.c. */
 #ifndef LEONIDA_CONSOLE_MODEL_H
 #define LEONIDA_CONSOLE_MODEL_H

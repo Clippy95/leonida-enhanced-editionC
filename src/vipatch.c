@@ -1494,7 +1494,7 @@ static int tab_other_build(uint64_t base) {
 
 static void tab_here(void) {                            /* the tab's lines are in, now or since an earlier run */
     g_tab_ready = 1;
-    if (g_base != TAB_BASE) lg("LEONIDA tab: the game is at 0x%llx instead of 0x%x, so the %u pointers in the tab's tables were moved along",
+    if (g_base != TAB_BASE) lg("LEONIDA tabs: the game is at 0x%llx instead of 0x%x, so the %u pointers in the tab's tables were moved along",
                                (unsigned long long)g_base, TAB_BASE, (unsigned)N_TAB_PTRS);
 }
 static void own_tick(void) {
@@ -1521,7 +1521,7 @@ static void own_tick(void) {
         if (own_gone(g_pid)) return;                    /* game closed: never write through its page tables */
         if (!g_on[i] || !in_own(g)) continue;
         if (g->l == g_names) tab_on = 1;
-        if (g->l == g_names && !g_own) { lg("LEONIDA tab skipped (requires its own block)"); bad++; continue; }
+        if (g->l == g_names && !g_own) { lg("LEONIDA tabs skipped (requires its own block)"); bad++; continue; }
         if (g->l == gCA) {
             int r = g_own ? ca_on() : -1;
             if (g_own_gone) return;
@@ -1547,7 +1547,7 @@ static void own_tick(void) {
             uint32_t at = 0; uint8_t byte = 0;
             int ta = tab_area(g_base, &at, &byte);
             if (ta) {
-                lg("LEONIDA tab skipped (unreadable or occupied, rva %x byte %02x)", at, byte);
+                lg("LEONIDA tabs skipped (unreadable or occupied, rva %x byte %02x)", at, byte);
                 tab_why = ta < 0 ? "its memory could not be read"
                         : "another mod uses its memory";
                 bad++; continue;

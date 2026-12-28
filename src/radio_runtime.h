@@ -113,9 +113,9 @@ static int rc_cap_reuse(void);
 static void rc_cap_install(void) {
     uint8_t cave[179], cur[179]; int capture;
     if (g_rc_cap == 1) return;                /* still waiting for the wheel */
-    if (!g_tab_ready) {                       /* the capture chains to the tab's names jump: without the tab, no name */
+    if (!g_tab_ready) {                       /* the capture chains to the tab's names jump: without the tabs, no name */
         static int64_t said;
-        if (now_ms() - said > 60000) { said = now_ms(); lg("Radio: the LEONIDA tab is not in this game: Custom plays without its name and song line"); }
+        if (now_ms() - said > 60000) { said = now_ms(); lg("Radio: the LEONIDA tabs are not in this game: Custom plays without its name and song line"); }
         return;
     }
     if (rc_cap_reuse()) return;

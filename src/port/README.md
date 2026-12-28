@@ -19,7 +19,7 @@ for that version. A core is `vipatch.c` with everything it includes, compiled on
 | `build.h` | version, `GAME_READY`, the three code windows |
 | `shared.h` | addresses the frame and several parts use |
 | `data_code.h`, `data_tab.h`, `data_world.h`, `data_radio.h`, `data_clothes.h`, `data_cash.h` | one part each: its addresses, the values that differ between versions, its patch lines |
-| `data_log.h` | what only the log reads: frame counter, criminal profiles. `HAS_DATA_LOOK 1` in `data_code.h` marks a version the maintainers cannot run: there [`look.h`](../look.h) compares every place before the first write, and [`safe_start.h`](../safe_start.h) leaves everything but the tab and the Close game fix off after a start that crashed |
+| `data_log.h` | what only the log reads: frame counter, criminal profiles. `HAS_DATA_LOOK 1` in `data_code.h` marks a version the maintainers cannot run: there [`look.h`](../look.h) compares every place before the first write, and [`safe_start.h`](../safe_start.h) leaves everything but the tabs and the Close game fix off after a start that crashed |
 | `caves.map` | who owns which bytes of the free text and bss tails. The own memory block is the same in every version: [`src/caves.map`](../caves.map) |
 | `asm/<name>.asm` | only where a cave's code differs from `src/asm/<name>.asm` |
 
@@ -28,7 +28,7 @@ same names from [`game_addr.py`](../game_addr.py). A version leaves something ou
 
 - a patch group: `= LEFT_OUT`. Its setting is off, the line in settings.txt stays.
 - a whole part: `#define HAS_... 0`. Its code is not compiled, [`left_out.h`](../left_out.h) stands in for it.
-- a row of the LEONIDA tab: `#define NO_ROW_<key> 1` in any header of the folder, the key as in `NEEDS` of
+- a row of the LEONIDA tabs: `#define NO_ROW_<key> 1` in any header of the folder, the key as in `NEEDS` of
   [tabrows.py](tabrows.py), then `layout.py --write` (below). A row without its code is named by `layout.py`, and refused
   once `GAME_READY` is 1. A text that is not true for a version goes in `TEXTS` there.
 
