@@ -115,7 +115,7 @@ static void play(int days) { for (int i = 0; i < days * 24 * 6; i++) pass(600); 
 
 static void new_game(void) {
     memset(g_mem, 0, sizeof g_mem); g_pieces = 0;
-    piece(g_base + (WF_CLOCK & ~0xFFull)); piece(g_base + GYM_SAVES); piece(g_base + GYM_POOLS);
+    piece(g_base + (WF_CLOCK & ~0xFFull)); piece(g_base + GYM_SAVES); piece(g_base + GYM_POOLS); piece(g_base + PLAYER_PED); put64(g_base + PLAYER_PED, 0x25000000);
     uint64_t list = piece(0x20000000), host = piece(0x21000000), slots = piece(0x22000000), heap = piece(0x23000000), more = piece(0x24000000);
     put32(g_base + GYM_SAVES, 32); put64(g_base + GYM_SAVES + 8, list); put64(g_base + GYM_POOLS, host);
     for (int i = 0; i < 32; i++) { put64(list + 0x28 * i, 0x1111u * (unsigned)(i + 1)); put32(list + 0x28 * i + 0x20, 0x55555555); }
@@ -211,6 +211,8 @@ int main(void) {
         for (int w = 0; w < 2; w++) { timer_set(w, 1, now + 335 * GYM_DAY); timer_set(w, 0, now + 100 * HOUR); }
         g_now -= 90 * GYM_DAY; clock_put(); keep();
         for (int i = 0; i < 20; i++) { gym_tick(); assert(!changed()); }
+        put64(g_base + PLAYER_PED, 0); keep(); g_play_s += GYM_EVERY; gym_tick(); assert(!changed());       /* and when it began just after a second that counts */
+        put64(g_base + PLAYER_PED, 0x25000000);
         g_now = now; clock_put(); g_play_s += GYM_EVERY; gym_tick();
         for (int w = 0; w < 2; w++) assert(end_of(w, 1) == now + (on ? 335 * GYM_DAY : 72 * HOUR) && end_of(w, 0) == now + (on ? GYM_FAR : 100 * HOUR));
     }

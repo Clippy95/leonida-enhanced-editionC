@@ -117,9 +117,11 @@ static const char *gym_left(const struct gym *g, int k, int32_t now, char *b, si
    What they lost or gained is in the log with the row off too. */
 static void gym_tick(void) {
     int32_t now;
+    uint64_t ped = 0;
     int on = gmr_get() == 1, bad = 0, held = 0;
     if (g_play_s == g_gym.at || g_play_s % GYM_EVERY) return;
     g_gym.at = g_play_s;
+    if (phys_rw(g_base + PLAYER_PED, &ped, 8, 0) || !ped) return;   /* a load began in this very second */
     for (int who = 0; who < 2; who++) {
         struct gym g, *l = &g_gym.last[who];
         char s[24], c[24];
