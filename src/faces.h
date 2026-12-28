@@ -1,8 +1,9 @@
 /* Jason's Look and Lucia's Look rows: each is drawn with the face of another grown-up character of the story. Included by vipatch.c. The face is
-   data only, the hair, beard and hair colour need a hook (looks_hair.h).
+   data only, the hair, beard and their colours need a hook (looks_hair.h). They come with the look, or from the person that Jason's Hair, Jason's
+   Beard and Lucia's Hair name, also with the look off.
    The game keeps lists of body pieces. A record says what a piece number draws: model, skin picture, head file. All these people share one body
-   model, skeleton and way to walk, so a few numbers in the records of Jason's or Lucia's own pieces give the other head, eyes, brows, lashes and
-   first hair. They stay themselves for the story and in a save, which holds piece numbers only. The pictures of the body's skin stay theirs too: with
+   model, skeleton and way to walk, so a few numbers in the records of Jason's or Lucia's own pieces give the other head, eyes, brows and lashes.
+   They stay themselves for the story and in a save, which holds piece numbers only. The pictures of the body's skin stay theirs too: with
    Vicki's there was a hard edge at the neck. The skin tone comes along: it is one name for the whole person, in an entry that any piece worn may
    have. Their own lower body has an entry with the skin's class that three more of their pieces have as well: that one is made the tone.
    Lucia has two head pieces with the same head, one for a set of clothes of its own. Jason's second one is left out, because another person has it
@@ -23,21 +24,20 @@ struct face_place { const char *what; int piece, kind, state; uint32_t key; int 
     { which "head file 3", piece, FACE_VALUE, 0, 0xFCB53480u, 5 }, { which "head file 4", piece, FACE_VALUE, 0, 0xEFE31ADCu, 6 }, \
     { which "head file 5", piece, FACE_VALUE, 0, 0x2138FD87u, 7 }
 #define EYE_PLACES(which, state) { "eyes" which, 1, FACE_FIELD, state, 0x08, 8 }, { "eye picture" which, 1, FACE_FIELD, state, 0x10, 9 }
-#define SMALL_PLACES { "brows", 2, FACE_FIELD, 0, 0x08, 10 }, { "lashes", 3, FACE_FIELD, 0, 0x08, 11 }, { "first hair", 4, FACE_FIELD, 0, 0x08, 12 }
+#define SMALL_PLACES { "brows", 2, FACE_FIELD, 0, 0x08, 10 }, { "lashes", 3, FACE_FIELD, 0, 0x08, 11 }
 /* What belongs to the skin comes last in each list, the key at the very end: face_put goes by it. */
-#define TONE_PLACES(piece) { "skin tone", piece, FACE_TONE, 0, 0, 15 }, { "key of the skin tone", piece, FACE_TONE_KEY, 0, 0, 16 }
-/* head, eyes, brows, lashes, first hair, lower body, second head */
-static const uint32_t JASON_PIECES[] = { 0x39A585A5u, 0xCB3B9D2Cu, 0xF63C8256u, 0x1C25D5E8u, 0xB5725A4Fu, 0x25789079u };
-static const uint32_t LUCIA_PIECES[] = { 0x202CC73Fu, 0xDDE93772u, 0xAACA11B0u, 0xD76E68C3u, 0xA0A8A4CAu, 0x07D27AF3u, 0xB6693D58u };
+#define TONE_PLACES(piece) { "skin tone", piece, FACE_TONE, 0, 0, 12 }, { "key of the skin tone", piece, FACE_TONE_KEY, 0, 0, 13 }
+/* head, eyes, brows, lashes, lower body, second head */
+static const uint32_t JASON_PIECES[] = { 0x39A585A5u, 0xCB3B9D2Cu, 0xF63C8256u, 0x1C25D5E8u, 0x25789079u };
+static const uint32_t LUCIA_PIECES[] = { 0x202CC73Fu, 0xDDE93772u, 0xAACA11B0u, 0xD76E68C3u, 0x07D27AF3u, 0xB6693D58u };
 static const struct face_place JASON_PLACES[] = {
-    HEAD_PLACES("", 0), EYE_PLACES("", 0), EYE_PLACES(", left only", 1), EYE_PLACES(", right only", 2), SMALL_PLACES,
-    { "first hair relief", 4, FACE_FIELD, 0, 0x18, 13 }, { "first hair material", 4, FACE_FIELD, 0, 0x20, 14 }, TONE_PLACES(5),
+    HEAD_PLACES("", 0), EYE_PLACES("", 0), EYE_PLACES(", left only", 1), EYE_PLACES(", right only", 2), SMALL_PLACES, TONE_PLACES(4),
 };
-static const struct face_place LUCIA_PLACES[] = { HEAD_PLACES("", 0), EYE_PLACES("", 0), SMALL_PLACES, HEAD_PLACES("second ", 6), TONE_PLACES(5) };
+static const struct face_place LUCIA_PLACES[] = { HEAD_PLACES("", 0), EYE_PLACES("", 0), SMALL_PLACES, HEAD_PLACES("second ", 5), TONE_PLACES(4) };
 #define JASON_SKIN 2                       /* so many at the end of the list are the skin's */
 #define LUCIA_SKIN 2
-#define FACE_PIECES 7
-#define FACE_PLACES 23                     /* the most there are */
+#define FACE_PIECES 6
+#define FACE_PLACES 22                     /* the most there are */
 #define FACE_PLAY_S 10                     /* so long in the game the records have to be there: from then on it is said when they are not */
 #define FACE_BLOCK_S 60                    /* and so long an own memory block that an earlier run of Leonida made can take to be found */
 #define FACE_WHEN ", seen after a load or a change of clothes"
@@ -45,24 +45,30 @@ static const struct face_place LUCIA_PLACES[] = { HEAD_PLACES("", 0), EYE_PLACES
 #define FACE_SET(name, ...) { name, { __VA_ARGS__ } },
 static const char *const OR_JASON[] = { "off" FACE_WHEN, JASON_FACES(FACE_ROW) };      /* the rows' values in messages */
 static const char *const OR_LUCIA[] = { "off" FACE_WHEN, LUCIA_FACES(FACE_ROW) };
+static const char *const OR_JASON_PART[] = { "as Jason's Look says" FACE_WHEN, "his own" FACE_WHEN, JASON_FACES(FACE_ROW) };
+static const char *const OR_LUCIA_PART[] = { "as Lucia's Look says" FACE_WHEN, "her own" FACE_WHEN, LUCIA_FACES(FACE_ROW) };
 struct face_set { const char *name; uint64_t v[FACE_NUMBERS]; };
 static const struct face_set JASON_SETS[] = { FACE_JASON(FACE_SET) JASON_FACES(FACE_SET) };      /* the first one is the game's own */
 static const struct face_set LUCIA_SETS[] = { FACE_LUCIA(FACE_SET) LUCIA_FACES(FACE_SET) };
 static const char *const JASON_CFG[] = { NULL, JASON_FACES(JASON_AS) };                          /* in settings.txt */
 static const char *const LUCIA_CFG[] = { NULL, LUCIA_FACES(LUCIA_AS) };
+static const char *const JASON_HAIR_CFG[] = { NULL, JASON_HAIRS }, *const JASON_BEARD_CFG[] = { NULL, JASON_BEARDS }, *const LUCIA_HAIR_CFG[] = { NULL, LUCIA_HAIRS };
 #define FACE_N(l) (int)(sizeof l / sizeof l[0])
 enum { FACE_OF_JASON, FACE_OF_LUCIA, FACE_PLAYERS };
+enum { LH_HAIR, LH_BEARD, LH_PARTS };      /* looks_hair.h */
 static const struct face {
     const char *who;
     const uint32_t *piece; const struct face_place *place; const struct face_set *set; const char *const *cfg;
     int pieces, places, skin, sets;
+    const char *const *part[LH_PARTS];     /* the rows for hair and beard alone: the first setting is the player's own, then one for each set; NULL = no row */
 } FACES[FACE_PLAYERS] = {
-    { "Jason", JASON_PIECES, JASON_PLACES, JASON_SETS, JASON_CFG, FACE_N(JASON_PIECES), FACE_N(JASON_PLACES), JASON_SKIN, FACE_N(JASON_SETS) },
-    { "Lucia", LUCIA_PIECES, LUCIA_PLACES, LUCIA_SETS, LUCIA_CFG, FACE_N(LUCIA_PIECES), FACE_N(LUCIA_PLACES), LUCIA_SKIN, FACE_N(LUCIA_SETS) },
+    { "Jason", JASON_PIECES, JASON_PLACES, JASON_SETS, JASON_CFG, FACE_N(JASON_PIECES), FACE_N(JASON_PLACES), JASON_SKIN, FACE_N(JASON_SETS), { JASON_HAIR_CFG, JASON_BEARD_CFG } },
+    { "Lucia", LUCIA_PIECES, LUCIA_PLACES, LUCIA_SETS, LUCIA_CFG, FACE_N(LUCIA_PIECES), FACE_N(LUCIA_PLACES), LUCIA_SKIN, FACE_N(LUCIA_SETS), { LUCIA_HAIR_CFG, NULL } },
 };
 _Static_assert(FACE_N(LUCIA_PIECES) <= FACE_PIECES && FACE_N(LUCIA_PLACES) <= FACE_PLACES && FACE_N(JASON_PLACES) <= FACE_PLACES, "faces.h: more places than there is room for");
 struct face_seen { int set; uint64_t at[FACE_PLACES], now[FACE_PLACES]; };   /* whose numbers stand there (sets = of more than one), where, and the numbers */
-static struct { int off, told, looks, hair; } g_face[FACE_PLAYERS];   /* this game: off and nothing of ours in it; a fault was said; bad looks in a row; the hair's was said */
+/* this game: the look off and nothing of ours in the face; the same for the hair; the look whose face went in; a fault was said, one of the hair; bad looks in a row */
+static struct { int off, hair_off, in, told, hair_told, looks; } g_face[FACE_PLAYERS];
 static char g_face_why[160];               /* why the last look found no known set */
 
 #include "looks_hair.h"
@@ -177,40 +183,84 @@ static int face_put(const struct face *f, int set, int mix) {
     lg("%s's look: the numbers of %s are in now, in place of those of %s%s", f->who, f->set[set].name, s.set < f->sets ? f->set[s.set].name : "more than one person", g_play_s ? FACE_WHEN : "");
     return 1;
 }
-static int face_get(int who) {
-    const struct face *f = &FACES[who];
+/* A row's value: its first setting that is on, as at a start. -1 = one of them is not known. */
+static int face_choice(const char *const *cfg, int n) {
     int v = 0;
-    for (int k = f->sets - 1; k; k--) { int i = cfg_index(f->cfg[k]); if (i < 0) return -1; if (g_on[i]) v = k; }   /* the first one that is on wins */
+    for (int k = n - 1; k; k--) { int i = cfg_index(cfg[k]); if (i < 0) return -1; if (g_on[i]) v = k; }
     return v;
 }
+static int face_get(int who) { return face_choice(FACES[who].cfg, FACES[who].sets); }
+static int hair_get(int who, int part) { return FACES[who].part[part] ? face_choice(FACES[who].part[part], FACES[who].sets + 1) : 0; }
+/* Whose hair or beard a row's value brings: at 0 that of the look, when its face is in. */
+static int hair_whose(int who, int part, int value) { return !FACES[who].part[part] ? 0 : value > 0 ? value - 1 : g_face[who].in; }
+static void hair_wanted(int who, int set[LH_PARTS]) { for (int p = 0; p < LH_PARTS; p++) set[p] = hair_whose(who, p, hair_get(who, p)); }
 static int face_set(int who, int v) {
-    g_face[who].off = g_face[who].told = g_face[who].hair = 0;   /* face_tick does it later when the list is not there yet */
+    int set[LH_PARTS];
+    g_face[who].off = g_face[who].hair_off = g_face[who].told = g_face[who].hair_told = 0;   /* face_tick does it later when the list is not there yet */
     int r = face_put(&FACES[who], v, 1);                   /* a mix is mended only here, when the player switches: it could be another mod's */
-    if (r >= 0 || !v) hair_put(who, v);                    /* what does not go in face_check says */
+    if (r >= 0 || !v) { g_face[who].in = v; hair_wanted(who, set); hair_put(who, set); }     /* what does not go in face_check says */
     if (r >= 0 || !g_play_s) return 0;
     lg("%s's look row: %s%s", FACES[who].who, v ? "" : "off, but nothing was changed: ", g_face_why);
     return v ? -1 : 0;                                     /* off is taken in any case: else the row could never leave a look that does not go in */
+}
+static int hair_set(int who, int part, int v) {
+    int set[LH_PARTS];
+    g_face[who].hair_off = g_face[who].hair_told = 0;
+    hair_wanted(who, set);
+    set[part] = hair_whose(who, part, v);
+    if (hair_put(who, set) >= 0) return 0;                 /* the block is not there yet: face_tick does it */
+    lg("%s: %s not in: %s", FACES[who].who, hair_text(who, set), g_hair_why);
+    return v > 1 ? -1 : 0;
 }
 static int jar_get(void) { return face_get(FACE_OF_JASON); }
 static int jar_set(int v) { return face_set(FACE_OF_JASON, v); }
 static int lur_get(void) { return face_get(FACE_OF_LUCIA); }
 static int lur_set(int v) { return face_set(FACE_OF_LUCIA, v); }
+static int jhr_get(void) { return hair_get(FACE_OF_JASON, LH_HAIR); }
+static int jhr_set(int v) { return hair_set(FACE_OF_JASON, LH_HAIR, v); }
+static int jbr_get(void) { return hair_get(FACE_OF_JASON, LH_BEARD); }
+static int jbr_set(int v) { return hair_set(FACE_OF_JASON, LH_BEARD, v); }
+static int lhr_get(void) { return hair_get(FACE_OF_LUCIA, LH_HAIR); }
+static int lhr_set(int v) { return hair_set(FACE_OF_LUCIA, LH_HAIR, v); }
 static void face_new_game(void) { memset(&g_face, 0, sizeof g_face); }
+/* The hair and beard that the rows want now, and their CHECK lines: 1 = they are in or none are wanted, 0 = the own memory block is not in the
+   game yet, -1 = not (g_hair_why). */
+static int hair_check(int who, const int set[LH_PARTS]) {
+    const struct face *f = &FACES[who];
+    int any = set[LH_HAIR] || set[LH_BEARD], rows = 0;
+    int r = any || !g_face[who].hair_off ? hair_put(who, set) : 1;
+    if (!any) { g_face[who].hair_off = r > 0 || r == -2 || (!r && g_play_s >= FACE_BLOCK_S); r = 1; }
+    const char *why = r < 0 ? g_hair_why : "Leonida's memory block is not in the game";
+    for (int p = 0; p < LH_PARTS; p++) {
+        int v = hair_get(who, p);
+        if (v < 1) continue;
+        rows |= v > 1;
+        if (r > 0) check_value(f->part[p][v], CHECK_OK, "%s: %u pieces drawn", hair_text(who, set), hair_done());
+        else check_value(f->part[p][v], r ? CHECK_WRONG : CHECK_WAITS, "not in: %s", why);
+    }
+    if (r < 0 && !g_face[who].hair_told++) {
+        lg("%s: %s not in: %s", f->who, hair_text(who, set), why);
+        if (rows) notify("%s's hair and beard: not switched on (see payload.log)", f->who);
+    }
+    return r;
+}
 /* The game may read its files again and with them its own numbers, so with a row on they are looked at again and again. With the
    row off once: an earlier run of Leonida may have left another face. */
 static void face_check(int who) {
     const struct face *f = &FACES[who];
-    int want = face_get(who);
-    if (want < 0 || (!want && g_face[who].off)) return;
-    int r = face_put(f, want, 0);
-    int late = check_late(&g_face[who].looks, r < 0 && g_play_s >= FACE_PLAY_S, 3);
-    int hair = r >= 0 || !want ? hair_put(who, want) : 0;
-    if (!want) { g_face[who].off = (r >= 0 && hair) || g_play_s >= (hair ? FACE_PLAY_S : FACE_BLOCK_S); return; }
+    int want = face_get(who), r = 0, set[LH_PARTS];
+    if (want < 0) return;
+    if (want || !g_face[who].off) r = face_put(f, want, 0);
+    if (r >= 0 || !want) g_face[who].in = want;
+    if (!want) g_face[who].off |= r >= 0 || g_play_s >= FACE_PLAY_S;
+    int late = check_late(&g_face[who].looks, want && r < 0 && g_play_s >= FACE_PLAY_S, 3);
+    hair_wanted(who, set);
+    int hair = hair_check(who, set);
+    if (!want) return;
     if (r >= 0) {
         const char *of = f->set[want].name;
-        if (hair > 0) check_value(f->cfg[want], CHECK_OK, "all %d numbers are those of %s; own hair: %u pieces drawn", f->places, of, hair_done());
+        if (hair > 0) check_value(f->cfg[want], CHECK_OK, "all %d numbers are those of %s; %s: %u pieces drawn", f->places, of, hair_text(who, set), hair_done());
         else check_value(f->cfg[want], hair ? CHECK_WRONG : CHECK_WAITS, "all %d numbers are those of %s, but not the hair: %s", f->places, of, hair ? g_hair_why : "Leonida's memory block is not in the game");
-        if (hair < 0 && !g_face[who].hair++) lg("%s's look: %s's own hair not in: %s", f->who, of, g_hair_why);
         return;
     }
     if (!late) return;                                     /* the list is away for a moment while the game reads its files or closes */
@@ -220,17 +270,18 @@ static void face_check(int who) {
     lg("%s's look: %s not in: %s", f->who, f->set[want].name, g_face_why);
     notify("%s's look: not switched on (see payload.log)", f->who);
 }
-/* One player a second, in turn: a look is 130 to 180 reads, and no button is looked at meanwhile. */
+static int face_on(int who) { return face_get(who) > 0 || hair_get(who, LH_HAIR) > 1 || hair_get(who, LH_BEARD) > 1; }      /* a row brings something of somebody else */
+/* One player a second, in turn: a look is 120 to 180 reads, and no button is looked at meanwhile. */
 static void face_tick(void) {
     static int last;
     for (int k = 1; k <= FACE_PLAYERS; k++) {
-        int who = (last + k) % FACE_PLAYERS, want = face_get(who);
-        if (want < 0 || (!want && g_face[who].off)) continue;
+        int who = (last + k) % FACE_PLAYERS;
+        if (g_face[who].off && g_face[who].hair_off && !face_on(who)) continue;
         last = who;
         face_check(who);
         return;
     }
 }
 /* Every 50 ms until there is a player: the numbers have to be in before the game builds them for the first time. */
-static void face_early(void) { for (int who = 0; !g_play_s && !g_own_gone && who < FACE_PLAYERS; who++) if (face_get(who) > 0) face_check(who); }
+static void face_early(void) { for (int who = 0; !g_play_s && !g_own_gone && who < FACE_PLAYERS; who++) if (face_on(who)) face_check(who); }
 #endif

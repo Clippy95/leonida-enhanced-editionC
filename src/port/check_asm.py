@@ -159,7 +159,7 @@ def check_markers(header):
 
 # Ways into a group's code that are not at the start of one of its lines. None: checked one by one, in check_freecam and check_linked.
 ENTRIES = {"gFC": None, "gNC": None, "gBG": None, "gBP": None, "gW21": (0x26,), "gW32": (0x26,), "gV": (0x0A, 0x1E, 0x51),
-           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,), "gHZ1": (0x29,), "gRL": (0x40,), "gLH": (0x120,), "gPRN": (0x10, 0x170, 0x180, 0x190)}
+           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,), "gHZ1": (0x29,), "gRL": (0x40,), "gLH": (0x160,), "gPRN": (0x10, 0x170, 0x180, 0x190)}
 
 
 def check_sites(folder, header):

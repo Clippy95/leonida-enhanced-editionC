@@ -28,7 +28,7 @@ static void gym_new_game(void) {}
 static void gym_tick(void) {}
 static int gmr_get(void) { return -1; }
 static int gmr_set(int v) { (void)v; return -1; }
-static const char *const OR_JASON[] = { "off" }, *const OR_LUCIA[] = { "off" };
+static const char *const OR_JASON[] = { "off" }, *const OR_LUCIA[] = { "off" }, *const OR_JASON_PART[] = { "off" }, *const OR_LUCIA_PART[] = { "off" };
 static void face_new_game(void) {}
 static void face_tick(void) {}
 static void face_early(void) {}
@@ -36,6 +36,12 @@ static int jar_get(void) { return -1; }
 static int jar_set(int v) { (void)v; return -1; }
 static int lur_get(void) { return -1; }
 static int lur_set(int v) { (void)v; return -1; }
+static int jhr_get(void) { return -1; }
+static int jhr_set(int v) { (void)v; return -1; }
+static int jbr_get(void) { return -1; }
+static int jbr_set(int v) { (void)v; return -1; }
+static int lhr_get(void) { return -1; }
+static int lhr_set(int v) { (void)v; return -1; }
 static void ws_tick(void) {}
 static int ws_needs_block(uint64_t base) { (void)base; return 0; }
 static int wfr_get(void) { return -1; }

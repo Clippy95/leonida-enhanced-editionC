@@ -19,11 +19,20 @@ struct pgroup { const char *name; int def; int n; const struct pline *l; };
 static const struct pline NOT_HERE[] = LEFT_OUT;
 #define PAYLOAD_DATA(here) 0, (here) ? NULL : NOT_HERE
 
-/* the settings of Jason's Look and Lucia's Look (faces.h), one for each face */
+/* the settings of Jason's Look and Lucia's Look (faces.h), one for each face, and of the rows for their hair and beard alone: first the own one */
 #define JASON_AS(name, ...) "Jason as " name,
 #define LUCIA_AS(name, ...) "Lucia as " name,
 #define JASON_SETTING(name, ...) {"Jason as " name, 0, PAYLOAD_DATA(HAS_WORLD)},
 #define LUCIA_SETTING(name, ...) {"Lucia as " name, 0, PAYLOAD_DATA(HAS_WORLD)},
+#define JASON_HAIR_AS(name, ...) "Jason hair as " name,
+#define JASON_BEARD_AS(name, ...) "Jason beard as " name,
+#define LUCIA_HAIR_AS(name, ...) "Lucia hair as " name,
+#define JASON_HAIRS FACE_JASON(JASON_HAIR_AS) JASON_FACES(JASON_HAIR_AS)
+#define JASON_BEARDS FACE_JASON(JASON_BEARD_AS) JASON_FACES(JASON_BEARD_AS)
+#define LUCIA_HAIRS FACE_LUCIA(LUCIA_HAIR_AS) LUCIA_FACES(LUCIA_HAIR_AS)
+#define JASON_HAIR_SETTING(name, ...) {"Jason hair as " name, 0, PAYLOAD_DATA(HAS_WORLD)},
+#define JASON_BEARD_SETTING(name, ...) {"Jason beard as " name, 0, PAYLOAD_DATA(HAS_WORLD)},
+#define LUCIA_HAIR_SETTING(name, ...) {"Lucia hair as " name, 0, PAYLOAD_DATA(HAS_WORLD)},
 
 /* Groups the code takes apart by line number: a version has them in this shape or not at all. */
 #define IN_SHAPE(l) (N_LINES(l) != N_LINES(NOT_HERE))
@@ -83,6 +92,9 @@ static const struct pgroup GROUPS[] = {
   {"No workout", 0, PAYLOAD_DATA(HAS_WORLD)},
   LUCIA_FACES(LUCIA_SETTING)
   JASON_FACES(JASON_SETTING)
+  FACE_JASON(JASON_HAIR_SETTING) JASON_FACES(JASON_HAIR_SETTING)
+  FACE_JASON(JASON_BEARD_SETTING) JASON_FACES(JASON_BEARD_SETTING)
+  FACE_LUCIA(LUCIA_HAIR_SETTING) LUCIA_FACES(LUCIA_HAIR_SETTING)
   {"More map markers", 0, LINES(gMK)},
   {"First person sights", 0, LINES(gSI)},
   {"Offline Store notice", 0, LINES(gSN)},

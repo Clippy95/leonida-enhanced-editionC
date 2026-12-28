@@ -1,6 +1,7 @@
 /* needs: HAS_WORLD */
 /* Jason's Look and Lucia's Look: a piece list of the game on the PC, laid out as in both versions, and the game's own way to build the two from it.
-   What is seen of them, the skin tone too, with the row off, on and switched, at the first load and later, and what faces.h does with a list that is not as we know it. */
+   What is seen of them, the skin tone too, with the row off, on and switched, at the first load and later, and what faces.h does with a list that is not as we know it.
+   Hair and beard: whose numbers the hook would take, for every look with every choice of the rows for them alone. */
 #define _GNU_SOURCE
 #include <assert.h>
 #include <stdarg.h>
@@ -30,7 +31,6 @@ static uint64_t get(uint64_t a, size_t n) { uint64_t v = 0; memcpy(&v, mem(a, n)
 static int tone_half(void);
 
 /* ---- vipatch.c, live_code.h and log_check.h on this memory */
-static int g_on[16];
 static long g_play_s;
 static char logged[512], text[192], told[128]; static int verdict, said, notes; static const char *noted;
 static uint8_t g_block[0x510]; static int g_own, g_hook, g_block_fail;       /* the hair's box in the own memory block, its hook */
@@ -55,7 +55,8 @@ static int phys_rw(uint64_t a, void *b, size_t n, int w) {
     assert(half || g_fail_at || !tone_half());
     return 0;
 }
-static const char *const CFG[] = { LUCIA_FACES(LUCIA_AS) JASON_FACES(JASON_AS) };
+static const char *const CFG[] = { LUCIA_FACES(LUCIA_AS) JASON_FACES(JASON_AS) JASON_HAIRS JASON_BEARDS LUCIA_HAIRS };
+static int g_on[sizeof CFG / sizeof *CFG];
 static int cfg_index(const char *k) { int i = 0; while (strcmp(k, CFG[i])) assert(++i < (int)(sizeof CFG / sizeof *CFG)); return i; }
 static void (*g_between)(void);           /* what the game does between our look and the stop */
 static int g_no_stop, g_closes;
@@ -102,7 +103,7 @@ static uint64_t number_of(int who, int i) {   /* where the test itself put numbe
 static uint64_t number_at(int i) { return number_of(P, i); }
 /* the lower body, as the game's files have it: the skin's class and two more entries. The tone of the one played is what its list says */
 static const uint32_t LOWER[] = { 0x25789079, 0x07D27AF3 }, CLASS[] = { 0xBCD99747, 0x9311440F };
-static uint64_t lower_at(int who) { for (int k = 0;; k++) { assert(k < 13); if (get(record_at(k), 4) == LOWER[who]) return states_at(k) + 0x280; } }
+static uint64_t lower_at(int who) { for (int k = 0;; k++) { assert(k < 11); if (get(record_at(k), 4) == LOWER[who]) return states_at(k) + 0x280; } }
 static uint32_t tone_drawn(int who) {     /* 0 = the entry is still the skin's class, with the game's own number */
     uint64_t e = lower_at(who); uint32_t key = (uint32_t)get(e, 4), value = (uint32_t)get(get(e + 0x10, 8), 4);
     assert(key < get(e + 0x18, 4) && get(e + 0x18, 4) < get(e + 0x30, 4) && get(e + 8, 4) == 1);
@@ -125,7 +126,7 @@ static void read_files(int list) {        /* the game reads its piece file into 
     for (int w = 0; w < FACE_PLAYERS; w++) for (int n = 0; n < FACES[w].pieces; n++, k++) {
         uint64_t r = record_at(k), s = states_at(k);
         put(r, FACES[w].piece[n], 4); list_add(FACES[w].piece[n], (uint32_t)k);
-        put(r + 0xC, n == 4 || (n == 1 && w == FACE_OF_JASON) ? 3 : 1, 4); put(r + 0x10, s, 8);
+        put(r + 0xC, n == 1 && w == FACE_OF_JASON ? 3 : 1, 4); put(r + 0x10, s, 8);
         put(s + 0x30, s + 0x240, 8); put(s + 0x38, 2, 2); put(s + 0x240, 0x11111111, 4); put(s + 0x248, s + 0x240, 8);
         put(s + 0x250, 0x2633887D, 4); put(s + 0x258, s + 0x268, 8);
     }
@@ -137,7 +138,7 @@ static void read_files(int list) {        /* the game reads its piece file into 
         put(e, FACES[w].place[i].key, 4); put(e + 8, 1, 4); put(e + 0x10, number_of(w, i), 8);
     }
     for (int w = 0; w < FACE_PLAYERS; w++) {
-        int h = first_record(w) + 5; uint64_t e = states_at(h) + 0x280; assert(FACES[w].piece[5] == LOWER[w]);
+        int h = first_record(w) + 4; uint64_t e = states_at(h) + 0x280; assert(FACES[w].piece[4] == LOWER[w]);
         put(record_at(h) + 0x30, e, 8); put(record_at(h) + 0x38, 3, 2);
         put(e + 8, 1, 4); put(e + 0x10, number_of(w, FACES[w].places - 2), 8); put(e + 0x18, 0x2D497CDB, 4); put(e + 0x30, 0x3A57A0FC, 4);
     }
@@ -181,28 +182,44 @@ static int changed(void) { return memcmp(g_was, g_mem, sizeof g_mem) != 0; }
 static void playing(int list) { new_game(); read_files(list); g_play_s = 1; second(20); build(); keep(); g_writes = said = 0; }
 static void between_numbers(void) { put(number_at(4), 0x77777777, 4); }
 
-/* the hair: what the hook (asm/looks_hair.asm, test_looks_hair.c) would take now. -1 = something is not as it should be */
+/* the hair: what the hook (asm/looks_hair.asm, test_looks_hair.c) would take now, hair and beard << 8. -1 = something is not as it should be */
 static int hair_is(int who) {
-    const struct lh_box *b = (const struct lh_box *)g_block;
-    if (!b->sel[0] && !b->sel[1]) return g_hook ? -1 : 0;
+    const struct lh_box *b = (const struct lh_box *)g_block; int is = 0;
+    static const uint16_t none[FACE_PLAYERS][LH_PARTS];
+    if (!memcmp(b->sel, none, sizeof none)) return g_hook ? -1 : 0;
     for (int p = 0; p < FACE_PLAYERS; p++) for (int w = 1; w < FACES[p].sets; w++) {
         const struct lh_slot *t = &b->slot[p * LH_EACH + w - 1]; const uint64_t *v = FACES[p].set[w].v + FACE_HAIR;
-        if (memcmp(t->hair, v, 32) || memcmp(t->beard, v + 4, 32) || t->colour != v[8] || t->skin[0] != v[9] || t->skin[1] != v[10] || !t->skin[0] || !t->hair[0] || !t->hair[1] || !t->hair[2] || !t->hair[3] || !t->colour || !t->beard[0] != (p == FACE_OF_LUCIA)) return -1;
+        if (memcmp(t->of[LH_HAIR], v, 32) || memcmp(t->of[LH_BEARD], v + 4, 32) || t->colour != v[8] || t->skin[LH_HAIR] != v[9] || t->skin[LH_BEARD] != v[10] || t->tint != v[11]) return -1;
+        if (!t->skin[LH_HAIR] || !v[0] || !v[1] || !v[2] || !v[3] || !t->colour || !v[4] != (p == FACE_OF_LUCIA) || !t->tint != !t->skin[LH_BEARD]) return -1;
     }
-    if (g_hook != 1 || b->sel[who] > 16) return -1;
-    return b->sel[who] ? (int)b->sel[who] - who * LH_EACH : 0;
+    if (g_hook != 1) return -1;
+    for (int part = 0; part < LH_PARTS; part++) {
+        int s = b->sel[who][part];
+        if (s && (s <= who * LH_EACH || s >= who * LH_EACH + FACES[who].sets)) return -1;
+        is |= (s ? s - who * LH_EACH : 0) << 8 * part;
+    }
+    return is;
 }
+#define BOTH(w) ((w) | (P == FACE_OF_JASON ? (w) << 8 : 0))      /* a look's hair and beard; Lucia has no beard */
+#define PART(p, v) g_on[cfg_index(F->part[p][v])]
+static int hair_row(int part, int v) {    /* orow_tick for the rows for hair and beard alone */
+    int (*const set[][2])(int) = { { jhr_set, jbr_set }, { lhr_set, NULL } };
+    int r = set[P][part](v);
+    if (!r) for (int k = 1; k <= F->sets; k++) PART(part, k) = v == k;
+    return r;
+}
+static int hair_row_is(int part) { int (*const get[][2])(void) = { { jhr_get, jbr_get }, { lhr_get, NULL } }; return get[P][part](); }
 
 /* the tab's row and README name them as they are in face_numbers.h, with the right numbers */
-static void named(const char *file, const char *row, const char *from, const char *end) {
+static void named(const char *file, const char *row, const char *from, int first, const char *end) {
     static char all[200000]; char want[256];
     FILE *f = fopen(file, "r"); assert(f); all[fread(all, 1, sizeof all - 1, f)] = 0; fclose(f);
     char *at = strstr(all, row), *stop = at; assert(at); for (int i = 0; i < 4 && stop; i++) stop = strchr(stop + 1, '\n');
     int n = snprintf(want, sizeof want, "%s", from);
-    for (int w = 1; w < F->sets; w++) n += snprintf(want + n, sizeof want - (size_t)n, "%s%d = %s", w > 1 || *from ? ", " : "", w, F->set[w].name);
+    for (int w = 1; w < F->sets; w++) n += snprintf(want + n, sizeof want - (size_t)n, "%s%d = %s", w > 1 || *from ? ", " : "", w + first - 1, F->set[w].name);
     snprintf(want + n, sizeof want - (size_t)n, "%s", end);
     char *hit = strstr(at, want); assert(hit && hit < stop);
-    if (*from) { snprintf(want, sizeof want, ", %d),\n", F->sets - 1); hit = strstr(at, want); assert(hit && hit < stop); }
+    if (*end == '.') { snprintf(want, sizeof want, ", %d),\n", F->sets + first - 2); hit = strstr(at, want); assert(hit && hit < stop); }
 }
 
 int main(void) {
@@ -212,7 +229,7 @@ int main(void) {
         assert(!strcasestr(GROUPS[i].name, "replaces Lucia"));
         for (size_t k = 0; k < sizeof CFG / sizeof *CFG; k++) if (!strcmp(GROUPS[i].name, CFG[k])) { assert(!GROUPS[i].def && supported_setting(&GROUPS[i])); found++; }
     }
-    assert(found == sizeof CFG / sizeof *CFG && found == FACES[0].sets + FACES[1].sets - 2);
+    assert(found == sizeof CFG / sizeof *CFG && found == 3 * FACES[0].sets + 2 * FACES[1].sets - 2);
     char line[4096]; int dropped = 0;
     FILE *f = fopen("main.c", "r"); assert(f);
     while (fgets(line, sizeof line, f)) if (strstr(line, "DROPPED[] =")) dropped = strstr(line, "\"Mandy replaces Lucia\"") && strstr(line, "\"Vicky replaces Lucia\"") && !strstr(line, "Lucia as");
@@ -220,16 +237,16 @@ int main(void) {
 
     /* the numbers themselves: compared with the piece files of both versions, so a slip of the finger shows here. One sum for each face, by name */
     static const struct { const char *name; uint64_t sum; } SUMS[] = {
-        { "Jason", 0xb32c0e40e1499d04ull },
-        { "Cal", 0xcaf222aaed6caedeull },
-        { "Brian", 0xc126a5ccc38b9c98ull },
-        { "Kent Paul", 0x645e2a3777592316ull },
-        { "Raul", 0xb747168c789cabb2ull },
-        { "Donnie", 0x493c1b8520d79120ull },
-        { "Lucia", 0x58860bdfe2ecf8a7ull },
-        { "Mandy", 0x95b7a41c959569d3ull },
-        { "Vicki", 0x28e67e0b7a634308ull },
-        { "Andrea", 0x295142104201551aull },
+        { "Jason", 0x1b6f08e449cc9f13ull },
+        { "Cal", 0x9213fbf4176f50bbull },
+        { "Brian", 0x435753aff6e358faull },
+        { "Kent Paul", 0x545f54b35c6f50a2ull },
+        { "Raul", 0x678cb5f8f1ec3f4full },
+        { "Donnie", 0x8bc153bcada7d8beull },
+        { "Lucia", 0x78b1300a6ad3728aull },
+        { "Mandy", 0x40723a83405208d3ull },
+        { "Vicki", 0x95128b8562526c9bull },
+        { "Andrea", 0x9dc3a94c99379c1cull },
     };
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
         uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0;
@@ -241,8 +258,13 @@ int main(void) {
 
     for (P = 0; P < FACE_PLAYERS; P++) {
     char row_key[40]; snprintf(row_key, sizeof row_key, "\"%s\", \"%s's Look\"", P == FACE_OF_JASON ? "vip_jason_look" : "vip_lucia_look", F->who);
-    named("port/tabrows.py", row_key, "0 = Off", ".");
-    snprintf(row_key, sizeof row_key, "| %s's Look (experimental)", F->who); named("../README.md", row_key, "", ":");
+    named("port/tabrows.py", row_key, "0 = Off", 1, ".");
+    snprintf(row_key, sizeof row_key, "| %s's Look (experimental)", F->who); named("../README.md", row_key, "", 1, ":");
+    for (int part = 0; part < LH_PARTS && F->part[part]; part++) {
+        char from[80]; const char *kind = part ? "Beard" : "Hair", *own = P == FACE_OF_JASON ? "his" : "her";
+        snprintf(row_key, sizeof row_key, "\"%s's %s\"", F->who, kind); snprintf(from, sizeof from, "0 = as %s's Look says, 1 = %s own", F->who, own); named("port/tabrows.py", row_key, from, 2, ".");
+        snprintf(row_key, sizeof row_key, "| %s's %s (experimental)", F->who, kind); snprintf(from, sizeof from, "1 = %s own", own); named("../README.md", row_key, from, 2, ":");
+    }
     /* off: nothing is written, and after one look nothing is read either */
     new_game(); second(5); assert(!said); read_files(0); keep(); second(1); g_play_s = 1; build(); assert(g_seen == 0 && !changed() && !g_writes);
     second(2); g_reads = 0; second(100); assert(!g_reads && !notes && !text[0]);
@@ -251,7 +273,7 @@ int main(void) {
         const int o = w % (F->sets - 1) + 1;       /* another one */
         /* on before the start: in before anybody is built the first time, less than a second after the list is there, and quiet until then */
         new_game(); ON(w) = 1; second(30); assert(!said && !notes && !g_writes);
-        read_files(0); face_early(); build(); assert(g_seen == w && g_writes == F->places && said == 1);
+        read_files(0); face_early(); build(); assert(g_seen == w && g_writes == F->places && said == 2);
         /* the game reads its own file over it while it loads */
         own_numbers(); face_early(); build(); assert(g_seen == w); g_play_s = 1; second(1);
         assert(verdict == CHECK_OK && !strcmp(noted, F->cfg[w]) && strstr(text, F->set[w].name));
@@ -271,14 +293,14 @@ int main(void) {
 
         /* the hair goes with the face: in with it, another one's, out without a trace; found again by a Leonida that is started later */
         new_game(); g_own = 0; ON(w) = 1; read_files(0); face_early(); build(); assert(g_seen == w && !hair_is(P)); g_play_s = 1; second(1); assert(verdict == CHECK_WAITS && strstr(text, "not the hair") && !notes);
-        g_own = 1; second(1); assert(hair_is(P) == w && verdict == CHECK_OK && strstr(text, "own hair: 0 pieces"));
-        playing(0); assert(!row(w) && hair_is(P) == w && !hair_is(!P)); assert(!row(o) && hair_is(P) == o); assert(!row(0) && !hair_is(P) && !g_hook);
-        playing(0); row(w); face_new_game(); second(3); assert(hair_is(P) == w); ON(w) = 0; face_new_game(); g_own = 0; second(20); g_own = 1; second(2); assert(!hair_is(P) && !changed()); g_reads = 0; second(50); assert(!g_reads);
-        playing(0); row(w); ((struct lh_box *)g_block)->slot[3].hair[2] ^= 1; ((struct lh_box *)g_block)->sel[P] = 77; second(1); assert(hair_is(P) == w);
+        g_own = 1; second(1); assert(hair_is(P) == BOTH(w) && verdict == CHECK_OK && strstr(text, "hair of ") && strstr(text, ": 0 pieces"));
+        playing(0); assert(!row(w) && hair_is(P) == BOTH(w) && !hair_is(!P)); assert(!row(o) && hair_is(P) == BOTH(o)); assert(!row(0) && !hair_is(P) && !g_hook);
+        playing(0); row(w); face_new_game(); second(3); assert(hair_is(P) == BOTH(w)); ON(w) = 0; face_new_game(); g_own = 0; second(20); g_own = 1; second(2); assert(!hair_is(P) && !changed()); g_reads = 0; second(50); assert(!g_reads);
+        playing(0); row(w); ((struct lh_box *)g_block)->slot[3].of[LH_HAIR][2] ^= 1; ((struct lh_box *)g_block)->sel[P][LH_BEARD] = 77; second(1); assert(hair_is(P) == BOTH(w));
         /* it cannot go in: the face stays, said once in the log and in CHECK, and off is taken */
         for (int how = 0; how < 2; how++) {
             playing(0); if (how) g_hook = -1; else g_block_fail = 1;
-            assert(!row(w)); build(); assert(g_seen == w); said = 0; second(20); assert(said == 1 && !notes && verdict == CHECK_WRONG && strstr(logged, "own hair not in") && !((struct lh_box *)g_block)->sel[P]);
+            assert(!row(w)); build(); assert(g_seen == w); said = 0; second(20); assert(said == 1 && !notes && verdict == CHECK_WRONG && strstr(logged, " not in: ") && !((struct lh_box *)g_block)->sel[P][LH_HAIR]);
             assert(!row(0) && !changed());
         }
         /* a face that cannot go in brings no hair */
@@ -347,6 +369,53 @@ int main(void) {
         new_game(); assert(!row(w)); read_files(0); second(1); build(); assert(g_seen == w);
     }
 
+    /* hair and beard alone: every look with every choice of the rows, in every order, and one changed while the others stay */
+    const int rows = F->sets + 1, beards = P == FACE_OF_JASON ? rows : 1;
+#define WANT(look, h, b) (((h) ? (h) - 1 : (look)) | (P != FACE_OF_JASON ? 0 : ((b) ? (b) - 1 : (look)) << 8))
+    for (int w = 0; w < F->sets; w++) for (int h = 0; h < rows; h++) for (int b = 0; b < beards; b++) {
+        const int want = WANT(w, h, b);
+        for (int order = 0; order < 6; order++) {
+            static const int FIRST[6][3] = { { 0, 1, 2 }, { 0, 2, 1 }, { 1, 0, 2 }, { 1, 2, 0 }, { 2, 0, 1 }, { 2, 1, 0 } };
+            playing(0); for (int k = 0; k < 3; k++) { int what = FIRST[order][k]; if (what == 0) assert(!row(w)); else if (what == 1) assert(!hair_row(LH_HAIR, h)); else if (beards > 1) assert(!hair_row(LH_BEARD, b)); }
+            assert(hair_is(P) == want && !hair_is(!P) && row_is() == w && hair_row_is(LH_HAIR) == h && (beards == 1 || hair_row_is(LH_BEARD) == b)); build(); assert(g_seen == w);
+            said = 0; second(3); assert(hair_is(P) == want && !said && !notes);
+        }
+        /* its CHECK lines, by the names in settings.txt */
+        if (h) assert(verdict == CHECK_OK && strstr(text, F->set[want & 0xFF].name));
+        /* one changed, then back: the other two stay */
+        for (int k = 0; k < rows; k++) {
+            assert(!hair_row(LH_HAIR, k)); assert(hair_is(P) == WANT(w, k, b)); assert(!hair_row(LH_HAIR, h));
+            if (k < beards && beards > 1) { assert(!hair_row(LH_BEARD, k)); assert(hair_is(P) == WANT(w, h, k)); assert(!hair_row(LH_BEARD, b)); }
+            if (k < F->sets) { assert(!row(k)); assert(hair_is(P) == WANT(k, h, b)); assert(!row(w)); }
+            assert(hair_is(P) == want);
+        }
+        /* a Leonida that is started later: the same; with another choice in settings.txt that one, with none of it everything out */
+        face_new_game(); said = 0; second(3); assert(hair_is(P) == want && !said);
+        if (h) { PART(LH_HAIR, h) = 0; face_new_game(); second(3); assert(hair_is(P) == WANT(w, 0, b)); PART(LH_HAIR, h) = 1; }
+        for (int k = 1; k < F->sets; k++) ON(k) = 0;
+        face_new_game(); second(3); assert(hair_is(P) == WANT(0, h, b) && !changed());
+        memset(g_on, 0, sizeof g_on); face_new_game(); second(3); assert(!hair_is(P) && !g_hook && !changed()); g_reads = 0; second(50); assert(!g_reads);
+        /* on before the start: chosen before anybody is built, and not said more than once */
+        new_game(); if (w) ON(w) = 1; if (h) PART(LH_HAIR, h) = 1; if (b) PART(LH_BEARD, b) = 1;
+        read_files(0); face_early(); assert(hair_is(P) == want && said == !!w + !!want); build(); assert(g_seen == w); g_play_s = 1; said = 0; second(300); assert(!said && !notes && hair_is(P) == want);
+        /* off row by row leaves nothing of ours */
+        assert(!hair_row(LH_HAIR, 0)); assert(hair_is(P) == WANT(w, 0, b)); if (beards > 1) assert(!hair_row(LH_BEARD, 0)); assert(hair_is(P) == BOTH(w)); assert(!row(0)); assert(!hair_is(P) && !g_hook);
+    }
+    /* a row alone when the hook cannot go in: the row goes back; the own one and 0 are taken; from settings.txt it is said once */
+    for (int how = 0; how < 2; how++) for (int part = 0; part < LH_PARTS && F->part[part]; part++) {
+        playing(0); if (how) g_hook = -1; else g_block_fail = 1;
+        assert(hair_row(part, 2) == -1 && !hair_row_is(part) && strstr(logged, "not in")); assert(!hair_row(part, 1)); assert(!hair_row(part, 0));
+        PART(part, 3) = 1; face_new_game(); said = 0; second(20); assert(said == 1 && notes == 1 && strstr(told, "hair and beard") && verdict == CHECK_WRONG && !strcmp(noted, F->part[part][3]) && !changed());
+        g_hook = g_block_fail = 0; second(2); assert(hair_is(P) == 2 << 8 * part && verdict == CHECK_OK && notes == 1);
+        /* off, and the write is refused: the next second does it */
+        playing(0); assert(!hair_row(part, 2)); g_block_fail = 1; assert(!hair_row(part, 0) && hair_is(P)); second(1); g_block_fail = 0; second(1); assert(!hair_is(P) && !g_hook);
+        /* the own memory block comes later */
+        playing(0); g_own = 0; assert(!hair_row(part, 2)); second(2); assert(verdict == CHECK_WAITS && !notes); g_own = 1; second(1); assert(hair_is(P) == 1 << 8 * part && verdict == CHECK_OK);
+    }
+    /* a face that cannot go in: hair by its own row all the same, and the rest stays the player's; it stays when the list is only away for a moment */
+    playing(0); put(number_at(0), 5, 8); assert(!hair_row(LH_HAIR, 3)); assert(row(1) == -1 && hair_is(P) == 2); ON(1) = 1; second(20); assert(hair_is(P) == 2 && notes == 1);
+    playing(0); assert(!row(1)); assert(!hair_row(LH_HAIR, 3)); put(LISTS + 0x28, 0, 1); second(3); assert(hair_is(P) == WANT(1, 3, 0) && !notes); assert(!hair_row(LH_HAIR, 0)); assert(hair_is(P) == BOTH(1));
+
     /* broken lists: nothing written, no endless search */
     for (int bad = 0; bad < 17; bad++) {
         playing(0);
@@ -365,10 +434,10 @@ int main(void) {
         case 10: put(s + 0x280 + 0x18 + 8, 2, 4); break;             /* two files where one was */
         case 11: put(head + 0x38, 0xFFFF, 2); break;
         case 13: put(record_at(first_record(P) + 1) + 0xC, P == FACE_OF_JASON ? 2 : 0, 4); break;   /* an eye state is missing */
-        case 14: put(record_at(first_record(P) + 5) + 0x38, 0, 2); break;                 /* the lower body has no entry */
-        case 15: s = states_at(first_record(P) + 5) + 0x298;                              /* it has a tone besides, one that we know */
+        case 14: put(record_at(first_record(P) + 4) + 0x38, 0, 2); break;                 /* the lower body has no entry */
+        case 15: s = states_at(first_record(P) + 4) + 0x298;                              /* it has a tone besides, one that we know */
             put(s, 0x0D6DE047, 4); put(s + 8, 1, 4); put(s + 0x10, s + 0x58, 8); put(s + 0x58, tone_of(F->set[1].name), 4); break;
-        case 16: put(states_at(first_record(P) + 5) + 0x288, 2, 4); break;               /* two classes */
+        case 16: put(states_at(first_record(P) + 4) + 0x288, 2, 4); break;               /* two classes */
         case 12: for (uint32_t g = 0; g < GROUPS_N; g++) memset(mem(TABLE + g * 0xD0, 16), 1, 16); break;   /* no free place: the search has to end */
         }
         keep(); g_reads = 0;
@@ -378,15 +447,15 @@ int main(void) {
     }
     /* both rows at once: each has its own numbers, and one that cannot go in does not hold the other */
     P = FACE_OF_JASON; new_game(); read_files(0); jar_set(1); lur_set(2); g_on[cfg_index(FACES[FACE_OF_JASON].cfg[1])] = g_on[cfg_index(FACES[FACE_OF_LUCIA].cfg[2])] = 1;
-    build(); assert(g_seen == 1); P = FACE_OF_LUCIA; build(); assert(g_seen == 2 && hair_is(FACE_OF_JASON) == 1 && hair_is(FACE_OF_LUCIA) == 2);
-    lur_set(0); assert(hair_is(FACE_OF_JASON) == 1 && !hair_is(FACE_OF_LUCIA)); lur_set(2);
+    build(); assert(g_seen == 1); P = FACE_OF_LUCIA; build(); assert(g_seen == 2 && hair_is(FACE_OF_JASON) == 0x101 && hair_is(FACE_OF_LUCIA) == 2);
+    lur_set(0); assert(hair_is(FACE_OF_JASON) == 0x101 && !hair_is(FACE_OF_LUCIA)); lur_set(2);
     /* in play one of them is looked at in a second, never both */
     int one[2]; g_play_s = 1; second(5); for (int w = 0; w < 2; w++) { g_reads = 0; face_check(w); one[w] = g_reads; }
     for (int i = 0, was = 0; i < 10; i++, was = g_reads) { g_reads = 0; second(1); assert((g_reads == one[0] || g_reads == one[1]) && g_reads != was); }
     own_numbers(); second(2); P = FACE_OF_JASON; build(); assert(g_seen == 1); P = FACE_OF_LUCIA; build(); assert(g_seen == 2);
     /* the game closes at the first one's write: the other one is not looked at any more */
     /* it closed during the look at the faces: the hair's writes ask before each of them */
-    for (int off = 0; off < 2; off++) { int w = g_writes; g_closed = 1; hair_put(FACE_OF_JASON, off ? 0 : 3); assert(g_writes == w && g_own_gone); g_closed = g_own_gone = 0; }
+    for (int off = 0; off < 2; off++) { int w = g_writes; g_closed = 1; hair_put(FACE_OF_JASON, off ? (int[]){ 0, 0 } : (int[]){ 3, 2 }); assert(g_writes == w && g_own_gone); g_closed = g_own_gone = 0; }
     own_numbers(); g_play_s = 0; g_closes = 1; face_early(); assert(g_own_gone); g_closes = g_own_gone = 0;
     own_numbers(); put(number_of(FACE_OF_JASON, 0), 5, 8); g_play_s = 1; second(20); build(); assert(g_seen == 2 && notes == 1 && strstr(told, "Jason's look"));
     puts("Jason's Look and Lucia's Look tests passed");

@@ -93,7 +93,7 @@ DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE
 MARKERS = 60                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most: the room in the game's list
 NEXT = " Applies from the next game start."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
-# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. Free: 64 to 127. The section says which tab. Order inside a section: priority, high first.
+# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. Free: 67 to 127. The section says which tab. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
      "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz). Without a PS5 Pro, 40 FPS only holds at 1080p." + NEXT, "performance", 0x3E8, 2),
@@ -175,10 +175,19 @@ ROWS = [
      "not come back.", "rules", 0x3E0, 0),
     (48, "vip_jason_look", "Jason's Look",
      "0 = Off, 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie. Gives Jason that face, hair and beard. "
-     "Seen after a load or a change of clothes. Not in your save: Off brings his own hair back.", "looks", 0x3DE, 5),
+     "Seen after a load or a change of clothes. Not in your save: Off brings his own hair back.", "looks", 0x3E1, 5),
     (57, "vip_lucia_look", "Lucia's Look",
      "0 = Off, 1 = Mandy, 2 = Vicki, 3 = Andrea. Gives Lucia that face and hair. "
-     "Seen after a load or a change of clothes. Not in your save: Off brings her own hair back.", "looks", 0x3DD, 3),
+     "Seen after a load or a change of clothes. Not in your save: Off brings her own hair back.", "looks", 0x3E0, 3),
+    (64, "vip_jason_hair", "Jason's Hair",
+     "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie. "
+     "Only the hair and its color, also with Jason's Look off. Seen after a load or a change of clothes.", "looks", 0x3DF, 6),
+    (65, "vip_jason_beard", "Jason's Beard",
+     "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie. "
+     "Kent Paul has none. Also with Jason's Look off. Seen after a load or a change of clothes.", "looks", 0x3DE, 6),
+    (66, "vip_lucia_hair", "Lucia's Hair",
+     "0 = as Lucia's Look says, 1 = her own, 2 = Mandy, 3 = Vicki, 4 = Andrea. "
+     "Only the hair and its color, also with Lucia's Look off. Seen after a load or a change of clothes.", "looks", 0x3DD, 4),
     (61, "vip_more_map_markers", "More Map Markers",
      f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work "
      "again once fewer than 10 are left.", "money", 0x3E1, 0),
@@ -238,7 +247,7 @@ NEEDS = {
     "vip_frame_rate": "g0 g40", "vip_120hz": "gHZ", "vip_resolution": "g1 g720", "vip_pro_preset": "gPS gPT",
     "vip_pssr_exposure": "gPAE",
     "vip_weather": "HAS_WORLD gWR", "vip_time_of_day": "HAS_WORLD gWR", "vip_weather_fix": "HAS_WORLD",
-    "vip_rain_fix": "HAS_WORLD", "vip_no_workout": "HAS_WORLD", "vip_jason_look": "HAS_WORLD", "vip_lucia_look": "HAS_WORLD", "vip_water_sun": "HAS_WORLD",
+    "vip_rain_fix": "HAS_WORLD", "vip_no_workout": "HAS_WORLD", "vip_jason_look": "HAS_WORLD", "vip_lucia_look": "HAS_WORLD", "vip_jason_hair": "HAS_WORLD", "vip_jason_beard": "HAS_WORLD", "vip_lucia_hair": "HAS_WORLD", "vip_water_sun": "HAS_WORLD",
     "vip_no_criminal_profile": "gNCP", "vip_no_relationship_loss": "gRL", "vip_more_map_markers": "gMK", "vip_atm_steps": "HAS_CASH gCA", "vip_cash_keypad": "HAS_CASH gCAK",
     "vip_no_clothing": "HAS_CLOTHES gNC", "vip_au_items": "gUC", "vip_gore_bodies": "gGD", "vip_dismemberment": "gDM", "vip_explosion_gore": "gEXD",
     "vip_smooth_steering": "gSS",

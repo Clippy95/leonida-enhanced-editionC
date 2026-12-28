@@ -1218,7 +1218,7 @@ static int up_get(void) {
 static int up_set(int v) { (void)v; return 0; }
 
 #include "rate_hint.h"
-#define OR_CHOICES 5
+#define OR_CHOICES 9           /* the player's own hair, and LH_EACH other people */
 struct orow {
     uint32_t title, val; const char *key, *name;
     const char *cfg[OR_CHOICES];   /* settings.txt names: one = on / off; more = choices, value v turns cfg[v - 1] on */
@@ -1252,6 +1252,9 @@ static const struct orow OROWS[] = {
     { OWNTOG_TITLE_59, OWNTOG_VAL_59, "vip_no_workout", "No workout", { "No workout" }, NULL, gmr_get, gmr_set },
     { OWNTOG_TITLE_48, OWNTOG_VAL_48, "vip_jason_look", "Jason's look", { JASON_FACES(JASON_AS) }, OR_JASON, jar_get, jar_set },
     { OWNTOG_TITLE_57, OWNTOG_VAL_57, "vip_lucia_look", "Lucia's look", { LUCIA_FACES(LUCIA_AS) }, OR_LUCIA, lur_get, lur_set },
+    { OWNTOG_TITLE_64, OWNTOG_VAL_64, "vip_jason_hair", "Jason's hair", { JASON_HAIRS }, OR_JASON_PART, jhr_get, jhr_set },
+    { OWNTOG_TITLE_65, OWNTOG_VAL_65, "vip_jason_beard", "Jason's beard", { JASON_BEARDS }, OR_JASON_PART, jbr_get, jbr_set },
+    { OWNTOG_TITLE_66, OWNTOG_VAL_66, "vip_lucia_hair", "Lucia's hair", { LUCIA_HAIRS }, OR_LUCIA_PART, lhr_get, lhr_set },
     { OWNTOG_TITLE_61, OWNTOG_VAL_61, "vip_more_map_markers", "More map markers", { "More map markers" }, NULL, mkr_get, mkr_set },
     { OWNTOG_TITLE_34, OWNTOG_VAL_34, "vip_atm_steps", "ATM cash steps", { "ATM cash steps" }, NULL, atm_get, atm_set },
     { OWNTOG_TITLE_51, OWNTOG_VAL_51, "vip_cash_keypad", "Cash keypad", { "Cash keypad" }, NULL, kpr_get, kpr_set },
