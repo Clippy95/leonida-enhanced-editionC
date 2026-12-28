@@ -24,6 +24,10 @@ static void world_check(void) {}
 static void world_tick(void) {}
 static void rain_tick(void) {}
 static void wf_tick(void) {}
+static void gym_new_game(void) {}
+static void gym_tick(void) {}
+static int gmr_get(void) { return -1; }
+static int gmr_set(int v) { (void)v; return -1; }
 static void ws_tick(void) {}
 static int ws_needs_block(uint64_t base) { (void)base; return 0; }
 static int wfr_get(void) { return -1; }

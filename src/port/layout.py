@@ -47,11 +47,11 @@ class Places(NamedTuple):
     counter: int   # label lookups, for debugging
 
 
-# On 01.002.001 the last three are in the own block: gta6-carnames keeps texts in the bss tail around 1.2.0's 23 values
+# On 01.002.001 the last three are in the own block, behind the title records: gta6-carnames keeps texts in the bss tail around 1.2.0's 23 values
 # and its context, and there are more values now.
 PLACES = {
     "01.003.001": Places(-0xE4000, 0xE6E1F00, 0xE6E3D00, 0xE6E3200, 0xE6E3010),
-    "01.002.001": Places(0, 0xE7C5600, 0xE80AE00, 0xE80AD00, 0xE80ADC0),
+    "01.002.001": Places(0, 0xE7C5600, 0xE80BF00, 0xE80BE00, 0xE80BEC0),
 }
 # What the tab uses of the game: 01.002.001 -> 01.003.001. Only these were checked. A scan of a different build can have
 # identical old RVAs and still resolve to unrelated globals.
