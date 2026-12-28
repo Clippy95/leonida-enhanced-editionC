@@ -52,8 +52,8 @@ own    | 0xE818800 | 0xE818980   | Unlock hidden settings |          | tab code:
 own    | 0xE818A00 | 0xE818C80   | FPS counter            |          | asm/fps_counter.asm
 own    | 0xE818C80 | 0xE818CC0   | FPS counter            |          | state (fps_counter.h struct fp_box)
 own    | 0xE818E00 | 0xE818FA0   | World rows             |          | the Weather row's option list (weather_names.h struct wn_own)
-own    | 0xE81B000 | 0xE81B100   | Prone                  |          | asm/prone.asm
-own    | 0xE81B100 | 0xE81B120   | Prone                  |          | state (prone.h struct pr_box)
+own    | 0xE81B000 | 0xE81B1C0   | Prone                  |          | asm/prone.asm
+own    | 0xE81B1C0 | 0xE81B1F0   | Prone                  |          | state (prone.h struct pr_box)
 own    | 0xE81B200 | 0xE81B3C0   | No Yellow Tint         |          | asm/yellow_tint.asm
 own    | 0xE81B3C0 | 0xE81B3D0   | No Yellow Tint         |          | state
 own    | 0xE81B400 | 0xE81B700   | World rows             |          | copies of cloud records with a closed sky (storm_sky.h)
@@ -65,8 +65,8 @@ own    | 0xE81C000 | 0xE81C100   | ATM cash steps         |          | object ho
 own    | 0xE81C100 | 0xE81C1B0   | ATM cash steps         |          | object hook state (cash.h struct ca_al)
 own    | 0xE81C200 | 0xE81C300   | Cash keypad            |          | asm/cash_keypad.asm (site 0xD17775, 01.002.001: 0xE8FEC5)
 own    | 0xE81C300 | 0xE81C3C0   | Cash keypad            |          | request, answer and dialog text (cash.h struct ca_kp)
-own    | 0xE81D000 | 0xE81D280   | Prone                  |          | asm/prone_aim.asm: aiming while lying
-own    | 0xE81D280 | 0xE81D290   | Prone                  |          | state (prone.h struct pr_aim)
+own    | 0xE81D000 | 0xE81D300   | Prone                  |          | asm/prone_aim.asm: aiming while lying
+own    | 0xE81D300 | 0xE81D320   | Prone                  |          | state (prone.h struct pr_aim)
 own    | 0xE82C000 | 0xE82E000   | Uncensored             |          | stickshop.h: Manifesticks in the shops, state, asm/stick_ask.asm, longer lists
 own    | 0xE824000 | 0xE824200   | Menu music radio       |          | four hooks
 own    | 0xE824200 | 0xE824220   | Menu music radio       |          | state: player's radio heard, menu open, what to pause, its sounds
