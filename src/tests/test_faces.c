@@ -70,6 +70,9 @@ static int check_late(int *looks, int bad, int most) { *looks = !bad ? 0 : *look
 static int g_pid, g_closed;               /* the game closed, and nobody has asked yet */
 __attribute__((unused)) static int own_gone(int pid) { (void)pid; return g_own_gone |= g_closed; }
 static int live_state(const struct pline *l, int n) { assert(l == gLH && n == 3 && g_own && !g_own_gone); return g_hook; }
+static int g_other_code;                  /* the cave of the hook is not ours */
+enum { S_ORIG, S_DONE, S_MIXED };
+static int lines_state(const struct pline *l, int n) { assert(l == gLH && n == 1); return g_other_code ? S_MIXED : S_DONE; }
 static int live_write(const struct pline *l, int n, int on) { assert(l == gLH && n == 3 && g_own && !g_own_gone); g_hook = on; return 0; }
 #include "faces.h"
 static int P;                             /* the one that is looked at: FACE_OF_JASON or FACE_OF_LUCIA */
@@ -200,7 +203,7 @@ static void new_game(void) {
     memset(g_mem, 0, sizeof g_mem);
     g_mem[0].at = (g_base + FACE_LISTS) & ~0xFFFull; g_mem[1].at = LISTS; g_mem[2].at = TABLE; g_mem[3].at = RECORDS;
     memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_unfilled = g_fail_at = g_no_stop = g_closes = g_own_gone = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
-    memset(g_block, 0, sizeof g_block); g_own = 1; g_own_pending = g_hook = g_block_fail = 0;
+    memset(g_block, 0, sizeof g_block); g_own = 1; g_own_pending = g_hook = g_block_fail = g_other_code = 0;
     face_new_game();
 }
 static void second(int seconds) { while (seconds--) { if (g_mem[0].at && g_play_s) g_play_s++; face_tick(); for (int i = 0; i < 20; i++) face_early(); } }
@@ -459,6 +462,18 @@ int main(void) {
         g_hook = g_block_fail = 0; second(2); assert(hair_is(P) == 2 << 8 * part && verdict == CHECK_OK && notes == 1);
         /* off, and the write is refused: the next second does it */
         playing(0); assert(!hair_row(part, 2)); g_block_fail = 1; assert(!hair_row(part, 0) && hair_is(P)); second(1); g_block_fail = 0; second(1); assert(!hair_is(P) && !g_hook);
+        /* another mod takes one of the two calls, then the own hair is wanted: the other call finds nobody chosen, and CHECK is right to say so */
+        for (int how2 = 0; how2 < 3; how2++) {
+            playing(0); assert(!hair_row(part, 3)); g_hook = -1; g_other_code = how2 == 2; said = 0;
+            if (how2 == 1) { memset(g_on, 0, sizeof g_on); PART(part, 1) = 1; face_new_game(); second(2); }      /* Leonida is started again with that choice */
+            else assert(!hair_row(part, 1));
+            second(2); const struct lh_box *b = (const struct lh_box *)g_block;
+            assert(!b->sel[P][part] == (how2 < 2) && verdict == (how2 < 2 ? CHECK_OK : CHECK_WRONG) && !strcmp(noted, F->part[part][1]) && !notes && g_hook == -1 && said);
+            if (how2 < 2) continue;
+            g_hook = 1; g_other_code = 0; second(2); assert(!hair_is(P) && verdict == CHECK_OK && !g_hook);
+        }
+        /* with every row off nothing is said about a hook that is not ours, and it is not looked at again */
+        playing(0); g_hook = -1; g_other_code = 1; face_new_game(); second(4); g_reads = said = 0; second(50); assert(!g_reads && !said && !notes);
         /* the own memory block comes later */
         playing(0); g_own = 0; g_own_pending = 1; assert(!hair_row(part, 2)); second(2); assert(verdict == CHECK_WAITS && !notes); g_own_pending = 0; second(2); assert(verdict == CHECK_WRONG && !notes); g_own = 1; second(1); assert(hair_is(P) == 1 << 8 * part && verdict == CHECK_OK);
     }

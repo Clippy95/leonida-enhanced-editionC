@@ -46,7 +46,9 @@ static int hair_put(int who, const int set[LH_PARTS]) {
     uint16_t sel[LH_PARTS];
     if (!g_own || g_own_gone) return 0;
     int st = live_state(gLH, N_LINES(gLH));
-    if (st < 0) return hair_no("another mod or another Leonida version changed that part of the game") - 1;
+    /* one call is somebody else's: nobody new is chosen. While our code is there the other call may still lead to it, so the own one goes in */
+    if (st < 0 && (set[LH_HAIR] || set[LH_BEARD] || lines_state(&gLH[0], 1) != S_DONE))
+        return hair_no("another mod or another Leonida version changed that part of the game") - 1;
     if (phys_rw(g_base + LH_BOX, &b, sizeof b, 0)) return hair_no("its memory could not be read");
     memset(&w, 0, sizeof w);
     hair_slots(w.slot);
@@ -64,7 +66,7 @@ static int hair_put(int who, const int set[LH_PARTS]) {
         memcpy(b.sel[who], sel, sizeof sel);
         lg("%s: %s%s", FACES[who].who, hair_text(who, set), g_play_s ? FACE_WHEN : "");
     }
-    if (st && !memcmp(b.sel, w.sel, sizeof w.sel) && !g_own_gone) live_write(gLH, N_LINES(gLH), 0);      /* no row needs it; not chosen it does nothing */
+    if (st > 0 && !memcmp(b.sel, w.sel, sizeof w.sel) && !g_own_gone) live_write(gLH, N_LINES(gLH), 0);      /* no row needs it; not chosen it does nothing */
     return 1;
 }
 static uint32_t hair_done(void) { uint32_t n = 0; return g_own && !g_own_gone && !phys_rw(g_base + LH_BOX + offsetof(struct lh_box, done), &n, 4, 0) ? n : 0; }

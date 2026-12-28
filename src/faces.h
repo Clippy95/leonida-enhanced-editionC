@@ -256,19 +256,22 @@ static void face_new_game(void) { memset(&g_face, 0, sizeof g_face); }
 static int hair_check(int who, const int set[LH_PARTS]) {
     const struct face *f = &FACES[who];
     int any = set[LH_HAIR] || set[LH_BEARD], rows = 0;
+    for (int p = 0; p < LH_PARTS; p++) { int v = hair_get(who, p); if (v > rows) rows = v; }      /* 1 = his or her own, more = somebody else's */
     int r = any || !g_face[who].hair_off ? hair_put(who, set) : 1;
-    if (!any) { g_face[who].hair_off = r > 0 || r == -2 || (!r && g_play_s >= FACE_BLOCK_S); r = 1; }
+    if (!any) {
+        g_face[who].hair_off = r > 0 || (r == -2 && !rows) || (!r && g_play_s >= FACE_BLOCK_S);
+        if (!rows || (!r && !g_own_pending)) r = 1;        /* nobody asks for the line, or without the block nothing of ours is there */
+    }
     const char *why = r < 0 ? g_hair_why : "Leonida's memory block is not in the game";
     for (int p = 0; p < LH_PARTS; p++) {
         int v = hair_get(who, p);
         if (v < 1) continue;
-        rows |= v > 1;
         if (r > 0) check_value(f->part[p][v], CHECK_OK, "%s: %u pieces drawn", hair_text(who, set), hair_done());
         else check_value(f->part[p][v], r || !g_own_pending ? CHECK_WRONG : CHECK_WAITS, "not in: %s", why);
     }
     if (r < 0 && !g_face[who].hair_told++) {
         lg("%s: %s not in: %s", f->who, hair_text(who, set), why);
-        if (rows) notify("%s's hair and beard: not switched on (see payload.log)", f->who);
+        if (rows > 1) notify("%s's hair and beard: not switched on (see payload.log)", f->who);
     }
     return r;
 }
