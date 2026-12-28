@@ -85,9 +85,11 @@ static void read_files(int list) {        /* the game reads its piece file into 
         put(s + 0x30, s + 0x200, 8); put(s + 0x38, 2, 2); put(s + 0x200, 0x11111111, 4); put(s + 0x208, s + 0x200, 8);
         put(s + 0x210, 0x2633887D, 4); put(s + 0x218, s + 0x300, 8);
     }
-    put(record_at(LU_HEAD) + 0x30, states_at(LU_HEAD) + 0x240, 8); put(record_at(LU_HEAD) + 0x38, 6, 2);
-    for (int i = 0, n = 1; i < LU_PLACES; i++) if (LU_PLACE[i].kind == LU_FILE) {
-        uint64_t e = states_at(LU_HEAD) + 0x240 + 0x18 * (uint64_t)n++;
+    int n[LU_PIECES] = { 0 };
+    for (int i = 0; i < LU_PLACES; i++) if (LU_PLACE[i].kind == LU_FILE) {
+        int h = LU_PLACE[i].piece;
+        uint64_t e = states_at(h) + 0x240 + 0x18 * (uint64_t)++n[h];
+        put(record_at(h) + 0x30, states_at(h) + 0x240, 8); put(record_at(h) + 0x38, 6, 2);
         put(e, LU_PLACE[i].key, 4); put(e + 8, 1, 4); put(e + 0x10, number_at(i), 8);
     }
     her_own();
@@ -137,8 +139,13 @@ int main(void) {
     /* the numbers themselves: compared with the piece files of both versions, so a slip of the finger shows here */
     uint64_t sum = 0xcbf29ce484222325ull;
     for (int i = 0; i < LU_PLACES; i++) for (int w = 0; w < LU_WOMEN; w++) for (int b = 0; b < 64; b += 8) sum = (sum ^ (LU_PLACE[i].v[w] >> b & 0xFF)) * 0x100000001b3ull;
-    assert(sum == 0x913de33b1687e230ull);
+    assert(sum == 0x75ff8a0a8062fcbaull);
 
+    /* she has two head pieces, one for a set of clothes of its own: whichever she wears, it is the same woman's */
+    int heads = 0;
+    for (int i = 0; i < LU_PLACES; i++) for (int k = 0; k < LU_PLACES; k++)
+        if (LU_PLACE[i].piece == LU_HEAD && LU_PLACE[k].piece == LU_HEAD2 && LU_PLACE[i].kind == LU_PLACE[k].kind && LU_PLACE[i].key == LU_PLACE[k].key) { heads++; assert(!memcmp(LU_PLACE[i].v, LU_PLACE[k].v, sizeof LU_PLACE[i].v)); }
+    assert(heads == 8);
     /* off: nothing is written, and after one look nothing is read either */
     new_game(); second(5); assert(!said); read_files(0); keep(); second(1); g_play_s = 1; build_her(); assert(g_seen == LU_LUCIA && !changed() && !g_writes);
     g_reads = 0; second(100); assert(!g_reads && !notes && !text[0]);
@@ -146,7 +153,7 @@ int main(void) {
     for (int w = LU_MANDY; w < LU_WOMEN; w++) {
         /* on before the start: in before she is built the first time, less than a second after the list is there, and quiet until then */
         new_game(); g_on[w - 1] = 1; second(30); assert(!said && !notes && !g_writes);
-        read_files(0); lu_early(); build_her(); assert(g_seen == w && g_writes == 13 && said == 1);
+        read_files(0); lu_early(); build_her(); assert(g_seen == w && g_writes == LU_PLACES && said == 1);
         /* the game reads her own file over it while it loads her */
         her_own(); lu_early(); build_her(); assert(g_seen == w); g_play_s = 1; second(1);
         assert(verdict == CHECK_OK && !strcmp(noted, LU_CFG[w - 1]) && strstr(text, LU_NAME[w]));
@@ -155,8 +162,8 @@ int main(void) {
         her_own(); second(1); build_her(); assert(g_seen == w && strstr(logged, "after a load"));
 
         /* switched live: seen when the game builds her again; the other woman; off is byte for byte the game's */
-        playing(0); assert(g_seen == LU_LUCIA && lur_get() == 0 && !row(w) && lur_get() == w && g_writes == 13); second(2); assert(g_seen == LU_LUCIA);
-        build_her(); assert(g_seen == w && g_writes == 13);
+        playing(0); assert(g_seen == LU_LUCIA && lur_get() == 0 && !row(w) && lur_get() == w && g_writes == LU_PLACES); second(2); assert(g_seen == LU_LUCIA);
+        build_her(); assert(g_seen == w && g_writes == LU_PLACES);
         assert(!row(3 - w)); build_her(); assert(g_seen == 3 - w); assert(!row(0)); assert(!changed()); build_her(); assert(g_seen == LU_LUCIA);
         g_reads = 0; second(1); g_reads = 0; second(50); assert(!g_reads && !changed());
 
@@ -165,7 +172,7 @@ int main(void) {
         row(w); lu_new_game(); g_on[0] = w == 2; g_on[1] = w == 1; second(1); build_her(); assert(g_seen == 3 - w);
 
         /* a write that fails, or arrives by half: everything goes back, the row too, and the next second it works */
-        for (int how = 0; how < 2; how++) for (int n = 1; n <= 13; n++) {
+        for (int how = 0; how < 2; how++) for (int n = 1; n <= LU_PLACES; n++) {
             playing(0); g_fail_at = n; g_fail_how = how; assert(row(w) == -1 && lur_get() == 0 && !changed() && !g_stopped); assert(!row(w)); build_her(); assert(g_seen == w);
         }
         /* a number that is not hers, each of them: nothing written, said once, and the row goes back */
@@ -176,7 +183,7 @@ int main(void) {
             /* off is taken all the same, also when the row is switched to the other woman first: nothing written, and the log says why */
             assert(row(3 - w) == -1 && lur_get() == w); logged[0] = 0; assert(!row(0) && lur_get() == 0 && !changed() && !g_writes && strstr(logged, "off, but nothing") && strstr(logged, LU_PLACE[i].what));
             second(30); assert(!changed() && notes == 1);
-            /* Leonida was ended after i of the 13 writes, and the next one starts: it leaves the mix alone, on or off, until the row is switched */
+            /* Leonida was ended after i of the writes, and the next one starts: it leaves the mix alone, on or off, until the row is switched */
             for (int off = 0; off < 2 && i; off++) {
                 playing(0); keep(); for (int k = 0; k < LU_PLACES; k++) put(number_at(k), LU_PLACE[k].v[(k < i) != off ? w : LU_LUCIA], LU_PLACE[k].size);
                 static uint8_t mixed[sizeof g_mem]; memcpy(mixed, g_mem, sizeof g_mem);

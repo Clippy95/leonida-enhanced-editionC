@@ -1,15 +1,15 @@
 /* Lucia's Look row: she is drawn with the face of Mandy or Vicky, two grown-up characters of the story. Data only. Included by vipatch.c.
-   The game keeps lists of body pieces. A record says what a piece number draws: model, skin picture, head file. The five records here are
-   Lucia's own, no other person uses them, and all three women share one body model, skeleton and way to walk. So 13 numbers in her records give
-   her the other head, eyes, brows, lashes and first hair. She stays Lucia for the story and in a save, which holds piece numbers only. The skin
+   The game keeps lists of body pieces. A record says what a piece number draws: model, skin picture, head file. The six records here are
+   Lucia's own, no other person uses them, and all three women share one body model, skeleton and way to walk. Two of them hold the same head: one
+   set of her clothes has a head piece of its own. So 21 numbers in her records give her the other head, eyes, brows, lashes and first hair. She stays Lucia for the story and in a save, which holds piece numbers only. The skin
    of her body stays hers too: with Vicky's there was a hard edge at the neck.
-   The game reads a record when it builds her: at a load and at a change of clothes. Nothing is written unless all 13 numbers are known. */
+   The game reads a record when it builds her: at a load and at a change of clothes. Nothing is written unless all 21 numbers are known. */
 #ifndef LEONIDA_LUCIA_H
 #define LEONIDA_LUCIA_H
 
 enum { LU_LUCIA, LU_MANDY, LU_VICKY, LU_WOMEN, LU_MIX = LU_WOMEN };
-enum { LU_HEAD, LU_EYES, LU_BROWS, LU_LASHES, LU_HAIR, LU_PIECES };
-static const uint32_t LU_PIECE[LU_PIECES] = { 0x202CC73Fu, 0xDDE93772u, 0xAACA11B0u, 0xD76E68C3u, 0xA0A8A4CAu };
+enum { LU_HEAD, LU_EYES, LU_BROWS, LU_LASHES, LU_HAIR, LU_HEAD2, LU_PIECES };
+static const uint32_t LU_PIECE[LU_PIECES] = { 0x202CC73Fu, 0xDDE93772u, 0xAACA11B0u, 0xD76E68C3u, 0xA0A8A4CAu, 0xB6693D58u };
 /* Where a number is: a field of the record's first state (key = offset), a picture named in that state, or a file named in the record. */
 enum { LU_FIELD, LU_PICTURE, LU_FILE };
 static const struct { const char *what; int piece, kind; uint32_t size, key; uint64_t v[LU_WOMEN]; } LU_PLACE[] = {
@@ -26,6 +26,14 @@ static const struct { const char *what; int piece, kind; uint32_t size, key; uin
     { "brows", LU_BROWS, LU_FIELD, 8, 0x08, { 0x45F1A7AE9D081E38ull, 0x0FFD8813C681BE6Full, 0x6CD98656B784E365ull } },
     { "lashes", LU_LASHES, LU_FIELD, 8, 0x08, { 0x8EDB7A29D80DED8Dull, 0x05A873DCFDED0933ull, 0xC332E51A103F0EBCull } },
     { "first hair", LU_HAIR, LU_FIELD, 8, 0x08, { 0x4D1F941085B0AA10ull, 0x88198C2F2F8F3A56ull, 0xC250B72AD48DB665ull } },
+    { "second head skin", LU_HEAD2, LU_FIELD, 8, 0x10, { 0x8EDB5664DA38C47Eull, 0xDD22D536FB38B8A8ull, 0xE492269A9EAF77A6ull } },
+    { "second head relief", LU_HEAD2, LU_FIELD, 8, 0x18, { 0x953715153D75447Cull, 0x1E15A50629E7A7FEull, 0x59A5B5C1DE3AF095ull } },
+    { "second head wrinkles", LU_HEAD2, LU_PICTURE, 8, 0x2633887Du, { 0x444C7C993F38AFF7ull, 0x7CD6EBC45CFB1011ull, 0x7CD6EBC45CFB1011ull } },
+    { "second head file 1", LU_HEAD2, LU_FILE, 4, 0x1C114E61u, { 0x1A0130E1u, 0x66306975u, 0x4AEFA54Eu } },
+    { "second head file 2", LU_HEAD2, LU_FILE, 4, 0x4BFD27DDu, { 0x1A0130E1u, 0x66306975u, 0x4AEFA54Eu } },
+    { "second head file 3", LU_HEAD2, LU_FILE, 4, 0xFCB53480u, { 0x1D663ABFu, 0xE89DFD0Fu, 0x27E02802u } },
+    { "second head file 4", LU_HEAD2, LU_FILE, 4, 0xEFE31ADCu, { 0x6A88BE19u, 0x19FF0220u, 0xCE6C00B8u } },
+    { "second head file 5", LU_HEAD2, LU_FILE, 4, 0x2138FD87u, { 0x58D61AB4u, 0x635D14DBu, 0xE112A605u } },
 };
 #define LU_PLACES (int)(sizeof LU_PLACE / sizeof LU_PLACE[0])
 #define LU_PLAY_S 10                       /* so long in the game her records have to be there: from then on it is said when they are not */
@@ -80,7 +88,7 @@ static uint64_t lu_place(uint64_t record, int i) {
     if (LU_PLACE[i].kind == LU_FIELD) return state + LU_PLACE[i].key;
     return (e = lu_entry(state, 0x10, LU_PLACE[i].key)) && !lu_ptr(e + 8, &e) ? e + 8 : 0;
 }
-/* 0 = all 13 numbers are one woman's, or with mix each is one of the three. The addresses are looked up at every call: the game may build its
+/* 0 = all 21 numbers are one woman's, or with mix each is one of the three. The addresses are looked up at every call: the game may build its
    lists anew. */
 static int lu_look(struct lu_seen *s, int mix) {
     uint64_t lists, record[LU_PIECES] = { 0 }, *now = s->now;
@@ -104,14 +112,14 @@ static int lu_look(struct lu_seen *s, int mix) {
         while (k < LU_WOMEN && now[i] != LU_PLACE[i].v[k]) k++;
         if (k == LU_WOMEN) return lu_no("%s is %llX, not hers and not ours: another mod or another version of the game", LU_PLACE[i].what, (unsigned long long)now[i]);
     }
-    return mix ? 0 : lu_no("her 13 numbers are a mix of two women");      /* s->who is LU_MIX here */
+    return mix ? 0 : lu_no("her 21 numbers are a mix of two women");      /* s->who is LU_MIX here */
 }
 static int lu_write(const struct lu_seen *s, int i, uint64_t v) {
     uint64_t back = 0;
     return phys_rw(s->at[i], &v, LU_PLACE[i].size, 1) || phys_rw(s->at[i], &back, LU_PLACE[i].size, 0) || back != v ? -1 : 0;
 }
 /* Gives her this woman's numbers: 0 = she has them already, 1 = written, -1 = not (g_lu_why). The game stands still meanwhile, so that it never
-   builds her from half a set. mix: also when they are a mix, which a Leonida that was ended between two of the 13 writes leaves. */
+   builds her from half a set. mix: also when they are a mix, which a Leonida that was ended between two of the 21 writes leaves. */
 static int lu_put(int who, int mix) {
     struct lu_seen s;
     int r, n = 0;
