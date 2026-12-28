@@ -16,6 +16,7 @@ static int g_40_wait;          /* 40 FPS waits for 120 Hz (fps40_in) */
 static int g_rate_told;        /* the player knows that 60 or 40 FPS is not in, or it is in */
 static int g_steps;            /* how often SPEED_STEP was made small on its own in this game */
 static int g_fast;             /* seconds in a row the game's clock was too fast; FAST_SECONDS = it is for sure, and stays that way in this game */
+static int g_again;            /* Leonida was in this running game before (next_start.h) */
 #define FAST_SECONDS 10
 static struct { int seconds, windows, lock, said, lines; uint32_t least; long pictures, ms; } g_shown;   /* rate_second */
 #define HZ_ASKS_MS 10000        /* the game opens its screen twice, the second time 1 to 4 s after the first */
@@ -56,32 +57,6 @@ static int rate_theirs(int slot_taken) {
     lg("%s: another mod sets the frame rate, so it and 120 Hz are left to that mod", GROUPS[i].name);
     notify("Another mod sets the frame rate: Leonida leaves it and 120 Hz to it");
     return 1;
-}
-
-/* Leonida was loaded again while the game runs, and the chosen rate is not in this game: the row was changed since. It is not written into the
-   running game, it waits for the next start, as the row says. The console went off a second or two after such a load once (2026-12-28), and why
-   is not known. An earlier Leonida shows by its proven own block, its screen hook or the other rate. The first load into a running game still
-   puts 60 FPS in. 40 FPS that needs 120 Hz and cannot have it at the next start either keeps its own message. */
-static int rate_next(void) {
-    int i = rate_chosen(), st;
-    uint64_t mark = 0;
-    if (i < 0 || !g_late || g_hz_off == HZ_THEIRS) return 0;
-    st = group_state(g_base, &GROUPS[i]);
-    if (st == S_DONE || st == S_FAIL || (st == S_ORIG && GROUPS[i].l == g40 && g_hz_off && g_hz_off != HZ_LATE)) return 0;
-    int o = cfg_index(GROUPS[i].l == g0 ? "40 FPS" : "60 FPS");
-    if (!g_hz_hook && !(o >= 0 && group_state(g_base, &GROUPS[o]) == S_DONE) && (phys_rw(g_base + OWN_MARK, &mark, 8, 0) || mark != OWN_MAGIC)) return 0;
-    g_rate_told = 1;
-    lg("%s: not in this running game (state %d), and Leonida was in it before: nothing is written, it goes in at the next start", GROUPS[i].name, st);
-    notify("Frame Rate changes with the next start of GTA VI");
-    return 1;
-}
-/* 60 FPS goes in. The code of a running game is written while its threads stand still, as fps40_in does. */
-static int rate_apply(const struct pgroup *g) {
-    if (!g_late) return apply_group(g_base, g);
-    if (game_stop()) { lg("%s: SKIPPED (the game could not be stopped to write it)", g->name); return -1; }
-    int r = apply_group(g_base, g);
-    game_cont();
-    return r;
 }
 
 /* HAS_DATA_LOOK (data_code.h of a version): a place without original bytes is written only when it holds what it should.

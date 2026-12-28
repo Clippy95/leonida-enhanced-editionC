@@ -41,7 +41,8 @@ leaves such a copy alone and says so in a notification about half a minute after
 4. Reboot, or load it from Payload Manager, then start GTA VI. A notification says how many patches went in.
 
 Load it before GTA VI starts (autoload does that). Loaded later, 120 Hz, 40 FPS and Uncensored stay off and the Close
-game fix comes too late. Loaded again in a running game, a Frame Rate you have changed waits for the next start of the game. If a message says that Uncensored is not on this time, close GTA before a save loads and start it
+game fix comes too late. Loaded again in a running game, rows that count from the next start,
+such as Frame Rate and Resolution, stay as they are in that game, and a message says so if you have changed one. If a message says that Uncensored is not on this time, close GTA before a save loads and start it
 again, or the save loses its items.
 
 Updating while GTA VI runs with an older Leonida in it: close the game and start it again, or parts of the old version stay in it.

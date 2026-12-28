@@ -1698,6 +1698,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
 }
 
 #include "code_wait.h"
+#include "next_start.h"
 static int patch_game(uint64_t base, int n) {
     g_tab_ready = g_stations_ready = 0;
     g_own = g_own_pending = 0; g_own_tries = g_own_mapped = g_own_claimed = g_own_gone = 0; g_own_last_n = -1;
@@ -1711,12 +1712,11 @@ static int patch_game(uint64_t base, int n) {
     int ok = 0, already = 0, skipped = 0, later = 0;
     struct code_wait w;
     if (code_wait(base, n, &w)) return -1;
-    const int next = rate_next();
     for (int i = 0; i < n; i++) {
         const struct pgroup *g = &GROUPS[i];
         if (!g_on[i]) continue;
         if (proc_cr3(g_pid) != g_cr3) return -1;
-        if (i == rate_chosen() && (next || g_hz_off == HZ_THEIRS)) continue;   /* said by rate_next, rate_theirs */
+        if (i == rate_chosen() && g_hz_off == HZ_THEIRS) continue;   /* said by rate_theirs */
         if (i == w.close) {               /* Close game fix, written in the wait above */
             if (w.close_rc) { skipped++; continue; }
             ok++;
@@ -1741,7 +1741,8 @@ static int patch_game(uint64_t base, int n) {
             if (!g_hz_off) ok++;
             else {
                 lg("%s: not this launch (%s)", g->name, g_hz_off);
-                if (g_hz_off == HZ_LATE && !next) late_note("no 120 Hz");
+                if (g_hz_off == HZ_LATE && g_again) g_waits = 1;
+                else if (g_hz_off == HZ_LATE) late_note("no 120 Hz");
             }
             continue;
         }
@@ -1762,6 +1763,7 @@ static int patch_game(uint64_t base, int n) {
         }
         if (w.st[i] == S_DONE) { lg("%s: already in place", g->name); already++; continue; }
         if (g->l == g40 && w.st[i] == S_ORIG) {   /* only once 120 Hz is on (fps40_in) */
+            if (g_again && (!g_hz_off || g_hz_off == HZ_LATE)) { lg("%s: waits for the next start", g->name); g_waits = g_rate_told = 1; continue; }
             if (!g_hz_off) { lg("%s: later, once 120 Hz is on (at 60 Hz it would run at 20 FPS)", g->name); g_40_wait = 1; later++; continue; }
             fps40_left_out(g_hz_off);
             if (g_hz_off == HZ_LATE) late_note("no 40 FPS");
@@ -1783,7 +1785,7 @@ static int patch_game(uint64_t base, int n) {
             lg("%s: SKIPPED (its place in memory is not free)", g->name); skipped++; continue;
         }
         if (proc_cr3(g_pid) != g_cr3) return -1;
-        if (g->l == g0 ? rate_apply(g) : apply_group(base, g)) { skipped++; continue; }
+        if (apply_group(base, g)) { skipped++; continue; }
         lg("%s: applied", g->name); ok++;
         if (g->l == gNB) {                     /* No Bloom alone needs No lens flare's force lines (shared) */
             struct pgroup f = { "", 0, NB_FORCE_LINES, NB_FORCE };
@@ -1799,6 +1801,7 @@ static int patch_game(uint64_t base, int n) {
     else notify("%d patches applied", ok + already);
     lg("done: %d applied, %d already, %d skipped, %d later", ok, already, skipped, later);
     taken_tell();
+    if (g_waits) notify("Some rows count only from the next start of GTA VI");
     if (g_late_note[0]) notify("started after GTA, so %s. See payload.log.", g_late_note);   /* the PS5 toast is short */
     return 0;
 }
@@ -1855,6 +1858,7 @@ static void play_game(pid_t pid, uint64_t base, uint64_t cr3) {
         }
         safe_begin();
     }
+    next_start(base);
     rate_new_game(base); g_late_note[0] = g_taken[0] = 0;
     if (held || ((uc_wanted() || hz_wanted()) && !kill(pid, SIGSTOP))) {   /* early, before the game opens the screen / sets up memory */
         if (uc_wanted()) uc_install(pid, base);
