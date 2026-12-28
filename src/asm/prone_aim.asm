@@ -13,8 +13,8 @@
 ; the caller's copy; it is as before when they return. 32 bytes of arguments lie behind the return address. The ped is in the caller's
 ; frame, at the same place in both versions.
 ; All of them are calls: every register but rax, rbx, rbp and r12 to r15 is free behind them, and the vector registers and flags too.
-; In first person they ask with the game's keys only: with a pose he stayed down, aimed and shot without LIFT being asked, and once the view
-; was under the ground (seen on the console). Without one he crouches, as in 3.2.0.
+; In first person they ask with the game's keys only. He does not lie there (prone.asm), but for the view switched on while he aims lying: then
+; prone.asm has its turn when he lets go.
 ; What must stay as it is stays. PA_STANCE and PA_AIM change rax, rcx and rdi only and use no stack.
 ; Every other gun gets him up to a crouch when he aims or shoots, as the game wants it. Rifles have a pose and clips for lying too (seen on the
 ; console): they shoot, but his left hand stands in the air, the arm gets stretched to the left, and far to the right no shot comes.

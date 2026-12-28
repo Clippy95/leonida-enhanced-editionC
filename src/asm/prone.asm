@@ -9,7 +9,7 @@
 ; Site PR_SITE (`call PR_WAS` in that function, which runs once a frame for the player on foot) -> call here. This makes the call
 ; itself and keeps its al. After a call every register but rax, rbx, rbp and r12-r15 is free; bl is set anew right behind the call.
 ; r15d is his stance in this frame: 0 stands, 1 crouches, 2 lies, more = something else (the game's own, never touched).
-; It leaves by its return address, all four ways on are places of the same function:
+; It leaves by its return address, all five ways on are places of the same function:
 ;   as it is   the game goes on as always, a single tap too
 ;   PR_LIE     past "not allowed" with bl 0: the game itself decides (standing still enough?) and lies him down
 ;   PR_STAND   the game's own "stand up" at the function's end
@@ -20,11 +20,15 @@
 ; 01.002.001: 0xA38420) before his stance changes, in this frame or the next.
 ; A double tap counts only when the first tap changed his stance: where he may not crouch nothing happens. A second tap that comes before
 ; that waits for it. The first tap runs before the game's own answer to it, so the stance kept is the one before the tap.
+; First person and lying do not go together: with a gun he stayed down, one tap of R2 fired two or three rounds, and once the view was under
+; the ground (seen on the console, the game asks nobody there). So while the first-person view is on he does not lie down, two taps are two of
+; the game's, and a view that is switched on while he lies gets him up:
+;   PR_CROUCH  the game's own "crouch", where it goes when he aims lying. Every frame until his stance has changed
 ; Idea and the 400 / 700 ms: VIVR by thenayr (GPL-3.0), written anew.
 ; nasm -f bin -o prone.bin prone.asm
 BITS 64
 DEFAULT REL
-%define CAVE   0xE81B000
+%define CAVE   0xE81D400
 %define S      0xE81D340          ; struct pr_box, prone.h; zero when the own block is made
 %define DONE   0x00               ; u32 the crouch action in the last frame, 0 = not done; the game can leave one done for a second frame
 %define FIRST  0x04               ; u32 time of the first tap, ms
@@ -45,6 +49,8 @@ DEFAULT REL
 %define LATE   900                ; ms from one action to the next: the game's late one is within it
 %define AFTER  150                ; ms after the second tap is let go: the game's action is over then
 %define PAD_SIZE 0x5C0
+%define VIEW   0x2b95ea5e         ; the view's key in the camera registry (asm/fov_fp.asm)
+%define VIEW_HASH 0x00572bd4
 %define CROUCH 0x4830A7C7         ; the action: its input is INPUT_DUCK in the game's playeractions
 ORG CAVE
 %define R(x)  ($$ + ((x) - CAVE))
@@ -89,6 +95,13 @@ ORG CAVE
 .looked:inc     ecx                     ; 0 = crouch is none of them
         mov     edx, [r8 + DONE]
         mov     [r8 + DONE], ecx
+        cmp     r15d, 2
+        jne     .taps
+        call    first
+        jne     .taps
+        GO(PR_CROUCH)
+        ret
+.taps:
         mov     edi, [r8 + UNTIL]
         sub     edi, esi
         dec     edi
@@ -151,7 +164,11 @@ ORG CAVE
         cmp     ecx, 2
         ja      .forget                 ; there was none, or he did something else then
         and     dword [r8 + AGAIN], 0
-        lea     edi, [rsi + 700]
+        cmp     ecx, 2
+        je      .time                   ; he lay
+        call    first
+        je      .game
+.time:  lea     edi, [rsi + 700]
         add     r11d, LATE
         mov     edx, r11d
         sub     edx, edi
@@ -180,4 +197,30 @@ ORG CAVE
         lea     edi, [rsi + AFTER]
         mov     [r8 + UNTIL], edi
 .end:   GO(PR_END)
+        ret
+
+; ZF = 1: first person. Only rdi changes; r9d is his stance + 1 behind it.
+first:  mov     edi, [R(FOV_REG_CNT)]
+        mov     r9, [R(FOV_REG_TBL)]
+        test    edi, edi
+        jz      .not
+        test    r9, r9
+        jz      .not
+        dec     edi
+        and     edi, VIEW_HASH
+        imul    rdi, rdi, 0x110
+        add     r9, rdi
+        mov     edi, 16
+.view:  cmp     dword [r9 + 0x10], VIEW
+        je      .found
+        add     r9, 0x10
+        dec     edi
+        jnz     .view
+.not:   or      edi, -1
+        jmp     .out
+.found: mov     r9, [r9 + 0x18]
+        test    r9, r9
+        jz      .not
+        cmp     dword [r9 + 0x98], 2
+.out:   lea     r9d, [r15 + 1]
         ret

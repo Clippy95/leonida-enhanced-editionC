@@ -44,7 +44,7 @@ static void lg(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(said, 
 #define BOX (*(struct pr_box *)at(PR_BOX))
 
 /* ---------------------------------------------------------------- the game */
-enum { GAME = 1, LIE, STAND, END };
+enum { GAME = 1, LIE, STAND, END, CROUCH };
 static int asked, answer;                                       /* the call the site was: made how often, what it says */
 /* leaves nothing in the registers a function may use, but for its answer */
 static uint32_t forbids(void *who, uint32_t what) {
@@ -91,6 +91,7 @@ static int frame(uint32_t ms, int press) {
     assert(g_out[2] == (way == LIE ? 0x5500u : 0x5511u));       /* bl 0 = he may lie down */
     if (way == GAME || way == LIE) assert(g_out[0] == (0xABCD00u | (uint32_t)answer));
     if (way == STAND) stance = 0;
+    else if (way == CROUCH) stance = 1;
     else if (way == LIE && still) stance = stance == 2 ? 0 : 2;
     else if (way != END && tap && stance <= 2) stance = stance == 1 ? 0 : 1;
     return way;
@@ -116,17 +117,20 @@ static int tap(uint32_t gap) { int w = frame(gap, 1); frame(16, 1); frame(16, 0)
 static void fresh(uint32_t s) {
     memset(at(PR_BOX), 0, sizeof(struct pr_box)); stance = s; here = still = 1; late = was = due = answer = 0; no_crouch = 0; button = 0x20; act_at = stood_at = second = pad_at = 0; acted = 0; memset(at(PAD0), 0, 4 * 0x5C0); U32(PR_CLOCK) = 5000000;
 }
+static uint8_t views[0x800000], view[0x100];                    /* the camera registry and the player's view in it */
+#define VIEW_AT (views + (uint64_t)(0x7FFF & 0x00572bd4) * 0x110 + 0x10 + 0x30)
+static void first_person(int is) { U32(FOV_REG_CNT) = 0x8000; *(void **)at(FOV_REG_TBL) = views; *(uint32_t *)VIEW_AT = 0x2b95ea5e; *(void **)(VIEW_AT + 8) = view; *(uint32_t *)(view + 0x98) = is ? 2 : 1; }
 static void quiet(uint32_t ms) { for (uint32_t t = 0; t < ms; t += 25) { uint32_t s = stance; frame(25, 0); assert(stance == s); } }
 
 int main(void) {
     uint8_t *m = mmap(NULL, 0xE840000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     assert(m != MAP_FAILED);
     g_base = (uint64_t)(uintptr_t)m; g_site = g_base + PR_SITE;
-    assert(gPRN[1].rva == PR_SITE && gPRN[1].n == 5 && gPRN[0].rva + gPRN[0].n <= 0xE81B200 && gPRN[2].rva + gPRN[2].n <= PR_AIM);
+    assert(gPRN[1].rva == PR_SITE && gPRN[1].n == 5 && gPRN[0].rva >= PR_BOX + sizeof(struct pr_box) && gPRN[0].rva + gPRN[0].n <= 0xE81D700 && gPRN[2].rva + gPRN[2].n <= PR_AIM);
     uint8_t to_c[12] = { 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0 }; uint64_t f = (uint64_t)(uintptr_t)(void *)&forbids;
     memcpy(to_c + 2, &f, 8); memcpy(at(PR_WAS), to_c, sizeof to_c);
-    const uint32_t places[] = { PR_SITE + 5, PR_LIE, PR_STAND, PR_END };
-    for (uint32_t i = 0; i < 4; i++) { uint8_t c[6] = { 0xBA, (uint8_t)(i + 1), 0, 0, 0, 0xC3 }; memcpy(at(places[i]), c, 6); }
+    const uint32_t places[] = { PR_SITE + 5, PR_LIE, PR_STAND, PR_END, PR_CROUCH };
+    for (uint32_t i = 0; i < 5; i++) { uint8_t c[6] = { 0xBA, (uint8_t)(i + 1), 0, 0, 0, 0xC3 }; memcpy(at(places[i]), c, 6); }
 
     /* off: the game's own call, and none of our code */
     *(void **)at(SI_PROMPTS) = &prompts;
@@ -224,6 +228,25 @@ int main(void) {
     }
     /* where he may not crouch: nothing, however often */
     fresh(0); here = 0; for (uint32_t t = 0; t < 6000; t += 25) assert(console(25, t % 200 < 75, 0) == GAME); assert(stance == 0 && !BOX.downs);
+    /* first person and lying do not go together. Switched on while he lies he crouches in that frame, whatever else happens in it, and stays so;
+       in third person again he can lie down as ever */
+    for (int press = 0; press < 2; press++) for (int l = 0; l < 2; l++) for (int soon = 0; soon < 2; soon++) {
+        first_person(0); fresh(0); tap(33); assert(tap(100) == LIE && stance == 2); if (!soon) quiet(1000);
+        first_person(1); late = l; assert(frame(16, press) == CROUCH && stance == 1); due = 0;
+        for (uint32_t t = 0; t < 1500; t += 25) { int w = frame(25, 0); assert((w == GAME || w == END) && stance == 1); }
+        first_person(0); late = 0; assert(tap(33) == GAME && stance == 0 && tap(100) == LIE && stance == 2);
+    }
+    /* two taps while it is on are two of the game's, from standing and crouching, with the console's timing too */
+    first_person(1); int lay = 0;
+    for (uint32_t s = 0; s < 2; s++) { fresh(s); assert(tap(33) == GAME && stance == 1 - s && tap(100) == GAME && stance == s); quiet(1000); assert(!BOX.downs && !BOX.ups); }
+    for (uint32_t from = 0; from < 2; from++) for (uint32_t gap = 150; gap <= 400; gap += 50) { fresh(from); for (uint32_t t = 0; t < 2500; t += 25) { int w = console(25, t < 75 || (t >= gap && t < gap + 75), 0); lay |= w != GAME || stance == 2; } assert(!lay && stance == from); }
+    /* no other stance of his is touched; no list of views, or the view is not in it: not first person */
+    for (uint32_t s = 0; s < 6; s++) if (s != 2) { fresh(s); for (int i = 0; i < 40; i++) assert(frame(25, 0) == GAME && stance == s); }
+    for (int bad = 0; bad < 4; bad++) {
+        first_person(1); fresh(2); if (!bad) U32(FOV_REG_CNT) = 0; if (bad == 1) *(void **)at(FOV_REG_TBL) = NULL; if (bad == 2) *(uint32_t *)VIEW_AT = 1; if (bad == 3) *(void **)(VIEW_AT + 8) = NULL;
+        quiet(500); assert(stance == 2);
+    }
+    first_person(0);
     /* off while he lies: the game's own crouch still gets him up; on again: as new */
     fresh(0); tap(33); tap(100); assert(stance == 2 && !prr_set(0)); uint32_t calls = BOX.calls;
     assert(tap(30) == GAME && stance == 1 && tap(100) == GAME && stance == 0 && BOX.calls == calls);
