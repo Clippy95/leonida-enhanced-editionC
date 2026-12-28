@@ -78,7 +78,16 @@ static int phys_rw(uint64_t va, void *b, size_t n, int wr) {
 }
 static int uc_wanted(void);
 static int cfg_index(const char *name) { for (int i = 0; i < (int)(sizeof GROUPS / sizeof GROUPS[0]); i++) if (!strcmp(GROUPS[i].name, name)) return i; return -1; }
-static int group_state(uint64_t base, const struct pgroup *g) { (void)base; (void)g; return S_ORIG; }
+static int group_state(uint64_t base, const struct pgroup *g) {
+    int orig = 0, done = 0;
+    for (int i = 0; i < g->n; i++) {
+        static uint8_t o[2048], w[2048];
+        const struct pline *l = &g->l[i];
+        hexb(l->orig, o, sizeof o); line_new(base, l, w, sizeof w);
+        orig += !memcmp(image + l->rva, o, l->n); done += !memcmp(image + l->rva, w, l->n);
+    }
+    return orig == g->n ? S_ORIG : done == g->n ? S_DONE : S_MIXED;
+}
 static int track_moved_on(const struct pline *l, const uint8_t *c) { (void)l; (void)c; return 0; }
 static uint64_t proc_cr3(pid_t pid) { (void)pid; return gone ? 0 : g_cr3; }
 static pid_t g_pid = 1;
@@ -141,6 +150,22 @@ int main(void) {
         fresh(); put(own[0], 1); put(own[1], 1); put(own[2], 1); put(own[3], 1);   /* our own bytes of an earlier run fit */
         assert(!look_all(1, BASE, 0) && has("0 option(s) do not fit"));
     }
+    /* two choices of one row, both on: the second one is left out, and no option is half in by another one's bytes without that. Only the two
+       that share lines on purpose may be: written whole they are right. */
+    fresh();
+    for (int i = 0; i < N_GROUPS; i++) {
+        if (!GROUPS[i].n || !IS_HERE(GROUPS[i].l)) continue;
+        put(i, 1);
+        int bloom = GROUPS[i].l == gNB || GROUPS[i].l == gL;
+        for (int k = 0; k < N_GROUPS; k++) {
+            if (i == k || !GROUPS[k].n || !IS_HERE(GROUPS[k].l)) continue;
+            g_on[k] = 1;
+            assert(!half_in(GROUPS[k].l, GROUPS[k].n) || other_choice(GROUPS[k].l) || (bloom && (GROUPS[k].l == gNB || GROUPS[k].l == gL)));
+            g_on[k] = 0;
+        }
+        put(i, 0);
+    }
+    fresh(); g_on[idx("40 FPS")] = g_on[idx("60 FPS")] = 1; assert(other_choice(g40) && !other_choice(g0));
     if (IS_HERE(gW21) && IS_HERE(gV)) {                        /* one place three options share counts once */
         fresh(); image[UW_SITE + 1] ^= 0x5A;
         assert(!look_all(1, BASE, 0) && has("; 1 option(s) do not fit"));

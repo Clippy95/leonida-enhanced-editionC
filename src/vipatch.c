@@ -1727,6 +1727,8 @@ static int patch_game(uint64_t base, int n) {
             for (int j = 0; j < n; j++) if (g_on[j] && (GROUPS[j].l == gW21 || GROUPS[j].l == gW32)) uw = 1;
             if (uw) { lg("%s: off (an Ultrawide patch is on; they can't be used together)", g->name); continue; }
         }
+        const char *other = other_choice(g->l);
+        if (other) { lg("%s: left out, %s", g->name, other); continue; }
         if (g->l == gHZ) {  /* only hz_install can install this group */
             if (!g_hz_off) ok++;
             else {

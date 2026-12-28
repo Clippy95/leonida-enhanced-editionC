@@ -233,6 +233,14 @@ static int ck_wanted(int i) {          /* Menu Music on Radio puts the lines of 
 static uint8_t g_was_on[64];           /* on at some time in this game: this payload run put it in */
 static int g_uw_start;                 /* Ultrawide was on when the game was patched, so the FOV lines were left out */
 static void look_on(void) { for (int i = 0; i < N_GROUPS; i++) g_was_on[i] |= ck_wanted(i) != 0; }
+/* Two choices of one row, both on in settings.txt: the first one goes in, and this one stays out for it. The tab never writes both. */
+static const char *other_choice(const struct pline *l) {
+    if (l == g40 && is_on("60 FPS")) return "60 FPS is on";
+    if (l == g720 && is_on("1080p")) return "1080p is on";
+    if (l == gPT && is_on("PS5 preset on PS5 Pro with PSSR")) return "the preset with PSSR is on";
+    if (l == gW32 && is_on("Ultrawide 21:9")) return "Ultrawide 21:9 is on";
+    return NULL;
+}
 /* On in settings.txt, but not in this game on purpose, or not yet. */
 static const char *left_out_why(const struct pgroup *g, int whole, int in_block) {
     const struct pline *l = g->l;
@@ -242,11 +250,8 @@ static const char *left_out_why(const struct pgroup *g, int whole, int in_block)
     if (l == g40 && (g_40_wait || g_hz_off)) return g_hz_off ? g_hz_off : "120 Hz is not on";
     if (l == gV && uw) return "Ultrawide is on";
     if (whole) return NULL;
-    /* two choices of one row, both on in settings.txt: the first one goes in */
-    if (l == g40 && is_on("60 FPS")) return "60 FPS is on";
-    if (l == g720 && is_on("1080p")) return "1080p is on";
-    if (l == gPT && is_on("PS5 preset on PS5 Pro with PSSR")) return "the preset with PSSR is on";
-    if (l == gW32 && is_on("Ultrawide 21:9")) return "Ultrawide 21:9 is on";
+    const char *other = other_choice(l);
+    if (other) return other;
     if (l == gV && g_uw_start) return "Ultrawide was on when the game started: FOV follows at the next start";
     if (in_block && g_own_pending) return "its memory block is not made yet";
     const struct check_note *c = check_find(g->name, 0);
