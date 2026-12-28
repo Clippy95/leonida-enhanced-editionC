@@ -176,7 +176,7 @@ int main(void) {
     assert(timer(0, 1) < 0 && end_of(0, 3) == g_now + 16 * HOUR && end_of(0, 0) == g_now + GYM_FAR && end_of(0, 2) == 1561939200 + 7 * HOUR);
 
     /* what is not as we know it is not touched, on or off, and the row says so */
-    for (int bad = 0; bad < 12; bad++) {
+    for (int bad = 0; bad < 13; bad++) {
         new_game();
         switch (bad) {
         case 0: put32(g_rec[0] + 8, 1); break;                       /* another owner */
@@ -191,9 +191,11 @@ int main(void) {
         case 9: put32(g_base + GYM_SAVES, 300); break;
         case 10: put32(0x21000000 + 0x15A0 + 3 * 0x40 + 0x14, 0); break;
         case 11: put32(g_base + WF_CLOCK + offsetof(struct wf_clock, year), 0); break;
+        case 12: put32(g_arr[0] + 0x30, 0x80000000u); break;        /* an end no clock can reach */
         }
         keep(); gym_move(0, 1); gym_move(0, 0); assert(!changed() && !g_writes && !g_stopped);
         assert(gmr_set(1) == -1 && gmr_get() == 0);
+        for (uint32_t k = 0; k < GYM_BOTH; k++) assert(end_of(1, k) - g_now <= 72 * HOUR);   /* refused: Lucia is not left held */
         g_on[0] = 1; g_play_s = 5; gym_tick(); assert(verdict == CHECK_WAITS && strstr(text, bad == 9 || bad == 10 || bad == 11 ? "both" : "one of them"));
     }
     new_game(); g_dead = 1; assert(gmr_set(1) == -1); g_play_s = 5; gym_tick(); assert(!said || strstr(logged, "row"));

@@ -66,7 +66,7 @@ static int gym_read(int who, struct gym *g) {   /* 0 = there, and everything as 
     if (gym_ptr(record + 0x70, &list) || gym_ptr(list + 8, &array) || phys_rw(list + 0x10, &n, 4, 0) || phys_rw(array + 8, &room, 4, 0)) return -1;
     if (n > GYM_IDS || n > room || (n && phys_rw(array + 0x28, t, n * sizeof t[0], 0))) return -1;
     for (uint32_t i = 0; i < n; i++) {
-        if (t[i].id >= GYM_IDS || seen >> t[i].id & 1) return -1;
+        if (t[i].id >= GYM_IDS || seen >> t[i].id & 1 || (t[i].id < GYM_BOTH && t[i].end < 0)) return -1;
         seen |= 1u << t[i].id;
         if (t[i].id < GYM_BOTH) { g->at[t[i].id] = array + 0x28 + i * sizeof t[0]; g->end[t[i].id] = t[i].end; }
     }
@@ -101,6 +101,7 @@ static int gmr_set(int v) {
     int i = cfg_index("No workout"), r = 0;
     if (i < 0) return -1;
     for (int who = 0; who < 2; who++) r |= gym_move(who, v);
+    for (int who = 0; r && v && who < 2; who++) gym_move(who, 0);   /* one of them could not be held: the other one is not left held */
     if (r) { lg("No Workout row: the training of Jason and Lucia is not as we know it, or cannot be read now"); return -1; }
     g_on[i] = v;
     return 0;
