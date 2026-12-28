@@ -80,18 +80,18 @@ MORE = {0x24619EA2: 18}           # Color Filter: colorlooks.h
 DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE2, 0x7F70E965, 0x1654789A, 0x1CA0320B, 0x3A8A5696}
 
 MARKERS = 60                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most: the room in the game's list
-NEXT = " Applies the next time you start the game."
+NEXT = " Applies from the next game start."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
 # OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48 is free. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
-     "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz). On a PS5 that is not a Pro, 40 FPS only holds at 1080p." + NEXT, "performance", 0x3E8, 2),
+     "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz). Without a PS5 Pro, 40 FPS only holds at 1080p." + NEXT, "performance", 0x3E8, 2),
     (24, "vip_120hz", "120 Hz",
      "Switches the video output to 120 Hz so frames are paced evenly. The TV must support it. 40 FPS needs it. "
      "With Frame Rate 0 (30 FPS) the screen stays at 60 Hz." + NEXT,
      "performance", 0x3E7, 0),
     (25, "vip_resolution", "Resolution",
-     "0 = 1440p (the game), 1 = 1080p, 2 = 720p. A lower resolution keeps the frame rate steadier. On a PS5 that is not a Pro, 40 FPS only holds at 1080p." + NEXT,
+     "0 = 1440p (the game), 1 = 1080p, 2 = 720p. A lower resolution keeps the frame rate steadier. Without a PS5 Pro, 40 FPS only holds at 1080p." + NEXT,
      "performance", 0x3E6, 2),
     (26, "vip_pro_preset", "PS5 Pro Preset",
      "PS5 Pro only: the base PS5 graphics preset, for more FPS. 0 = Off, 1 = with PSSR, 2 = with TAA." + NEXT,
@@ -99,21 +99,21 @@ ROWS = [
     (27, "vip_pssr_exposure", "PSSR Auto Exposure",
      "PS5 Pro with PSSR only: less sky flashing when you drive fast." + NEXT, "performance", 0x3E4, 0),
     (55, "vip_fps_counter", "FPS Counter",
-     "The game's own counter at the bottom of the screen, the average of each half second. CPU is the FPS the game's main thread alone "
-     "would reach. If it is above FPS, the graphics or the frame limit hold the game back. There is no number for GPU.", "performance", 0x3E3, 0),
+     "The game's own counter at the bottom of the screen, the average of each half second. CPU is the FPS its main thread alone would reach: "
+     "if that is above FPS, the graphics or the frame limit hold it back. GPU has no number.", "performance", 0x3E3, 0),
     (54, "vip_no_heat_haze", "No Heat Haze",
      "No shimmering air over hot roads and in the distance on hot days.", "picture", 0x3DF, 0),
     (56, "vip_no_yellow_tint", "No Yellow Tint",
      "Takes the yellow-green tint out of hot summer days with a clear or hazy sky. "
-     "Rain, storms, dark clouds, mist and normal sunny weather stay the same.", "picture", 0x3DE, 0),
+     "All other weather stays the same.", "picture", 0x3DE, 0),
     (28, "vip_tp_fov", "Third Person FOV",
-     "0 = Off: the game's own view. 1-74 widens or narrows the third-person view: 14 = 100 %, each step 5 % "
+     "0 = Off: the game's own view. 1-74 widens or narrows it: 14 = 100 %, each step 5 % "
      "(35 % to 400 %). The value is also saved in fov.txt. Not used while Ultrawide is on.", "camera", 0x3E2, 74),
     (29, "vip_first_person", "First Person",
      "R3 + D-pad Right switches between first and third person." + NEXT, "camera", 0x3E1, 0),
     (62, "vip_fp_sights", "First Person Sights",
-     "In first person the game remembers whether you aimed down the sights: press R3 once while you aim, and every L2 after that uses the "
-     "sights until you press R3 again. On foot only. Works with red dots too, scopes stay as they are.", "camera", 0x3E0, 0),
+     "In first person, press R3 once while you aim: every L2 after that uses the sights until you press R3 again. On foot only. Works with "
+     "red dots too, scopes stay as they are.", "camera", 0x3E0, 0),
     (30, "vip_freecam", "Freecam",
      "R3 + D-pad Left: a free camera you fly with the sticks. R3 + D-pad Left again to go back. "
      "The right stick follows the game's Inverted Controls setting.", "camera", 0x3D5, 0),
@@ -151,7 +151,7 @@ ROWS = [
      "Hides the Store dot, and the Store shows a short notice instead of a network error (text in "
      "/data/leonida-ee/store.txt).", "system", 0x3DE, 0),
     (42, "vip_no_clothing", "No Clothing",
-     "Hold R3 and press D-pad Up, on foot or driving: Jason or Lucia takes the clothes off, and the same again puts them "
+     "R3 + D-pad Up, on foot or driving: Jason or Lucia takes the clothes off, and the same again puts them "
      "back on. Hats, glasses, jewellery, bags and gear stay on. Saves keep the clothes.", "world", 0x3DC, 0),
     (52, "vip_au_items", "Uncensored",
      "Only for the AU/NZ copy of the game: brings back the Coke Baggie and the Vitality and Pure Manifestick. Basic Beach and "
