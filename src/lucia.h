@@ -7,7 +7,7 @@
 #ifndef LEONIDA_LUCIA_H
 #define LEONIDA_LUCIA_H
 
-enum { LU_LUCIA, LU_MANDY, LU_VICKY, LU_WOMEN };
+enum { LU_LUCIA, LU_MANDY, LU_VICKY, LU_WOMEN, LU_MIX = LU_WOMEN };
 enum { LU_HEAD, LU_EYES, LU_BROWS, LU_LASHES, LU_HAIR, LU_PIECES };
 static const uint32_t LU_PIECE[LU_PIECES] = { 0x202CC73Fu, 0xDDE93772u, 0xAACA11B0u, 0xD76E68C3u, 0xA0A8A4CAu };
 /* Where a number is: a field of the record's first state (key = offset), a picture named in that state, or a file named in the record. */
@@ -30,10 +30,10 @@ static const struct { const char *what; int piece, kind; uint32_t size, key; uin
 #define LU_PLACES (int)(sizeof LU_PLACE / sizeof LU_PLACE[0])
 #define LU_PLAY_S 10                       /* so long in the game her records have to be there: from then on it is said when they are not */
 static const char *const LU_CFG[] = { "Lucia as Mandy", "Lucia as Vicky" };       /* in settings.txt */
-static const char *const LU_NAME[LU_WOMEN] = { "Lucia", "Mandy", "Vicky" };
+static const char *const LU_NAME[LU_WOMEN + 1] = { "Lucia", "Mandy", "Vicky", "more than one woman" };
 #define LU_WHEN ", seen after a load or a change of clothes"
 static const char *const OR_LUCIA[LU_WOMEN] = { "off" LU_WHEN, "Mandy" LU_WHEN, "Vicky" LU_WHEN };   /* the row's values in messages */
-struct lu_seen { int who; uint64_t at[sizeof LU_PLACE / sizeof LU_PLACE[0]]; };  /* whose numbers stand there, and where */
+struct lu_seen { int who; uint64_t at[sizeof LU_PLACE / sizeof LU_PLACE[0]], now[sizeof LU_PLACE / sizeof LU_PLACE[0]]; };  /* whose numbers stand there, where, and the numbers */
 static struct { int off, told; } g_lu;     /* this game: off and nothing of ours in it; a fault was said */
 static char g_lu_why[160];                 /* why the last look found no known set */
 
@@ -80,9 +80,10 @@ static uint64_t lu_place(uint64_t record, int i) {
     if (LU_PLACE[i].kind == LU_FIELD) return state + LU_PLACE[i].key;
     return (e = lu_entry(state, 0x10, LU_PLACE[i].key)) && !lu_ptr(e + 8, &e) ? e + 8 : 0;
 }
-/* 0 = all 13 numbers are one woman's. The addresses are looked up at every call: the game may build its lists anew. */
-static int lu_look(struct lu_seen *s) {
-    uint64_t lists, record[LU_PIECES] = { 0 }, now[sizeof LU_PLACE / sizeof LU_PLACE[0]];
+/* 0 = all 13 numbers are one woman's, or with mix each is one of the three. The addresses are looked up at every call: the game may build its
+   lists anew. */
+static int lu_look(struct lu_seen *s, int mix) {
+    uint64_t lists, record[LU_PIECES] = { 0 }, *now = s->now;
     uint32_t n = 0;
     if (phys_rw(g_base + LU_LISTS - 4, &n, 4, 0) || !n || n > 16 || lu_ptr(g_base + LU_LISTS, &lists)) return lu_no("the game has no piece list yet");
     for (uint32_t i = 0; i < n && !record[LU_HEAD]; i++)
@@ -103,23 +104,23 @@ static int lu_look(struct lu_seen *s) {
         while (k < LU_WOMEN && now[i] != LU_PLACE[i].v[k]) k++;
         if (k == LU_WOMEN) return lu_no("%s is %llX, not hers and not ours: another mod or another version of the game", LU_PLACE[i].what, (unsigned long long)now[i]);
     }
-    return lu_no("her 13 numbers are a mix of two women");
+    return mix ? 0 : lu_no("her 13 numbers are a mix of two women");      /* s->who is LU_MIX here */
 }
-static int lu_write(const struct lu_seen *s, int i, int who) {
-    uint64_t v = LU_PLACE[i].v[who], back = 0;
+static int lu_write(const struct lu_seen *s, int i, uint64_t v) {
+    uint64_t back = 0;
     return phys_rw(s->at[i], &v, LU_PLACE[i].size, 1) || phys_rw(s->at[i], &back, LU_PLACE[i].size, 0) || back != v ? -1 : 0;
 }
 /* Gives her this woman's numbers: 0 = she has them already, 1 = written, -1 = not (g_lu_why). The game stands still meanwhile, so that it never
-   builds her from half a set. */
-static int lu_put(int who) {
+   builds her from half a set. mix: also when they are a mix, which a Leonida that was ended between two of the 13 writes leaves. */
+static int lu_put(int who, int mix) {
     struct lu_seen s;
     int r, n = 0;
-    if (lu_look(&s)) return -1;
+    if (lu_look(&s, mix)) return -1;
     if (s.who == who) return 0;
     if (game_stop()) return lu_no("the game could not be stopped for the write");
-    r = lu_look(&s);
-    while (!r && n < LU_PLACES) if (lu_write(&s, n++, who)) r = lu_no("%s could not be written", LU_PLACE[n - 1].what);
-    if (r) for (int bad = 0; n--;) if (lu_write(&s, n, s.who) && !bad++) lg("Lucia's look: %s NOT put back", LU_PLACE[n].what);
+    r = lu_look(&s, mix);
+    for (; !r && n < LU_PLACES; n++) if (lu_write(&s, n, LU_PLACE[n].v[who])) r = lu_no("%s could not be written", LU_PLACE[n].what);
+    if (r) for (int bad = 0; n--;) if (lu_write(&s, n, s.now[n]) && !bad++) lg("Lucia's look: %s NOT put back", LU_PLACE[n].what);
     game_cont();
     if (r) return -1;
     lg("Lucia's look: she has the numbers of %s, before of %s%s", LU_NAME[who], LU_NAME[s.who], g_play_s ? LU_WHEN : "");
@@ -131,7 +132,7 @@ static int lur_get(void) {
 }
 static int lur_set(int v) {
     g_lu.off = g_lu.told = 0;                              /* lu_tick does it later when the list is not there yet */
-    if (lu_put(v) >= 0 || !g_play_s) return 0;
+    if (lu_put(v, 1) >= 0 || !g_play_s) return 0;          /* a mix is mended only here, when the player switches: it could be another mod's */
     lg("Lucia's look row: %s%s", v ? "" : "off, but nothing of her was changed: ", g_lu_why);
     return v ? -1 : 0;                                     /* off is taken in any case: else the row could never leave a look that does not go in */
 }
@@ -141,7 +142,7 @@ static void lu_new_game(void) { memset(&g_lu, 0, sizeof g_lu); }
 static void lu_tick(void) {
     int want = lur_get();
     if (want < 0 || (!want && g_lu.off)) return;
-    int r = lu_put(want);
+    int r = lu_put(want, 0);
     if (!want) { g_lu.off = r >= 0 || g_play_s >= LU_PLAY_S; return; }
     if (r >= 0) { check_value(LU_CFG[want - 1], CHECK_OK, "her %d numbers are those of %s", LU_PLACES, LU_NAME[want]); return; }
     if (g_play_s < LU_PLAY_S) return;

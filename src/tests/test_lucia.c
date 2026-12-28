@@ -176,9 +176,17 @@ int main(void) {
             /* off is taken all the same, also when the row is switched to the other woman first: nothing written, and the log says why */
             assert(row(3 - w) == -1 && lur_get() == w); logged[0] = 0; assert(!row(0) && lur_get() == 0 && !changed() && !g_writes && strstr(logged, "off, but nothing") && strstr(logged, LU_PLACE[i].what));
             second(30); assert(!changed() && notes == 1);
-            /* a mix of two women is no set either */
-            playing(0); if (LU_PLACE[i].v[w] == LU_PLACE[i].v[LU_LUCIA]) continue;
-            put(number_at(i), LU_PLACE[i].v[w], LU_PLACE[i].size); keep(); assert(row(w) == -1 && !changed() && strstr(logged, "mix"));
+            /* Leonida was ended after i of the 13 writes, and the next one starts: it leaves the mix alone, on or off, until the row is switched */
+            for (int off = 0; off < 2 && i; off++) {
+                playing(0); keep(); for (int k = 0; k < LU_PLACES; k++) put(number_at(k), LU_PLACE[k].v[(k < i) != off ? w : LU_LUCIA], LU_PLACE[k].size);
+                static uint8_t mixed[sizeof g_mem]; memcpy(mixed, g_mem, sizeof g_mem);
+                g_on[w - 1] = 1; second(30); assert(!memcmp(mixed, g_mem, sizeof g_mem) && verdict == CHECK_WRONG && strstr(text, "mix"));
+                lu_new_game(); g_on[w - 1] = 0; second(30); assert(!memcmp(mixed, g_mem, sizeof g_mem) && !g_writes);
+                /* a write that fails puts the mix back as it was */
+                g_fail_at = off ? 1 : i + 1; g_fail_how = off; assert(row(w) == -1 && !memcmp(mixed, g_mem, sizeof g_mem)); g_fail_at = 0;
+                if (off) { assert(!row(w)); build_her(); assert(g_seen == w); }
+                g_on[w - 1] = 1; assert(!row(0) && !changed()); build_her(); assert(g_seen == LU_LUCIA);
+            }
         }
         /* it changes between our look and the stop; the game cannot be stopped */
         playing(0); g_between = between_numbers; assert(row(w) == -1 && !g_writes && get(number_at(4), 4) == 0x77777777 && !g_stopped);
