@@ -197,13 +197,23 @@ int main(void) {
     for (int left = 330; left > 30; left -= 100) {
         new_game(); for (int w = 0; w < 2; w++) for (uint32_t k = 0; k < GYM_BOTH; k++) timer_set(w, k, g_now + left * GYM_DAY);
         for (int save = 0; save < 2; save++) {
-            timer_set(save, 1, g_now + 200 * GYM_DAY); timer_set(save, 3, g_now + 16 * HOUR); g_play_s = 5; gym_tick();
+            timer_set(save, 1, g_now + 200 * GYM_DAY); timer_set(save, 3, g_now + 16 * HOUR); g_play_s += GYM_EVERY; gym_tick();
             for (int w = 0; w < 2; w++) for (uint32_t k = 0; k < GYM_BOTH; k++) assert(end_of(w, k) == g_now + 72 * HOUR);
             assert(end_of(save, 3) == g_now + 16 * HOUR);
         }
         play(4); assert(get32(skill(0, GYM_CARDIO) + SESSIONS) == 0);
     }
     new_game(); timer_set(0, 0, g_now + 120 * HOUR); keep(); gym_tick(); assert(!changed());
+    /* a save loads, and the seconds in the game stand still: the other save's records are there before its clock is. Nothing is written until he plays again,
+       and then a normal timer is left alone, one of ours goes back, and with the row on both go ahead */
+    for (int on = 0; on < 2; on++) {
+        new_game(); g_on[0] = on; gym_tick(); int64_t now = g_now;
+        for (int w = 0; w < 2; w++) { timer_set(w, 1, now + 335 * GYM_DAY); timer_set(w, 0, now + 100 * HOUR); }
+        g_now -= 90 * GYM_DAY; clock_put(); keep();
+        for (int i = 0; i < 20; i++) { gym_tick(); assert(!changed()); }
+        g_now = now; clock_put(); g_play_s += GYM_EVERY; gym_tick();
+        for (int w = 0; w < 2; w++) assert(end_of(w, 1) == now + (on ? 335 * GYM_DAY : 72 * HOUR) && end_of(w, 0) == now + (on ? GYM_FAR : 100 * HOUR));
+    }
     /* a safe start puts the row to off by itself: the timers stay a year ahead, also when the row is switched in it, and the log says so */
     new_game(); gmr_set(1); play(1); g_on[0] = 0; g_only_tab = 1; keep(); g_writes = 0;
     for (int i = 0; i < 3; i++) { g_play_s += GYM_EVERY; gym_tick(); assert(!changed() && !g_writes); }

@@ -27,7 +27,7 @@ struct gym {
     uint64_t at[GYM_BOTH];                               /* the timer in the game, 0 = not in the list */
     int32_t end[GYM_BOTH];
 };
-static struct { int known[2]; struct gym last[2]; } g_gym;   /* this game, for the log */
+static struct { int known[2]; struct gym last[2]; long at; } g_gym;   /* this game, for the log; at: g_play_s at the last look */
 
 static int gym_ptr(uint64_t at, uint64_t *p) { return phys_rw(at, p, 8, 0) || *p < 0x10000 || *p >> 47 ? -1 : 0; }
 /* A script object by its reference: the pool in bits 0 to 3, the slot in bits 4 to 19. The top byte of a slot counts its users. */
@@ -113,11 +113,13 @@ static const char *gym_left(const struct gym *g, int k, int32_t now, char *b, si
     if (g->at[k]) snprintf(b, n, "%d h left", (g->end[k] - now) / GYM_HOUR); else snprintf(b, n, "no timer");
     return b;
 }
-/* Every few seconds in the game. What they lost or gained is in the log with the row off too. */
+/* Every few seconds in the game, not while a save loads: g_play_s stands still then, and the clock and the records come back one after the other.
+   What they lost or gained is in the log with the row off too. */
 static void gym_tick(void) {
     int32_t now;
     int on = gmr_get() == 1, bad = 0, held = 0;
-    if (!g_play_s || g_play_s % GYM_EVERY) return;
+    if (g_play_s == g_gym.at || g_play_s % GYM_EVERY) return;
+    g_gym.at = g_play_s;
     for (int who = 0; who < 2; who++) {
         struct gym g, *l = &g_gym.last[who];
         char s[24], c[24];
