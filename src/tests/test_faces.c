@@ -79,7 +79,7 @@ static int P;                             /* the one that is looked at: FACE_OF_
 
 /* ---- the game: a list of pieces, and the two as they are built from it */
 #define GROUPS_N 8
-static const uint32_t OTHER[] = { 0x1FFA54DC, 0x492EEE75, 0x5BA5864B, 0xDA41B1AE };   /* pieces the rows do not write to */
+static const uint32_t OTHER[] = { 0x1FFA54DC, 0x5CA56403, 0x1DA907AF, 0xDA41B1AE };   /* pieces the rows do not write to */
 static uint64_t record_at(int k) { return RECORDS + 0x58 * (uint64_t)k; }
 static uint64_t states_at(int k) { return RECORDS + 0x1000 + 0x800 * (uint64_t)k; }
 static void list_add(uint32_t number, uint32_t index) {
@@ -100,7 +100,7 @@ static const struct { uint32_t worn, base; int who, states; } WORN[] = {
 static uint32_t base_of(uint32_t piece) { for (int i = 0; i < WORN_N; i++) if (WORN[i].worn == piece) return WORN[i].base; return 0; }
 static uint32_t states_of(uint32_t piece) {
     for (int i = 0; i < WORN_N; i++) if (WORN[i].worn == piece) return (uint32_t)WORN[i].states;
-    return piece == 0xCB3B9D2C || piece == 0xB5725A4F || piece == 0xA0A8A4CA ? 3 : 1;
+    return piece == 0xCB3B9D2C || piece == 0xB5725A4F || piece == 0xA0A8A4CA ? 3 : piece == 0x5BA5864B ? 4 : piece == 0x7D49E472 ? 2 : 1;
 }
 static uint64_t record_of(uint32_t piece) { for (int k = 0; k < 40; k++) if (get(record_at(k), 4) == piece) return record_at(k); return 0; }
 /* the game, once after it has read the file (0x2A7A450): what a state of a worn piece leaves empty it takes from the same state of the base */
@@ -252,16 +252,16 @@ int main(void) {
 
     /* the numbers themselves: compared with the piece files of both versions, so a slip of the finger shows here. One sum for each face, by name */
     static const struct { const char *name; uint64_t sum; } SUMS[] = {
-        { "Jason", 0xb32c0e40e1499d04ull },
-        { "Cal", 0xcaf222aaed6caedeull },
-        { "Brian", 0xc126a5ccc38b9c98ull },
-        { "Kent Paul", 0x645e2a3777592316ull },
-        { "Raul", 0xb747168c789cabb2ull },
-        { "Donnie", 0x493c1b8520d79120ull },
-        { "Lucia", 0x58860bdfe2ecf8a7ull },
-        { "Mandy", 0x95b7a41c959569d3ull },
-        { "Vicki", 0x28e67e0b7a634308ull },
-        { "Andrea", 0x295142104201551aull },
+        { "Jason", 0xebfd679d4af65c59ull },
+        { "Cal", 0x60ec330f65e504aeull },
+        { "Brian", 0x682dbe175d294044ull },
+        { "Kent Paul", 0x446d23a505c00cd6ull },
+        { "Raul", 0x57abab93842d20a9ull },
+        { "Donnie", 0xbf243cdd7718f2bcull },
+        { "Lucia", 0x4053c59646b2c889ull },
+        { "Mandy", 0xc86d70b0d3a261c5ull },
+        { "Vicki", 0x97a952d5562c0348ull },
+        { "Andrea", 0x602b416aba167137ull },
     };
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
         uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0;
@@ -272,6 +272,8 @@ int main(void) {
     assert(found);
 
     for (P = 0; P < FACE_PLAYERS; P++) {
+    /* what goes along with the face starts with the worn pieces and ends with the key of the tone */
+    assert(PLACE(F->places - F->along - 1).kind != FACE_WORN && PLACE(F->places - F->along).kind == FACE_WORN && PLACE(F->places - 1).kind == FACE_TONE_KEY);
     char row_key[40]; snprintf(row_key, sizeof row_key, "\"%s\", \"%s's Look\"", P == FACE_OF_JASON ? "vip_jason_look" : "vip_lucia_look", F->who);
     named("port/tabrows.py", row_key, "0 = Off", ".");
     snprintf(row_key, sizeof row_key, "| %s's Look (experimental)", F->who); named("../README.md", row_key, "", ":");

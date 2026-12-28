@@ -2,9 +2,10 @@
    data only, the hair, beard and hair colour need a hook (looks_hair.h).
    The game keeps lists of body pieces. A record says what a piece number draws: model, skin picture, head file. All these people share one body
    model, skeleton and way to walk, so a few numbers in the records of Jason's or Lucia's own pieces give the other head, eyes, brows, lashes and
-   first hair. They stay themselves for the story and in a save, which holds piece numbers only. The pictures of the body's skin stay theirs too: with
-   Vicki's there was a hard edge at the neck. The skin tone comes along: it is one name for the whole person, in an entry that any piece worn may
-   have. Their own lower body has an entry with the skin's class that three more of their pieces have as well: that one is made the tone.
+   first hair. They stay themselves for the story and in a save, which holds piece numbers only. The skin of the body comes along: its
+   pictures and the skin tone, one without the other leaves a hard edge at the neck. The tone is one name for the whole person, in an entry that any
+   piece worn may have. Their own lower body has an entry with the skin's class that three more of their pieces have as well: that one is made the
+   tone. The class itself stays theirs: it picks variants of clothes, not the color.
    Lucia has two head pieces with the same head, one for a set of clothes of its own. Jason's second one is left out, because another person has it
    too. His brows and lashes are shared with a few people, who change with him.
    Most of these records are not worn themselves: a piece is worn that is based on them. What such a piece leaves empty the game takes from the base,
@@ -30,24 +31,32 @@ struct face_place { const char *what; int piece, kind, state; uint32_t key; int 
 #define SMALL_PLACES { "brows", 2, FACE_FIELD, 0, 0x08, 10 }, { "lashes", 3, FACE_FIELD, 0, 0x08, 11 }, { "first hair", 4, FACE_FIELD, 0, 0x08, 12 }
 #define WORN_HEAD(which, piece) { which "worn head skin", piece, FACE_WORN, 0, 0x10, 0 }, { which "worn head relief", piece, FACE_WORN, 0, 0x18, 1 }
 #define WORN_EYES(which, piece, state) { "worn eyes" which, piece, FACE_WORN, state, 0x08, 8 }, { "worn eye picture" which, piece, FACE_WORN, state, 0x10, 9 }
+#define SKIN_PLACE(what, piece, state, n) { what, piece, FACE_FIELD, state, 0x10, n }
 /* What goes along with the face comes last in each list (JASON_ALONG, LUCIA_ALONG: how many), the key of the tone at the very end: face_put goes by it. */
 #define TONE_PLACES(piece) { "skin tone", piece, FACE_TONE, 0, 0, 15 }, { "key of the skin tone", piece, FACE_TONE_KEY, 0, 0, 16 }
-/* head, eyes, brows, lashes, first hair, lower body, second head; worn: head, second head, eyes */
-static const uint32_t JASON_PIECES[] = { 0x39A585A5u, 0xCB3B9D2Cu, 0xF63C8256u, 0x1C25D5E8u, 0xB5725A4Fu, 0x25789079u, 0x90355D25u };
-static const uint32_t LUCIA_PIECES[] = { 0x202CC73Fu, 0xDDE93772u, 0xAACA11B0u, 0xD76E68C3u, 0xA0A8A4CAu, 0x07D27AF3u, 0xB6693D58u, 0x144E6EE3u, 0xA4EE28A8u, 0x9B098D4Eu };
+/* head, eyes, brows, lashes, first hair, lower body, second head; worn: head, second head, eyes; upper body, hands,
+   for Lucia the details of the lower body and the small upper part, for Jason the undressed one */
+static const uint32_t JASON_PIECES[] = { 0x39A585A5u, 0xCB3B9D2Cu, 0xF63C8256u, 0x1C25D5E8u, 0xB5725A4Fu, 0x25789079u, 0x90355D25u, 0xB9BAB173u, 0x6F26D753u, 0x7D49E472u };
+static const uint32_t LUCIA_PIECES[] = { 0x202CC73Fu, 0xDDE93772u, 0xAACA11B0u, 0xD76E68C3u, 0xA0A8A4CAu, 0x07D27AF3u, 0xB6693D58u, 0x144E6EE3u, 0xA4EE28A8u, 0x9B098D4Eu,
+    0x492EEE75u, 0x343C3D48u, 0x5BA5864Bu, 0xC4A50FF5u };
 static const struct face_place JASON_PLACES[] = {
     HEAD_PLACES("", 0), EYE_PLACES("", 0), EYE_PLACES(", left only", 1), EYE_PLACES(", right only", 2), SMALL_PLACES,
     { "first hair relief", 4, FACE_FIELD, 0, 0x18, 13 }, { "first hair material", 4, FACE_FIELD, 0, 0x20, 14 },
-    WORN_EYES("", 6, 0), WORN_EYES(", left only", 6, 1), WORN_EYES(", right only", 6, 2), TONE_PLACES(5),
+    WORN_EYES("", 6, 0), WORN_EYES(", left only", 6, 1), WORN_EYES(", right only", 6, 2),
+    SKIN_PLACE("upper body", 7, 0, 17), SKIN_PLACE("lower body", 5, 0, 18), SKIN_PLACE("hands", 8, 0, 19),
+    SKIN_PLACE("undressed 1", 9, 0, 20), SKIN_PLACE("undressed 2", 9, 1, 20), TONE_PLACES(5),
 };
 static const struct face_place LUCIA_PLACES[] = {
     HEAD_PLACES("", 0), EYE_PLACES("", 0), SMALL_PLACES, HEAD_PLACES("second ", 6),
-    WORN_HEAD("", 7), WORN_HEAD("second ", 8), WORN_EYES("", 9, 0), TONE_PLACES(5),
+    WORN_HEAD("", 7), WORN_HEAD("second ", 8), WORN_EYES("", 9, 0),
+    SKIN_PLACE("upper body", 10, 0, 17), SKIN_PLACE("lower body", 5, 0, 18), SKIN_PLACE("hands", 11, 0, 19),
+    SKIN_PLACE("detail 1", 12, 0, 18), SKIN_PLACE("detail 2", 12, 1, 18), SKIN_PLACE("detail 3", 12, 2, 18), SKIN_PLACE("detail 4", 12, 3, 18),
+    SKIN_PLACE("small part", 13, 0, 20), TONE_PLACES(5),
 };
-#define JASON_ALONG 8
-#define LUCIA_ALONG 8
-#define FACE_PIECES 10
-#define FACE_PLACES 29                     /* the most there are */
+#define JASON_ALONG 13
+#define LUCIA_ALONG 16
+#define FACE_PIECES 14
+#define FACE_PLACES 37                     /* the most there are */
 #define FACE_PLAY_S 10                     /* so long in the game the records have to be there: from then on it is said when they are not */
 #define FACE_BLOCK_S 60                    /* and so long an own memory block that an earlier run of Leonida made can take to be found */
 #define FACE_WHEN ", seen after a load or a change of clothes"
@@ -234,7 +243,7 @@ static void face_check(int who) {
     lg("%s's look: %s not in: %s", f->who, f->set[want].name, g_face_why);
     notify("%s's look: not switched on (see payload.log)", f->who);
 }
-/* One player a second, in turn: a look is 130 to 180 reads, and no button is looked at meanwhile. */
+/* One player a second, in turn: a look is 150 to 190 reads, and no button is looked at meanwhile. */
 static void face_tick(void) {
     static int last;
     for (int k = 1; k <= FACE_PLAYERS; k++) {
