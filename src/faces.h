@@ -218,7 +218,7 @@ static void face_check(int who) {
     lg("%s's look: %s not in: %s", f->who, f->set[want].name, g_face_why);
     notify("%s's look: not switched on (see payload.log)", f->who);
 }
-/* One player a second, in turn: a look is 100 to 160 reads, and no button is looked at meanwhile. */
+/* One player a second, in turn: a look is 130 to 180 reads, and no button is looked at meanwhile. */
 static void face_tick(void) {
     static int last;
     for (int k = 1; k <= FACE_PLAYERS; k++) {
