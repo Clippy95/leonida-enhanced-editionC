@@ -173,7 +173,9 @@ int main(void) {
             playing(0); put(number_at(i), 0x0123456789ABCDEFull, LU_PLACE[i].size); keep();
             assert(row(w) == -1 && lur_get() == 0 && !changed() && !g_writes && strstr(logged, LU_PLACE[i].what));
             lu_new_game(); g_on[w - 1] = 1; second(30); assert(!changed() && notes == 1 && verdict == CHECK_WRONG && strstr(text, LU_PLACE[i].what));
-            g_on[w - 1] = 0; second(30); assert(!changed() && notes == 1);
+            /* off is taken all the same, also when the row is switched to the other woman first: nothing written, and the log says why */
+            assert(row(3 - w) == -1 && lur_get() == w); logged[0] = 0; assert(!row(0) && lur_get() == 0 && !changed() && !g_writes && strstr(logged, "off, but nothing") && strstr(logged, LU_PLACE[i].what));
+            second(30); assert(!changed() && notes == 1);
             /* a mix of two women is no set either */
             playing(0); if (LU_PLACE[i].v[w] == LU_PLACE[i].v[LU_LUCIA]) continue;
             put(number_at(i), LU_PLACE[i].v[w], LU_PLACE[i].size); keep(); assert(row(w) == -1 && !changed() && strstr(logged, "mix"));

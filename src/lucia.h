@@ -132,8 +132,8 @@ static int lur_get(void) {
 static int lur_set(int v) {
     g_lu.off = g_lu.told = 0;                              /* lu_tick does it later when the list is not there yet */
     if (lu_put(v) >= 0 || !g_play_s) return 0;
-    lg("Lucia's look row: %s", g_lu_why);
-    return -1;
+    lg("Lucia's look row: %s%s", v ? "" : "off, but nothing of her was changed: ", g_lu_why);
+    return v ? -1 : 0;                                     /* off is taken in any case: else the row could never leave a look that does not go in */
 }
 static void lu_new_game(void) { memset(&g_lu, 0, sizeof g_lu); }
 /* Once a second. The game may read its files again and with them her own numbers, so with the row on it is looked at every time. With the row off
