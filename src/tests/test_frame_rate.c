@@ -317,6 +317,12 @@ int main(void) {
         game_settings(); seconds(1); s = speed(&p); assert(near(s, 1) && near(p, (float)before));
         assert((now == before || now == 30) == !strstr(note, "could not go in"));
     }
+    /* the same without our 120 Hz in the game: our own rate is there, not another mod's */
+    for (int before = 40; before <= 60; before += 20) {
+        fresh(); lines_write(before == 60 ? g0 : g40, before == 60 ? N_LINES(g0) : N_LINES(g40), 1); game_settings();
+        late = 1; leonida(100 - before, 1); seconds(3); s = speed(&p);
+        assert(g_hz_off == HZ_LATE && !has("another mod") && !strstr(note, "Another mod"));
+    }
     /* a game 3.0.0 left too fast: the game's own 30 at 120 Hz, or 40 FPS that did not go in */
     for (int now = 30; now <= 60; now += now == 30 ? 10 : 20) for (int hz = 0; hz < 2; hz++) {
         fresh(); lines_write(gHZ, N_LINES(gHZ), 1); put(HZ_GOT, g_base + HZ_CAVE, 8); game_opens_screen(); game_settings();
