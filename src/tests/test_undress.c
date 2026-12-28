@@ -240,6 +240,15 @@ int main(void) {
     assert(!press() && S.ready == TOO_MANY && S.empty == 1 && S.off_failed == 0);
     CATEGORY_COUNT = 1;
 
+    /* a press that is not taken goes to the game, and the reason is kept until one is */
+    new_game(0, full, 6);
+    assert(buttons(R3 | L2) && buttons(R3 | L2 | UP) == (R3 | L2 | UP) && S.why == NO_L2); buttons(0);
+    UI_FLAGS = 4; assert(!press() && S.why == NO_WHEEL); UI_FLAGS = 0;
+    for (u32 i = 0; i <= PRESS_FRAMES; i++) buttons(0);
+    assert(!press() && S.why == NO_SCRIPTS);
+    u8 *him = PLAYER; PLAYER = 0; run(2); assert(!press() && S.why == NO_PLAYER && !S.pressed); PLAYER = him; run(2);
+    assert(press() && !S.why && !press() && S.why == NO_BUSY); finish(0); assert(press() && !S.why && S.pressed == 2); finish(0);
+
     for (int n = 0; n < 2; n++) {
         memset(S.who, 0, sizeof S.who);
         new_game(n, full, 6);

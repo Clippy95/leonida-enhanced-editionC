@@ -227,7 +227,7 @@ static void weather_row(const struct wr_box *b) {
     weather_names();
     if (row_changed(&g_wr_row, (uint32_t)row)) {
         lg("Weather row: %s", WR_NAME[row]);
-        if (!row) notify("Weather: %s", WR_NAME[0]);
+        if (!row) switched("Weather: %s", WR_NAME[0]);
         g_wr_told = g_wr_shown = 0;
     }
     if (b->req) return;                            /* the last request waits for the game's next weather update */
@@ -236,7 +236,7 @@ static void weather_row(const struct wr_box *b) {
     struct wr_view v;
     if (g_wr_asked) {
         int done = b->sets != g_wr_sets;
-        if (done && (uint32_t)g_wr_asked == used && !g_wr_shown) { g_wr_shown = 1; notify("Weather: changing to %s", WR_NAME[used]); }
+        if (done && (uint32_t)g_wr_asked == used && !g_wr_shown) { g_wr_shown = 1; switched("Weather: changing to %s", WR_NAME[used]); }
         else if (!done && !g_wr_refused) lg("Weather row: the game changed its weather at that moment: asked again later");
         g_wr_refused = !done;
         g_wr_asked = 0;
@@ -280,7 +280,7 @@ static void time_row(void) {
     if (wr_hook(1)) { row_off(OWNTOG_VAL_47, "Time of Day", WR_TAKEN); g_td_row.used = 0; return; }
     if (cf_pwr(NULL, g_base + WR_BOX + offsetof(struct wr_box, time), &ask, 4)) { lg("Time of Day row: request not written"); return; }
     lg("Time of Day row: %02d:00", row);
-    notify("Time of day: %02d:00", row);
+    switched("Time of day: %02d:00", row);
 }
 #ifdef WR_LOOK_FIRST
 /* A version whose memory we could not look at ourselves: no request while its weather state does not look like one. */

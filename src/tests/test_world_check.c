@@ -37,6 +37,7 @@ static int own_gone(int pid) { (void)pid; return 0; }
 __attribute__((unused)) static int guest_in_game(void) { return 0; }
 static void lg(const char *f, ...) { (void)f; }
 static void notify(const char *f, ...) { (void)f; }
+#define switched notify
 static uint32_t joaat_l(const char *s) { return (uint32_t)strlen(s); }
 static int row_here(uint32_t rva, uint32_t key) { (void)rva; (void)key; return 1; }
 enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };

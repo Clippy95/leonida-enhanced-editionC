@@ -15,14 +15,17 @@ struct ncst {
     uint32_t ready, ticked, calls, clothes, worn, loaded, empty, flight, flight_at, committing, early, on_failed, by_itself;
     uint32_t landed, closing, doing, rest[(0x200 - 0x6C) / 4];
     struct ncwho who[2];
-    uint32_t garments, listed_on, lost, hold;
+    uint32_t garments, listed_on, lost, hold, why;
 };
 _Static_assert(offsetof(struct ncst, loaded) == 0x40 && offsetof(struct ncst, doing) == 0x68 &&
-               offsetof(struct ncst, who) == 0x200 && sizeof(struct ncst) == 0x620, "undress.c struct state");
+               offsetof(struct ncst, who) == 0x200 && offsetof(struct ncst, why) == 0x620, "undress.c struct state");
 static const char *const NC_WHO[2] = { "Jason", "Lucia" };
+static const char *const NC_WHY[] = { "?", "L2 is held", "a wheel or the pause menu is open", "no script of the game ran for half a second",
+                                      "the last press is still being done", "no player with an outfit to look at yet" };
 static struct ncst g_nc;                           /* as last read */
 static struct ncwho g_nc_disk[2];                  /* count, undressed, left and list as in clothes.txt */
 static int g_nc_ready;                             /* 0 = not looked at in this game yet, 1 = running, -1 = store failed */
+static int g_nc_off_told;                          /* a press while the row is off is in the log */
 static uint32_t g_nc_closing;                      /* 1 = the row goes off as soon as nobody in the game is undressed */
 static int ncr_get(void) { return g_own ? live_get("No clothing") : -1; }
 static const char *nc_busy(void) {                 /* who has to be dressed before the row goes off, NULL = nobody */
@@ -88,7 +91,9 @@ static int nc_same(const struct ncwho *a, const struct ncwho *b) {
 static void nc_tick(void) {
     struct ncst s;
     if (ncr_get() != 1 || phys_rw(g_base + NC_S, &s, sizeof s, 0)) return;
+    g_nc_off_told = 0;
     check_ran("No clothing", s.calls);
+    check_value("No clothing", CHECK_OK, "R3 + D-pad Up taken %u times", s.pressed);
     if (!g_nc_ready) {
         nc_read();
         if (!s.loaded) {                           /* a new game: what is stored goes in before the game side starts */
@@ -134,6 +139,7 @@ static void nc_tick(void) {
         s.blocked != g_nc.blocked || s.let_through != g_nc.let_through || s.by_itself != g_nc.by_itself)
         lg("No clothing: undressed %u (failed %u), dressed %u (failed %u, without a press %u); script outfits kept off %u, let through %u",
            s.undressed, s.off_failed, s.dressed, s.on_failed, s.by_itself, s.blocked, s.let_through);
+    if (s.why && s.why != g_nc.why) lg("No clothing: R3 + D-pad Up pressed, nothing done: %s", NC_WHY[s.why <= 5 ? s.why : 0]);
     if (s.off_failed != g_nc.off_failed)
         notify(g_nc_ready < 0 ? "No clothing: the clothes could not be stored (see payload.log), so they stay on."
                               : "No clothing: that did not work this time. Try again in a moment.");
@@ -148,7 +154,14 @@ static void nc_tick(void) {
     g_on[i] = g_cfg[i] = 0;
     phys_rw(g_base + NC_S + offsetof(struct ncst, closing), &zero, 4, 1);
     lg("No clothing row: everybody dressed, now off%s", w ? " (settings.txt NOT written)" : "");
-    notify("No clothing off%s", w ? ", but settings.txt was not written (see payload.log)" : "");
+    if (w) notify("No clothing off, but settings.txt was not written (see payload.log)"); else switched("No clothing off");
 }
-static void nc_new_game(void) { memset(&g_nc, 0, sizeof g_nc); g_nc_ready = 0; }
+/* Every 50 ms: with the row off none of our code sees the buttons, so the log says it. */
+static void nc_pad(void) {
+    uint32_t held = 0;
+    if (g_nc_off_told || phys_rw(g_base + PAD0_HELD, &held, 4, 0) || (held & 0x1400) != 0x1400 || ncr_get() == 1) return;
+    g_nc_off_told = 1;
+    lg("No clothing: R3 + D-pad Up pressed, but %s", ncr_get() ? "its code is not in the game" : "the row is off");
+}
+static void nc_new_game(void) { memset(&g_nc, 0, sizeof g_nc); g_nc_ready = g_nc_off_told = 0; }
 #endif

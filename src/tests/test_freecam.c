@@ -17,7 +17,7 @@
 enum { S_DONE = 1 };
 static uint64_t g_base = 0x119d8000, object; static uint8_t cave[0x80], settings[0x1000], seen[0x80]; static int state = S_DONE, bad_read, writes; static char logged[4096];
 static void lg(const char *f, ...) { va_list v; va_start(v, f); size_t n = strlen(logged); vsnprintf(logged + n, sizeof logged - n, f, v); va_end(v); }
-static void notify(const char *f, ...) { (void)f; }
+static void switched(const char *f, ...) { (void)f; }
 static void check_ran(const char *n, uint32_t c) { (void)n; (void)c; }
 static int group_state(uint64_t b, const struct pgroup *g) { assert(b == g_base && g->l == gFC); return state; }
 static int keyis(const char *k, const char *w) { return !strncmp(k, w, strlen(w)); }

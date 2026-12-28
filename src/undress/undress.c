@@ -52,6 +52,7 @@ enum { PRESS_FRAMES = 30, STORY_FRAMES = 180, STORE_FRAMES = 600, LOAD_FRAMES = 
        SAMPLE_CALLS = 64 };
 enum { PIECES = 40, WORN_MAX = 32, TRIES = 3 };
 enum { NOT_NOW = 0, READY = 1, TOO_MANY = 2 };                    /* what a press would do now */
+enum { NO_L2 = 1, NO_WHEEL = 2, NO_SCRIPTS = 3, NO_BUSY = 4, NO_PLAYER = 5 };       /* why a press was not taken (clothes.h NC_WHY) */
 enum { STORING = 1, TAKING_OFF = 2, PUTTING_ON = 3 };             /* what an accepted press is at */
 #define NO_REQUEST 0xFFFFu
 #define SLOT_DEFAULT 0x9D26590Du                                 /* what the game takes when the current slot is empty */
@@ -95,11 +96,12 @@ struct state {                                                   /* zero in a ne
     struct who who[2];                                           /* +200 Jason, +408 Lucia */
     u32 garments, listed_on, lost;                               /* +610 +614 last look, +618 the load of `flight` failed */
     volatile u32 hold;                                           /* +61C bit n: undressed in a ped of this game that still exists */
+    volatile u32 why;                                            /* +620 the last press was not taken because of ..., 0 = it was */
 };
 _Static_assert(__builtin_offsetof(struct who, list) == 0x28 && sizeof(struct who) == 0x208 &&
                __builtin_offsetof(struct state, loaded) == 0x40 && __builtin_offsetof(struct state, doing) == 0x68 &&
                __builtin_offsetof(struct state, items) == 0x80 && __builtin_offsetof(struct state, who) == 0x200 &&
-               sizeof(struct state) == 0x620, "vipatch.c struct ncst and the console tests read these");
+               __builtin_offsetof(struct state, why) == 0x620, "vipatch.c struct ncst and the console tests read these");
 GAME struct state S;
 
 /* ---- pad manager update, once per frame after the pads were read and before the game makes button events of them.
@@ -109,13 +111,14 @@ void pad(u8 *p) {
     S.frame++;
     S.held = held;
     if (!(held & UP)) S.hide = 0;
-    else if (!(was & UP) && (held & R3) && !(held & L2) && !(UI_FLAGS & UI_WHEEL_OR_PAUSE) &&
-             S.frame - S.ticked <= PRESS_FRAMES) {
-        if (S.ready == READY) {
+    else if (!(was & UP) && (held & R3)) {
+        S.why = held & L2 ? NO_L2 : UI_FLAGS & UI_WHEEL_OR_PAUSE ? NO_WHEEL : S.frame - S.ticked > PRESS_FRAMES ? NO_SCRIPTS :
+                S.ready != NOT_NOW ? 0 : S.doing ? NO_BUSY : NO_PLAYER;
+        if (!S.why && S.ready == READY) {
             S.hide = 1;
             S.pressed_at = S.frame;
             S.pressed++;
-        } else if (S.ready != NOT_NOW) {
+        } else if (!S.why) {
             S.empty++;
         }
     }
