@@ -130,7 +130,7 @@ static void read_files(int list) {        /* the game reads its piece file into 
         put(s + 0x250, 0x2633887D, 4); put(s + 0x258, s + 0x268, 8);
     }
     for (int i = 0; i < 4; i++, k++) { put(record_at(k), OTHER[i], 4); list_add(OTHER[i], (uint32_t)k); }
-    for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0, n[FACE_PIECES] = { 0 }; i < FACES[w].places; i++) if (FACES[w].place[i].kind == FACE_FILE) {
+    for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0, n[FACE_PIECES] = { 0 }; i < FACES[w].places; i++) if (FACES[w].place[i].kind == FACE_VALUE) {
         int h = first_record(w) + FACES[w].place[i].piece;
         uint64_t e = states_at(h) + 0x280 + 0x18 * (uint64_t)++n[FACES[w].place[i].piece];
         put(record_at(h) + 0x30, states_at(h) + 0x280, 8); put(record_at(h) + 0x38, 6, 2);
@@ -296,13 +296,13 @@ int main(void) {
             g_fail_at = 0; assert(!row(o)); build(); assert(g_seen == o); assert(!row(0) && !changed());
             playing(0); row(w); g_writes = 0; g_fail_at = n; g_fail_how = how; assert(!row(0) && row_is() == 0); g_fail_at = 0; second(2); assert(!changed()); build(); assert(!g_seen);
         }
-        /* every write refused from one on, putting back too: a tone alone out of place is mended in the next second or by the next start, with the row on
+        /* every write refused from one on, putting back too: a skin alone out of place is mended in the next second or by the next start, with the row on
            or off; parts of two faces by the next switch of the row */
         for (int from = 0; from < 3; from++) for (int n = 1; n <= F->places; n++) for (int next = 0; next < 3; next++) {
             const int to = from == 2 ? o : from ? 0 : w;
             playing(0); if (from) row(w);
             g_writes = 0; g_fail_at = n; g_fail_how = 2; assert(row(to) == (to ? -1 : 0)); g_fail_at = 0;
-            const int parts = to ? n > 1 && n < F->places - 1 : n > 3;
+            const int parts = to ? n > 1 && n <= F->places - F->skin : n > F->skin + 1;
             if (next) face_new_game();
             if (next == 2) for (int k = 1; k < F->sets; k++) ON(k) = k == w;
             if (!parts) { second(2); build(); assert(g_seen == row_is()); }
@@ -321,7 +321,7 @@ int main(void) {
             for (int off = 0; off < 2 && i; off++) {
                 playing(0); keep(); for (int k = 0; k < F->places; k++) put(number_at(k), VAL(k, (k < i) != off ? w : 0), face_size(&PLACE(k)));
                 static uint8_t mixed[sizeof g_mem]; memcpy(mixed, g_mem, sizeof g_mem);
-                if (i >= F->places - 2) {      /* one face, and only the tone is another one's or half of one: mended, on and off */
+                if (i >= F->places - F->skin) {      /* one face, and only the skin is another one's or half of one: mended, on and off */
                     ON(w) = 1; second(2); build(); assert(g_seen == w && verdict == CHECK_OK);
                     memcpy(g_mem, mixed, sizeof g_mem); face_new_game(); ON(w) = 0; second(2); assert(!changed());
                     continue;
