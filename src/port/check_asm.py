@@ -116,16 +116,22 @@ def check_fps_counter(header):
 
 
 def check_prone(header):
-    """Prone's one site: the game's call there leads to PR_WAS, ours to the start of the cave."""
+    """Prone's calls: the game's lead to what the named address says, ours to the start of the cave or to the entry of the aim cave."""
     lines = body(header, "gPRN")
     if lines is None:
         return
-    (at, *_), (site, _, _) = ROW.findall(lines)
-    old, new = re.search(rf'\{{{site}, 5, "e8([0-9a-f]{{8}})", "e8([0-9a-f]{{8}})"\}}', lines).groups()
-    named = {n: int(v, 16) for n, v in re.findall(r"#define (PR_\w+)\s+(0x[0-9A-F]+)u", header)}
-    to = lambda rel: int(site, 16) + 5 + int.from_bytes(bytes.fromhex(rel), "little", signed=True)
-    if int(site, 16) != named["PR_SITE"] or to(old) != named["PR_WAS"] or to(new) != int(at, 16):
-        raise SystemExit("gPRN: a call does not lead where it should")
+    named = {n: int(v, 16) for n, v in re.findall(r"#define (P[RA]_\w+)\s+(0x[0-9A-F]+)u", header)}
+    rows = {int(a, 16): (old, new) for a, old, new in re.findall(r'\{(0x[\da-f]+),\s*\d+,\s*"([\da-f]+)",\s*"([\da-f]+)"\}', lines)}
+    cave, aim = (at for at, (old, _) in rows.items() if not old.strip("0"))
+    sites = {"PR_SITE": ("PR_WAS", cave), "PA_LIFT": ("PA_ASK", aim), "PA_USE": ("PA_ASK", aim + 0x10),
+             "PA_CLIPS": ("PA_WALK", aim + 0x1A0), "PA_CLIPS2": ("PA_WALK", aim + 0x1A0), "PA_SWEEPS": ("PA_WALK", aim + 0x190), "PA_SWEEPS2": ("PA_WALK", aim + 0x190)}
+    to = lambda at, code: at + 5 + int.from_bytes(bytes.fromhex(code)[1:], "little", signed=True) if len(code) == 10 and code[:2] == "e8" else None
+    if rows.keys() != {cave, aim, *(named[s] for s in sites)}:
+        raise SystemExit("gPRN: its lines are not the two caves and the seven calls")
+    for name, (was, entry) in sites.items():
+        old, new = rows[named[name]]
+        if to(named[name], old) != named[was] or to(named[name], new) != entry:
+            raise SystemExit(f"gPRN: the call at {name} does not lead where it should")
 
 
 def check_relationship(header):
@@ -153,7 +159,7 @@ def check_markers(header):
 
 # Ways into a group's code that are not at the start of one of its lines. None: checked one by one, in check_freecam and check_linked.
 ENTRIES = {"gFC": None, "gNC": None, "gBG": None, "gBP": None, "gW21": (0x26,), "gW32": (0x26,), "gV": (0x0A, 0x1E, 0x51),
-           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,), "gHZ1": (0x29,), "gRL": (0x40,)}
+           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,), "gHZ1": (0x29,), "gRL": (0x40,), "gPRN": (0x10, 0x190, 0x1A0)}
 
 
 def check_sites(folder, header):
@@ -190,6 +196,7 @@ def check_asm(folder, compiled=False):
         ("gWR", [0], "asm/weather_req"),
         ("gYT", [0], "asm/yellow_tint"),
         ("gPRN", [0], "asm/prone"),
+        ("gPRN", [2], "asm/prone_aim"),
         ("gRL", [0], "asm/relationship"),
         ("gSI", [0], "asm/sights"),
         ("gFP", [0], "asm/fps_counter"),
