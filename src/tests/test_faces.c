@@ -69,7 +69,7 @@ static void check_value(const char *n, int ok, const char *f, ...) { noted = n; 
 static int check_late(int *looks, int bad, int most) { *looks = !bad ? 0 : *looks <= most ? *looks + 1 : *looks; return *looks > most; }   /* log_check.h */
 static int g_pid, g_closed;               /* the game closed, and nobody has asked yet */
 __attribute__((unused)) static int own_gone(int pid) { (void)pid; return g_own_gone |= g_closed; }
-static int live_state(const struct pline *l, int n) { assert(l == gLH && n == 3 && g_own && !g_own_gone); return g_hook; }
+static int live_state(const struct pline *l, int n) { assert(l == gLH && n == 3 && !g_own_gone); return g_hook; }
 static int g_other_code;                  /* the cave of the hook is not ours */
 enum { S_ORIG, S_DONE, S_MIXED };
 static int lines_state(const struct pline *l, int n) { assert(l == gLH && n == 1); return g_other_code ? S_MIXED : S_DONE; }
@@ -526,6 +526,9 @@ int main(void) {
     /* any row with somebody else asks for the own memory block at the start of the game, the hook is in it; the own hair and beard do not */
     new_game(); assert(!looks_need_block()); for (int part = 0; part < LH_PARTS && F->part[part]; part++) PART(part, 1) = 1;
     assert(!looks_need_block());
+    /* but they do while an earlier run's hook is in this game, and then its hair goes out */
+    playing(0); assert(!hair_row(LH_HAIR, 3)); memset(g_on, 0, sizeof g_on); face_new_game(); g_own = 0; assert(looks_need_block());
+    g_own_pending = 1; second(5); assert(hair_is(P) == 2); g_own = 1; g_own_pending = 0; second(2); assert(!hair_is(P) && !g_hook && !looks_need_block());
     for (int w = 1; w < F->sets; w++) { new_game(); ON(w) = 1; assert(looks_need_block()); }
     for (int part = 0; part < LH_PARTS && F->part[part]; part++) for (int v = 2; v <= F->sets; v++) { new_game(); PART(part, v) = 1; assert(looks_need_block()); }
     }

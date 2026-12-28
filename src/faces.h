@@ -306,7 +306,8 @@ static void face_check(int who) {
     notify("%s's look: not switched on (see payload.log)", f->who);
 }
 static int face_on(int who) { return face_get(who) > 0 || hair_get(who, LH_HAIR) > 1 || hair_get(who, LH_BEARD) > 1; }      /* a row brings something of somebody else */
-static int looks_need_block(void) { return face_on(FACE_OF_JASON) || face_on(FACE_OF_LUCIA); }      /* at the game's start: the hook is in the own block */
+/* At the start: the hook is in the own block. Also with every row off while an earlier run's hook is in the game: it has to be found to take the hair out. */
+static int looks_need_block(void) { return face_on(FACE_OF_JASON) || face_on(FACE_OF_LUCIA) || live_state(gLH, N_LINES(gLH)) == 1; }
 /* One player a second, in turn: a look is 140 to 190 reads, and no button is looked at meanwhile. */
 static void face_tick(void) {
     static int last;
