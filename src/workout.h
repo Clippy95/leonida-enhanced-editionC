@@ -40,7 +40,7 @@ static int gym_object(uint32_t ref, uint64_t *object) {
     *object = p & 0x00FFFFFFFFFFFFFFull;
     return *object < 0x10000 || *object >> 47 ? -1 : 0;
 }
-/* What saves this person's record is an object of the script that leads to the record. */
+/* What saves this person's record is an object of the script that leads to the record (learned from gabeparra's gta6-phone-menu). */
 static int gym_record(int who, uint64_t *record) {
     static struct { uint64_t name; uint32_t rest[6], ref, pad; } b[256];
     _Static_assert(sizeof b[0] == 0x28, "the game's list of what goes into a save");
