@@ -60,6 +60,8 @@ static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(to
 enum { CHECK_WRONG, CHECK_OK, CHECK_WAITS };
 static void check_value(const char *n, int ok, const char *f, ...) { noted = n; verdict = ok; va_list a; va_start(a, f); vsnprintf(text, sizeof text, f, a); va_end(a); }
 static int check_late(int *looks, int bad, int most) { *looks = !bad ? 0 : *looks <= most ? *looks + 1 : *looks; return *looks > most; }   /* log_check.h */
+static int g_pid, g_closed;               /* the game closed, and nobody has asked yet */
+__attribute__((unused)) static int own_gone(int pid) { (void)pid; return g_own_gone |= g_closed; }
 static int live_state(const struct pline *l, int n) { assert(l == gLH && n == 3 && g_own && !g_own_gone); return g_hook; }
 static int live_write(const struct pline *l, int n, int on) { assert(l == gLH && n == 3 && g_own && !g_own_gone); g_hook = on; return 0; }
 #include "faces.h"
@@ -322,6 +324,8 @@ int main(void) {
     for (int i = 0, was = 0; i < 10; i++, was = g_reads) { g_reads = 0; second(1); assert((g_reads == one[0] || g_reads == one[1]) && g_reads != was); }
     own_numbers(); second(2); P = FACE_OF_JASON; build(); assert(g_seen == 1); P = FACE_OF_LUCIA; build(); assert(g_seen == 2);
     /* the game closes at the first one's write: the other one is not looked at any more */
+    /* it closed during the look at the faces: the hair's writes ask before each of them */
+    for (int off = 0; off < 2; off++) { int w = g_writes; g_closed = 1; hair_put(FACE_OF_JASON, off ? 0 : 3); assert(g_writes == w && g_own_gone); g_closed = g_own_gone = 0; }
     own_numbers(); g_play_s = 0; g_closes = 1; face_early(); assert(g_own_gone); g_closes = g_own_gone = 0;
     own_numbers(); put(number_of(FACE_OF_JASON, 0), 5, 8); g_play_s = 1; second(20); build(); assert(g_seen == 2 && notes == 1 && strstr(told, "Jason's look"));
     puts("Jason's Look and Lucia's Look tests passed");

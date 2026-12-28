@@ -15,9 +15,9 @@ _Static_assert(FACE_N(JASON_SETS) - 1 <= LH_EACH && FACE_N(LUCIA_SETS) - 1 <= LH
 
 static char g_hair_why[96];                /* why the last hair_put could not */
 static int hair_no(const char *why) { snprintf(g_hair_why, sizeof g_hair_why, "%s", why); return -1; }
-static int hair_same(uint32_t at, const void *want, size_t n) {      /* written, and there */
+static int hair_same(uint32_t at, const void *want, size_t n) {      /* written, and there. The look at the face before it takes a while: is the game still open? */
     static uint8_t back[sizeof(struct lh_box)];
-    return !g_own_gone && !phys_rw(g_base + LH_BOX + at, (void *)want, n, 1) && !phys_rw(g_base + LH_BOX + at, back, n, 0) && !memcmp(back, want, n);
+    return !own_gone(g_pid) && !phys_rw(g_base + LH_BOX + at, (void *)want, n, 1) && !phys_rw(g_base + LH_BOX + at, back, n, 0) && !memcmp(back, want, n);
 }
 /* Gives this player the hair of this set (0 = his or her own): 1 = so it is, 0 = not yet, the own memory block is not in the game, -1 = not
    (g_hair_why). The slots never change while the hook can choose one: they are written before anybody is chosen, and that is one write. */
