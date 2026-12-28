@@ -112,11 +112,11 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | No Heat Haze | off | No shimmering air over hot roads and in the distance on hot days. Switched live in the tab. | Yes |
 | No Yellow Tint | off | Takes the yellow-green tint out of hot summer days with a clear or hazy sky. Rain, storms, dark clouds, mist and normal sunny weather keep the game's colors. Switched live in the tab. | Yes |
 | Skip intro logos | off | Skips the Rockstar logo movie. | Yes |
-| On / Off Messages | on | The message when you switch something, such as Freecam or a row in the tab. Off: only `payload.log` has it. Problems, updates and what changes from the next game start are always shown. | Not yet |
+| On / Off Messages | on | The message when you switch something, such as Freecam or a row in the tab. Off: only `payload.log` has it. Problems, updates and what changes from the next game start are always shown. | Yes |
 | Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. See [Update check](#update-check). | Yes |
 | No criminal profile | off | Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when a save loads, and the next save keeps that for good. A good one can still drop to zero. | Yes |
 | No Relationship Loss | off | Losses no longer lower the relationship of Jason and Lucia. The story and the game's own limits still can. The game still shows its broken heart when a loss is held back. Switched live in the tab. | Yes |
-| No Workout | off | Jason and Lucia no longer lose strength and cardio when they skip the gym. Training still counts, and what they have lost already does not come back. If you take Leonida away while this is on, your save keeps the pause until the next training, for a year of game time at most. Switched live in the tab. | Not yet |
+| No Workout | off | Jason and Lucia no longer lose strength and cardio when they skip the gym. Training still counts, and what they have lost already does not come back. If you take Leonida away while this is on, your save keeps the pause until the next training, for a year of game time at most. Switched live in the tab. | Yes |
 | More Map Markers | off | Up to 60 markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work again once fewer than 10 are left. It goes off by itself if the game runs short of map icons. Switched live in the tab. | Yes |
 | Gore Dead Bodies | off | Limbs can still be shot off long after someone died. The game stops that after 10 seconds. | Yes |
 | Dismemberment | 0 | Chance in percent that a bullet takes a limb or the head off. 0 = the game's own chance, 100 = every hit. | Yes (at 100) |
@@ -138,13 +138,13 @@ Limits of Menu Music on 2 (radio):
 - After Photo Studio or the PS button it is silent until you close the menu.
 - A new radio volume counts once you close the menu.
 
-"Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). `PPSA01547` got a shorter test on the same console. 01.002.001 got a shorter test on the same console, without the options that are new in 3.1.0 and 3.2.0. Yes: seen working or measured in the game.
+"Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). `PPSA01547` got a shorter test on the same console. 01.002.001 got a shorter test on the same console, without the options that are new since 3.1.0. Yes: seen working or measured in the game.
 Partly: switched on and checked in the game's memory or the log, not seen on screen.
 
 ### OpenLeonidaMenu
 
 [OpenLeonidaMenu](https://github.com/jamesst20/OpenLeonidaMenu) and Leonida can run in the same game. Tested on 01.003.001 with its version 0.4.1
-and everything in Leonida on that can be on together, Uncensored too. 0.4 worked as well, with Uncensored off.
+and everything in Leonida on that can be on together, Uncensored too. 0.4 worked as well, with Uncensored off, and 0.5.1 in a short test with Leonida 3.3.0.
 
 - Load Leonida first, as always, and the menu when you are in story mode.
 - Both use R3 + D-pad Right and R3 + D-pad Left. If you use First Person or Freecam, choose other buttons in the menu's own Settings:
