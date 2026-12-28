@@ -5,8 +5,9 @@
 ;   CLIPS  the question to the aim clips: the one for aiming with the sights is not made for the pose on his side
 ;   SWEEPS the question to the body poses: lying with a pistol is filed under shooting without aim only, on his side. The clips for aiming
 ;          are made for that pose. Shooting without aim is filed for the pistol only
-; LIFT and USE make the call and turn a no into a yes for the player with a gun of that class, never in first person and never with a
-; scope: there he crouches as the game wants it, as with everything else he can hold. LIFT only while he aims or shoots, and not when jump is
+; LIFT and USE make the call and turn a no into a yes for the player with a gun of that class, never with a scope:
+; there he crouches as the game wants it, as with everything else he can hold. The look at the view (why = 1) was meant to do the same in first
+; person, but on the console he stayed down there, aimed and shot, and it looks good: so it is left as it is. LIFT only while he aims or shoots, and not when jump is
 ; pressed: the game does not stand him up while he aims, so its crouch is his way up.
 ; CLIPS and SWEEPS ask with the game's own keys first and with other ones when those find nothing, only for the player. Who he is (key 3) is
 ; not looked at: the game knows more names than the tables and goes from each to PLAYER by itself. rsi = {u32 room, u32 count, u32 keys[]},
