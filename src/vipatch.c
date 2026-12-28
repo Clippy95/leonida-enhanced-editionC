@@ -1649,7 +1649,8 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
         if (IS_HERE(gSI)) si_tick();
         if (IS_HERE(gRL)) rl_tick();
         gym_tick();
-        face_tick();
+        if (!g_ca.drive) face_tick();       /* not while the cash screen's picker has the pad */
+        if (g_own_gone) break;              /* it closed during the look at the faces' numbers */
         if (IS_HERE(gMK)) mk_tick();
         if (g_own && steering >= 0 && g_on[steering]) {
             uint32_t frames = 0;

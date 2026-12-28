@@ -166,8 +166,8 @@ static int jar_set(int v) { return face_set(FACE_OF_JASON, v); }
 static int lur_get(void) { return face_get(FACE_OF_LUCIA); }
 static int lur_set(int v) { return face_set(FACE_OF_LUCIA, v); }
 static void face_new_game(void) { memset(&g_face, 0, sizeof g_face); }
-/* Once a second. The game may read its files again and with them its own numbers, so with a row on they are looked at every time. With the row off
-   once: an earlier run of Leonida may have left another face. */
+/* The game may read its files again and with them its own numbers, so with a row on they are looked at again and again. With the
+   row off once: an earlier run of Leonida may have left another face. */
 static void face_check(int who) {
     const struct face *f = &FACES[who];
     int want = face_get(who);
@@ -182,7 +182,17 @@ static void face_check(int who) {
     lg("%s's look: %s not in: %s", f->who, f->set[want].name, g_face_why);
     notify("%s's look: not switched on (see payload.log)", f->who);
 }
-static void face_tick(void) { for (int who = 0; who < FACE_PLAYERS; who++) face_check(who); }
+/* One player a second, in turn: a look is 100 to 160 reads, and no button is looked at meanwhile. */
+static void face_tick(void) {
+    static int last;
+    for (int k = 1; k <= FACE_PLAYERS; k++) {
+        int who = (last + k) % FACE_PLAYERS, want = face_get(who);
+        if (want < 0 || (!want && g_face[who].off)) continue;
+        last = who;
+        face_check(who);
+        return;
+    }
+}
 /* Every 50 ms until there is a player: the numbers have to be in before the game builds them for the first time. */
-static void face_early(void) { for (int who = 0; !g_play_s && who < FACE_PLAYERS; who++) if (face_get(who) > 0) face_check(who); }
+static void face_early(void) { for (int who = 0; !g_play_s && !g_own_gone && who < FACE_PLAYERS; who++) if (face_get(who) > 0) face_check(who); }
 #endif

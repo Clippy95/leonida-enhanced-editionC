@@ -15,6 +15,7 @@ static void check(const char *file, const char *call, const char *then) {
     if (strncmp(p, then, strlen(then))) { fprintf(stderr, "%s: after %s stands %.60s\n", file, call, p); assert(!"the game can be gone here"); }
 }
 int main(void) {
+    check("vipatch.c", "if (!g_ca.drive) face_tick();", "if (g_own_gone) break;");
     check("vipatch.c", "face_early();", "if (g_own_gone) { alive = 0; break; }");
     check("vipatch.c", "radio_label_live()) ri_label();", "if (g_own_gone) { alive = 0; break; }");
     check("radio_runtime.h", "    if (g_tab_ready) ri_label();", "if (g_own_gone) return 0;");

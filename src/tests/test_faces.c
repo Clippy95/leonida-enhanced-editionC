@@ -19,7 +19,7 @@
 /* ---- the game's memory */
 static struct { uint64_t at; uint8_t b[0x4000]; } g_mem[4];
 static const uint64_t g_base = 0x7000000, LISTS = 0x20000000, TABLE = 0x21000000, RECORDS = 0x22000000;
-static int g_writes, g_reads, g_stopped, g_dead, g_fail_at, g_fail_how;
+static int g_own_gone, g_writes, g_reads, g_stopped, g_dead, g_fail_at, g_fail_how;
 static uint8_t *mem(uint64_t a, size_t n) {
     for (int i = 0; i < 4; i++) if (a >= g_mem[i].at && a + n <= g_mem[i].at + sizeof g_mem[i].b) return g_mem[i].b + (a - g_mem[i].at);
     return NULL;
@@ -34,6 +34,7 @@ static char logged[512], text[192], told[128]; static int verdict, said, notes; 
 static int phys_rw(uint64_t a, void *b, size_t n, int w) {
     uint8_t *p = mem(a, n);
     g_reads++;
+    assert(!g_own_gone);                   /* never through the page tables of a game that closed */
     if (!p || g_dead) return -1;
     if (!w) { memcpy(b, p, n); return 0; }
     assert(g_stopped);
@@ -44,8 +45,8 @@ static int phys_rw(uint64_t a, void *b, size_t n, int w) {
 static const char *const CFG[] = { LUCIA_FACES(LUCIA_AS) JASON_FACES(JASON_AS) };
 static int cfg_index(const char *k) { int i = 0; while (strcmp(k, CFG[i])) assert(++i < (int)(sizeof CFG / sizeof *CFG)); return i; }
 static void (*g_between)(void);           /* what the game does between our look and the stop */
-static int g_no_stop;
-static int game_stop(void) { if (g_no_stop) return -1; if (g_between) { g_between(); g_between = NULL; } g_stopped = 1; return 0; }
+static int g_no_stop, g_closes;
+static int game_stop(void) { assert(!g_own_gone); if (g_closes) g_own_gone = 1; if (g_no_stop || g_closes) return -1; if (g_between) { g_between(); g_between = NULL; } g_stopped = 1; return 0; }
 static void game_cont(void) { assert(g_stopped); g_stopped = 0; }
 static void lg(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(logged, sizeof logged, f, a); va_end(a); said++; }
 static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(told, sizeof told, f, a); va_end(a); notes++; }
@@ -119,7 +120,7 @@ static void build(void) {             /* a load, a change of clothes */
 static void new_game(void) {
     memset(g_mem, 0, sizeof g_mem);
     g_mem[0].at = (g_base + FACE_LISTS) & ~0xFFFull; g_mem[1].at = LISTS; g_mem[2].at = TABLE; g_mem[3].at = RECORDS;
-    memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_fail_at = g_no_stop = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
+    memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_fail_at = g_no_stop = g_closes = g_own_gone = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
     face_new_game();
 }
 static void second(int seconds) { while (seconds--) { if (g_mem[0].at && g_play_s) g_play_s++; face_tick(); for (int i = 0; i < 20; i++) face_early(); } }
@@ -187,7 +188,7 @@ int main(void) {
     snprintf(row_key, sizeof row_key, "| %s's Look (experimental)", F->who); named("../README.md", row_key, "", ":");
     /* off: nothing is written, and after one look nothing is read either */
     new_game(); second(5); assert(!said); read_files(0); keep(); second(1); g_play_s = 1; build(); assert(g_seen == 0 && !changed() && !g_writes);
-    g_reads = 0; second(100); assert(!g_reads && !notes && !text[0]);
+    second(2); g_reads = 0; second(100); assert(!g_reads && !notes && !text[0]);
 
     for (int w = 1; w < F->sets; w++) {
         const int o = w % (F->sets - 1) + 1;       /* another one */
@@ -205,11 +206,11 @@ int main(void) {
         playing(0); assert(g_seen == 0 && row_is() == 0 && !row(w) && row_is() == w && g_writes == F->places); second(2); assert(g_seen == 0);
         build(); assert(g_seen == w && g_writes == F->places);
         assert(!row(o)); build(); assert(g_seen == o); assert(!row(0)); assert(!changed()); build(); assert(g_seen == 0);
-        g_reads = 0; second(1); g_reads = 0; second(50); assert(!g_reads && !changed());
+        second(2); g_reads = 0; second(50); assert(!g_reads && !changed());
 
         /* Leonida is started again in a running game: the own face when the row is off now, the other one's when it changed */
-        playing(0); row(w); face_new_game(); ON(w) = 0; second(1); assert(!changed());
-        row(w); face_new_game(); ON(w) = 0; ON(o) = 1; second(1); build(); assert(g_seen == o);
+        playing(0); row(w); face_new_game(); ON(w) = 0; second(2); assert(!changed());
+        row(w); face_new_game(); ON(w) = 0; ON(o) = 1; second(2); build(); assert(g_seen == o);
 
         /* a write that fails, or arrives by half: everything goes back, the row too, and the next second it works */
         for (int how = 0; how < 2; how++) for (int n = 1; n <= F->places; n++) {
@@ -274,6 +275,12 @@ int main(void) {
     /* both rows at once: each has its own numbers, and one that cannot go in does not hold the other */
     P = FACE_OF_JASON; new_game(); read_files(0); jar_set(1); lur_set(2); g_on[cfg_index(FACES[FACE_OF_JASON].cfg[1])] = g_on[cfg_index(FACES[FACE_OF_LUCIA].cfg[2])] = 1;
     build(); assert(g_seen == 1); P = FACE_OF_LUCIA; build(); assert(g_seen == 2);
+    /* in play one of them is looked at in a second, never both */
+    int one[2]; g_play_s = 1; second(5); for (int w = 0; w < 2; w++) { g_reads = 0; face_check(w); one[w] = g_reads; }
+    for (int i = 0, was = 0; i < 10; i++, was = g_reads) { g_reads = 0; second(1); assert((g_reads == one[0] || g_reads == one[1]) && g_reads != was); }
+    own_numbers(); second(2); P = FACE_OF_JASON; build(); assert(g_seen == 1); P = FACE_OF_LUCIA; build(); assert(g_seen == 2);
+    /* the game closes at the first one's write: the other one is not looked at any more */
+    own_numbers(); g_play_s = 0; g_closes = 1; face_early(); assert(g_own_gone); g_closes = g_own_gone = 0;
     own_numbers(); put(number_of(FACE_OF_JASON, 0), 5, 8); g_play_s = 1; second(20); build(); assert(g_seen == 2 && notes == 1 && strstr(told, "Jason's look"));
     puts("Jason's Look and Lucia's Look tests passed");
     return 0;
