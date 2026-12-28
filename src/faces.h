@@ -186,7 +186,9 @@ static int face_nth(const struct face *f, int set, int n) {
     const int key = f->places - 1;
     return f->set[set].v[f->place[key].n] == SKIN_TONE ? n : key - n;
 }
-/* Gives Jason or Lucia the numbers of this set: 0 = they are there already, 1 = written, -1 = not (g_face_why). The game stands still meanwhile, so
+#define FACE_REFUSED (-2)
+/* Gives Jason or Lucia the numbers of this set: 0 = they are there already, 1 = written, -1 = not (g_face_why), FACE_REFUSED = not this time: the numbers
+   are known, but the game could not be stopped or did not take a write. The game stands still meanwhile, so
    that it never builds anybody from half a set.
    mix: also when they are a mix, which a Leonida that was ended between two of the writes leaves. */
 static int face_put(const struct face *f, int set, int mix) {
@@ -194,12 +196,12 @@ static int face_put(const struct face *f, int set, int mix) {
     int r, n = 0;
     if (face_look(f, &s, mix)) return -1;
     if (s.set == set) return 0;
-    if (game_stop()) return face_no("the game could not be stopped for the write");
+    if (game_stop()) { face_no("the game could not be stopped for the write"); return FACE_REFUSED; }
     r = face_look(f, &s, mix);
     for (; !r && n < f->places; n++) {
         int i = face_nth(f, set, n);
         if (face_empty(&f->place[i], s.now[i])) continue;
-        if (face_write(&f->place[i], s.at[i], f->set[set].v[f->place[i].n])) r = face_no("%s could not be written", f->place[i].what);
+        if (face_write(&f->place[i], s.at[i], f->set[set].v[f->place[i].n])) { face_no("%s could not be written", f->place[i].what); r = FACE_REFUSED; }
     }
     if (r) for (int bad = 0; n--;) {
         int i = face_nth(f, set, n);
@@ -207,7 +209,7 @@ static int face_put(const struct face *f, int set, int mix) {
         if (face_write(&f->place[i], s.at[i], s.now[i]) && !bad++) lg("%s's look: %s NOT put back", f->who, f->place[i].what);
     }
     game_cont();
-    if (r) return -1;
+    if (r) return r;
     lg("%s's look: the numbers of %s are in now, in place of those of %s%s", f->who, f->set[set].name, s.set < f->sets ? f->set[s.set].name : "more than one person", g_play_s ? FACE_WHEN : "");
     return 1;
 }
@@ -276,15 +278,15 @@ static int hair_check(int who, const int set[LH_PARTS]) {
     return r;
 }
 /* The game may read its files again and with them its own numbers, so with a row on they are looked at again and again. With the
-   row off once: an earlier run of Leonida may have left another face. */
+   row off until they are the own ones: an earlier run of Leonida may have left another face. */
 static void face_check(int who) {
     const struct face *f = &FACES[who];
     int want = face_get(who), r = 0, set[LH_PARTS];
     if (want < 0) return;
     if (want || !g_face[who].off) r = face_put(f, want, 0);
     if (r >= 0 || !want) g_face[who].in = want;
-    if (!want) g_face[who].off |= r >= 0 || g_play_s >= FACE_PLAY_S;
-    int late = check_late(&g_face[who].looks, want && r < 0 && g_play_s >= FACE_PLAY_S, 3);
+    int late = check_late(&g_face[who].looks, (want ? r < 0 : r == -1) && g_play_s >= FACE_PLAY_S, 3);
+    if (!want) g_face[who].off |= r >= 0 || late;          /* numbers nobody knows are left alone, a refused write is tried again */
     hair_wanted(who, set);
     int hair = hair_check(who, set);
     if (!want) return;

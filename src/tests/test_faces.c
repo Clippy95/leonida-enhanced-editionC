@@ -343,6 +343,13 @@ int main(void) {
         playing(0); row(w); face_new_game(); ON(w) = 0; second(2); assert(!changed());
         row(w); face_new_game(); ON(w) = 0; ON(o) = 1; second(2); build(); assert(g_seen == o);
 
+        /* off late in the game, and refused for a while: it goes on until it is done. Numbers that nobody knows end it after four looks */
+        for (int how = 0; how < 2; how++) {
+            playing(0); row(w); if (how) { g_fail_at = 1; g_writes = 0; } else g_no_stop = 1;
+            assert(!row(0)); for (int k = 0; k < 30; k++) { g_writes = 0; second(1); } build(); assert(g_seen == w && !notes);
+            g_no_stop = g_fail_at = 0; second(2); build(); assert(!g_seen && !changed()); g_reads = 0; second(50); assert(!g_reads);
+        }
+        playing(0); put(number_at(0), 5, 8); face_new_game(); second(8); g_reads = said = 0; second(50); assert(!g_reads && !said && !notes);
         /* the hair goes with the face: in with it, another one's, out without a trace; found again by a Leonida that is started later */
         new_game(); g_own = 0; g_own_pending = 1; ON(w) = 1; read_files(0); face_early(); build(); assert(g_seen == w && !hair_is(P)); g_play_s = 1; second(1); assert(verdict == CHECK_WAITS && strstr(text, "not the hair") && !notes);
         g_own_pending = 0; second(2); assert(verdict == CHECK_WRONG);      /* it could not be made */
