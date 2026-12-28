@@ -114,6 +114,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. See [Update check](#update-check). | Yes |
 | No criminal profile | off | Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when a save loads, and the next save keeps that for good. A good one can still drop to zero. | Yes |
 | No Relationship Loss | off | Losses no longer lower the relationship of Jason and Lucia. The story and the game's own limits still can. The game still shows its broken heart when a loss is held back. Switched live in the tab. | Yes |
+| No Workout | off | Jason and Lucia no longer lose strength and cardio when they skip the gym. Training still counts, and what they have lost already does not come back. If you take Leonida away while this is on, your save keeps the pause until the next training, for a year of game time at most. Switched live in the tab. | Not yet |
 | More Map Markers | off | Up to 60 markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work again once fewer than 10 are left. It goes off by itself if the game runs short of map icons. Switched live in the tab. | Yes |
 | Gore Dead Bodies | off | Limbs can still be shot off long after someone died. The game stops that after 10 seconds. | Yes |
 | Dismemberment | 0 | Chance in percent that a bullet takes a limb or the head off. 0 = the game's own chance, 100 = every hit. | Yes (at 100) |

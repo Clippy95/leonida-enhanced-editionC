@@ -78,7 +78,7 @@ dismemberment only has its byte checked: no explosion close to a person was seen
 
 The settings tab has a row for every option: 57 rows in nine sections,
 165 label keys. [layout.py](layout.py) makes the tab of every
-version from 1.2.0's, its code included; [tabrows.py](tabrows.py) adds 37 rows to the relocated data, gives the seven Gyro rows one description each and No Motion Blur a new one.
+version from 1.2.0's, its code included; [tabrows.py](tabrows.py) adds 38 rows to the relocated data, gives the seven Gyro rows one description each and No Motion Blur a new one.
 Weather and Time of Day are own rows ([world_rows.h](../world_rows.h)):
 the two game settings their 1.2.0 versions borrowed stay untouched.
 

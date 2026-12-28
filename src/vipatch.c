@@ -1195,6 +1195,9 @@ static int ytr_set(int v) { return live_set("No Yellow Tint", v); }
 #include "sights.h"
 #include "relationship.h"
 #include "map_markers.h"
+#if HAS_WORLD
+#include "workout.h"
+#endif
 static int exr_get(void) { return live_get("Explosion dismemberment"); }
 static int exr_set(int v) { return live_set("Explosion dismemberment", v); }
 #if HAS_CLOTHES
@@ -1261,6 +1264,7 @@ static const struct orow OROWS[] = {
     { OWNTOG_TITLE_49, OWNTOG_VAL_49, "vip_water_sun", "Water sun fix", { "Water sun fix" }, NULL, wsr_get, wsr_set },
     { OWNTOG_TITLE_33, OWNTOG_VAL_33, "vip_no_criminal_profile", "No criminal profile", { "No criminal profile" }, NULL, NULL, NULL },
     { OWNTOG_TITLE_60, OWNTOG_VAL_60, "vip_no_relationship_loss", "No relationship loss", { "No relationship loss" }, NULL, rlr_get, rlr_set },
+    { OWNTOG_TITLE_59, OWNTOG_VAL_59, "vip_no_workout", "No workout", { "No workout" }, NULL, gmr_get, gmr_set },
     { OWNTOG_TITLE_61, OWNTOG_VAL_61, "vip_more_map_markers", "More map markers", { "More map markers" }, NULL, mkr_get, mkr_set },
     { OWNTOG_TITLE_34, OWNTOG_VAL_34, "vip_atm_steps", "ATM cash steps", { "ATM cash steps" }, NULL, atm_get, atm_set },
     { OWNTOG_TITLE_51, OWNTOG_VAL_51, "vip_cash_keypad", "Cash keypad", { "Cash keypad" }, NULL, kpr_get, kpr_set },
@@ -1626,6 +1630,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
     cf_reset();
     world_new_game();
     rl_new_game();
+    gym_new_game();
     mk_new_game();
     ca_reset();
     look_new_game();
@@ -1652,6 +1657,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
         if (IS_HERE(gPRN)) pr_tick();
         if (IS_HERE(gSI)) si_tick();
         if (IS_HERE(gRL)) rl_tick();
+        gym_tick();
         if (IS_HERE(gMK)) mk_tick();
         if (g_own && steering >= 0 && g_on[steering]) {
             uint32_t frames = 0;
