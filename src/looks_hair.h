@@ -1,8 +1,8 @@
 /* Jason's Look and Lucia's Look: the other person's own hair, beard and hair colour, the payload's side of asm/looks_hair.asm. Included by faces.h.
    A cut in a save is a piece number many people wear, so its record stays as it is. The hook gives the numbers of the drawing to Jason or Lucia
    alone, when the game dresses them. The save and the clothes keep their own piece numbers: with the row off the next load or change of clothes
-   brings their own hair back. A cut also paints short hair on the skin; that picture goes with it. Who has no beard gets none, there is no piece to
-   draw it for. */
+   brings their own hair back. A cut also paints short hair on the skin; that picture goes with it. Who wears no beard piece gets none, there is
+   nothing to draw it for; a shaven Jason may wear one that draws nothing, and then he gets it. */
 #ifndef LEONIDA_LOOKS_HAIR_H
 #define LEONIDA_LOOKS_HAIR_H
 
