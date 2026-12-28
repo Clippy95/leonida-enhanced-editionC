@@ -25,6 +25,7 @@ static uint8_t *mem(uint64_t a, size_t n) {
 }
 static uint64_t piece(uint64_t at) { assert(g_pieces < 16); g_mem[g_pieces++].at = at; return at; }
 static void put32(uint64_t a, uint32_t v) { memcpy(mem(a, 4), &v, 4); }
+static uint64_t get64(uint64_t a) { uint64_t v; memcpy(&v, mem(a, 8), 8); return v; }
 static void put64(uint64_t a, uint64_t v) { memcpy(mem(a, 8), &v, 8); }
 static int32_t get32(uint64_t a) { int32_t v; memcpy(&v, mem(a, 4), 4); return v; }
 
@@ -175,7 +176,23 @@ int main(void) {
     new_game(); g_between = out_1; assert(!gmr_set(1));
     assert(timer(0, 1) < 0 && end_of(0, 3) == g_now + 16 * HOUR && end_of(0, 0) == g_now + GYM_FAR && end_of(0, 2) == 1561939200 + 7 * HOUR);
 
-    /* what is not as we know it is not touched, on or off, and the row says so */
+    /* the row is switched before their records are there, or while one is missing: it stays as switched, and each follows once it is there */
+    for (int gone = 0; gone < 3; gone++) {
+        uint64_t list[2];
+        new_game(); g_play_s = gone == 2 ? 0 : 5;
+        for (int w = 0; w < 2; w++) { list[w] = get64(g_rec[w] + 0x70); if (gone == 2 || w == gone) put64(g_rec[w] + 0x70, 0); }
+        assert(!gmr_set(1) && gmr_get() == 1 && strstr(logged, gone == 2 ? "of both cannot" : "of one of them cannot"));
+        for (int w = 0; w < 2; w++) put64(g_rec[w] + 0x70, list[w]);
+        g_play_s = 5; gym_tick(); assert(verdict == CHECK_OK); for (int w = 0; w < 2; w++) assert(end_of(w, 0) == g_now + GYM_FAR);
+        g_play_s = gone == 2 ? 0 : 5;
+        for (int w = 0; w < 2; w++) if (gone == 2 || w == gone) put64(g_rec[w] + 0x70, 0);
+        assert(!gmr_set(0) && !gmr_get()); g_play_s = 5; gym_tick();
+        for (int w = 0; w < 2; w++) put64(g_rec[w] + 0x70, list[w]);
+        g_play_s = 10; gym_tick(); for (int w = 0; w < 2; w++) for (uint32_t k = 0; k < GYM_BOTH; k++) assert(end_of(w, k) == g_now + 72 * HOUR);
+        for (int w = 0; w < 2; w++) timer_set(w, 0, g_now + GYM_FAR);        /* once: after that off only reads */
+        g_play_s = 15; keep(); gym_tick(); assert(!changed());
+    }
+    /* what is not as we know it is not touched, on or off, and the log says so */
     for (int bad = 0; bad < 13; bad++) {
         new_game();
         switch (bad) {
@@ -194,11 +211,10 @@ int main(void) {
         case 12: put32(g_arr[0] + 0x30, 0x80000000u); break;        /* an end no clock can reach */
         }
         keep(); gym_move(0, 1); gym_move(0, 0); assert(!changed() && !g_writes && !g_stopped);
-        assert(gmr_set(1) == -1 && gmr_get() == 0);
-        for (uint32_t k = 0; k < GYM_BOTH; k++) assert(end_of(1, k) - g_now <= 72 * HOUR);   /* refused: Lucia is not left held */
-        g_on[0] = 1; g_play_s = 5; gym_tick(); assert(verdict == CHECK_WAITS && strstr(text, bad == 9 || bad == 10 || bad == 11 ? "both" : "one of them"));
+        assert(!gmr_set(1) && gmr_get() == 1 && strstr(logged, "cannot be read now"));
+        g_play_s = 5; gym_tick(); assert(verdict == CHECK_WAITS && strstr(text, bad == 9 || bad == 10 || bad == 11 ? "both" : "one of them"));
     }
-    new_game(); g_dead = 1; assert(gmr_set(1) == -1); g_play_s = 5; gym_tick(); assert(!said || strstr(logged, "row"));
+    new_game(); g_dead = 1; assert(!gmr_set(1)); g_play_s = 5; gym_tick(); assert(!said || strstr(logged, "row"));
     /* not in the game yet, and between two looks: no read at all */
     new_game(); g_on[0] = 1; g_reads = 0; g_play_s = 0; gym_tick(); g_play_s = 6; gym_tick(); assert(!g_reads);
     puts("No Workout tests passed");
