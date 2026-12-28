@@ -13,8 +13,8 @@
 static const struct { uint32_t val; const char *name; } RP_ROWS[] = {   /* in the order of tabrows.py PICTURES */
     { OWNTOG_VAL_15, "Color Filter" }, { OWNTOG_VAL_48, "Jason's Look" }, { OWNTOG_VAL_57, "Lucia's Look" },
 };
-enum { RP_N = sizeof RP_ROWS / sizeof RP_ROWS[0], RP_BYTES = RP_W * RP_H * 4, RP_TRIES = 5 };
-_Static_assert(PIC_ROWS + (int)RP_N <= PIC_N, "own_pic.h PIC_N");
+enum { RP_N = sizeof RP_ROWS / sizeof RP_ROWS[0], RP_BYTES = RP_W * RP_H * 4, RP_PIECE = RP_W * 4 * IC_ROWS, RP_TRIES = 5 };
+_Static_assert(PIC_ROWS + (int)RP_N <= PIC_N && RP_BYTES % RP_PIECE == 0, "own_pic.h PIC_N, whole pieces");
 enum { RP_NONE, RP_LOADS, RP_READY };              /* bp_shown.on, for asm/row_pic.asm: no picture; it is being made; it can be shown */
 #define RP_NAME "Pictures in Settings"
 static struct {                                    /* the game this belongs to */
@@ -55,8 +55,14 @@ static uint64_t rp_memory(const struct bp_shown *t, int i) {
     if (t->game[0]) return t->game[0] == mem ? mem : 0;
     if (rc_rd(t->image + 0x38, &plane, 8) || !plane || rc_rd(plane, &d, sizeof d) || !d.data || d.w != RP_W || d.h != RP_H) return 0;
     for (int y = 0; y < RP_H; y++)
-        if (rc_rd(d.data + (uint64_t)y * d.pitch, a, sizeof a) || rc_rd(mem + (uint64_t)y * sizeof b, b, sizeof b) || memcmp(a, b, sizeof a)) return 0;
+        if ((!(y % IC_ROWS) && own_gone(g_pid)) || rc_rd(d.data + (uint64_t)y * d.pitch, a, sizeof a) || rc_rd(mem + (uint64_t)y * sizeof b, b, sizeof b) || memcmp(a, b, sizeof a)) return 0;
     return BP_PUT_OF(PIC_ROWS + i, game[0], mem) ? 0 : mem;
+}
+/* g_rp_px into the texture's memory, asking for the closing game before each piece (ic_fill_with). 0 = all of it is in */
+static int rp_write(uint64_t mem) {
+    for (uint32_t at = 0; at < RP_BYTES; at += RP_PIECE)
+        if (own_gone(g_pid) || phys_rw(mem + at, g_rp_px + at, RP_PIECE, 1)) return -1;   /* a page each: not kernel_proc_copyin (ic_fill_with) */
+    return 0;
 }
 static void rowpic_tick(void) {
     static struct bp_state s;
@@ -85,7 +91,8 @@ static void rowpic_tick(void) {
             continue;
         }
         rp_pixels(i, v);
-        if (own_gone(g_pid) || phys_rw(mem, g_rp_px, RP_BYTES, 1)) continue;   /* a page each: not kernel_proc_copyin (ic_fill_with) */
+        g_rp.of[i].shows = 0;                      /* a write that ends half way leaves pixels of two settings */
+        if (rp_write(mem)) continue;
         g_rp.of[i].shows = (int)v + 1; g_rp.of[i].tries = 0;
         if (t->on != RP_READY && !rp_on(i, RP_READY)) lg("%s: %s has its own", RP_NAME, RP_ROWS[i].name);
     }

@@ -30,7 +30,8 @@ static uint64_t ic_check_tex_of(const char *who, uint64_t img, uint64_t tex, int
     }
     return g;
 }
-/* h rows of RGBA into an image the game made; 0 = done */
+/* h rows of RGBA into an image the game made; 0 = done. It asks for the closing game every 32 rows: no more than 64 KB go through the page tables of one that has closed */
+enum { IC_ROWS = 32 };
 static int ic_fill_with(const char *who, uint64_t img, const uint8_t *src, int w, int h) {
     static uint8_t row[2048];
     const size_t n = (size_t)w * 4;
@@ -44,6 +45,7 @@ static int ic_fill_with(const char *who, uint64_t img, const uint8_t *src, int w
     if (rc_rd(img + 0x10, &link, 8) || link) { lg("%s: image %llx already has a texture %llx: not used", who, (unsigned long long)img, (unsigned long long)link); return -1; }
     int bgra = !access(RADIO_DIR "/icon-bgra.txt", F_OK);
     for (int r = 0; r < h; r++) {               /* pixels BEFORE the texture is made from them */
+        if (!(r % IC_ROWS) && own_gone(g_pid)) return -1;
         memcpy(row, src + (size_t)r * n, n);
         if (bgra) for (size_t x = 0; x < n; x += 4) { uint8_t t = row[x]; row[x] = row[x + 2]; row[x + 2] = t; }
         /* phys_rw, not kernel_proc_copyin: when the last row crosses into a new page, copyin zeroed the heap header

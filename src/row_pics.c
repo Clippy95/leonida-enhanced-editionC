@@ -12,6 +12,8 @@ struct row_jpg { const uint8_t *data; uint32_t n; };
 #define STBI_NO_STDIO
 #define STBI_NO_LINEAR
 #define STBI_NO_HDR
+#define STBI_NO_THREAD_LOCALS             /* no pthread_key_* imports; one thread uses it */
+#define STBI_ASSERT(x) ((void)0)          /* no abort() import */
 #include "radio/third_party/stb_image.h"
 #pragma GCC diagnostic pop
 

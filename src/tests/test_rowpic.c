@@ -35,9 +35,13 @@ static void check_value(const char *n, int ok, const char *f, ...) { assert(!str
 
 /* the payload's way into the game: counted, may fail, and the game may close at any of them. After that not one more is allowed */
 static int g_own = 1, g_tab_ready = 1, g_only_tab, gone, closes, fails, steps;
+static int quiet; static size_t late[2], most_late[2];  /* quiet: it closes behind this step, which nobody sees until they ask: the bytes read and written after that */
 static int own_gone(pid_t p) { (void)p; return gone; }
-static int way(void) { assert(!gone); steps++; if (closes && !--closes) { gone = 1; return -1; } return fails && !--fails ? -1 : 0; }
-static int phys_rw(uint64_t a, void *b, size_t n, int w) { if (way()) return -1; if (w) memcpy((void *)(uintptr_t)a, b, n); else memcpy(b, (void *)(uintptr_t)a, n); return 0; }
+static int way(size_t n, int w) {
+    if (quiet && gone) { late[w] += n; if (late[w] > most_late[w]) most_late[w] = late[w]; return 0; }
+    assert(!gone); steps++; if (closes && !--closes) { gone = 1; return -1; } if (quiet && steps == quiet) gone = 1; return fails && !--fails ? -1 : 0;
+}
+static int phys_rw(uint64_t a, void *b, size_t n, int w) { if (way(n, w)) return -1; if (w) memcpy((void *)(uintptr_t)a, b, n); else memcpy(b, (void *)(uintptr_t)a, n); return 0; }
 static int rc_rd(uint64_t a, void *b, size_t n) { return phys_rw(a, b, n, 0); }
 static int rc_wr(uint64_t a, const void *b, size_t n) { return phys_rw(a, (void *)(uintptr_t)b, n, 1); }
 static int taken;                                  /* another mod's code is at the site of this group's first call */
@@ -50,7 +54,7 @@ static int live_state(const struct pline *l, int n) {
 }
 static int no_write;
 static int live_write(const struct pline *l, int n, int on) {
-    static uint8_t b[2048]; (void)on; if (no_write || way()) return -1;
+    static uint8_t b[2048]; (void)on; if (no_write || way(0, 1)) return -1;
     for (int i = 0; i < n; i++) { hexb(l[i].new_, b, sizeof b); memcpy(at(l[i].rva), b, l[i].n); }
     return 0;
 }
@@ -141,7 +145,7 @@ static void new_game(void) {
     static uint8_t b[2048];
     for (int i = 0; i < nimages; i++) free(planes[i].data);
     for (int i = 0; i < ntextures; i++) free(gpus[i].mem);
-    g_pid++; next_leonida(); gone = closes = closes_meanwhile = fails = taken = no_write = no_image = no_texture = odd_memory = nimages = ntextures = decoded = size_calls = texture_calls = wraps = 0; g_own = g_tab_ready = 1; g_only_tab = 0;
+    g_pid++; next_leonida(); gone = closes = closes_meanwhile = quiet = fails = taken = no_write = no_image = no_texture = odd_memory = nimages = ntextures = decoded = size_calls = texture_calls = wraps = 0; g_own = g_tab_ready = 1; g_only_tab = 0;
     memset(menu, 0, sizeof menu); memset(at(BP_S), 0, sizeof(struct bp_state)); g_log[0] = g_check[0] = 0;
     for (int i = 0; i < (int)N_LINES(gRP); i++) { hexb(gRP[i].orig, b, sizeof b); memcpy(at(gRP[i].rva), b, gRP[i].n); }
     for (int i = 0; i < (int)N_LINES(gBP); i++) { hexb(gBP[i].orig, b, sizeof b); memcpy(at(gBP[i].rva), b, gBP[i].n); }
@@ -235,6 +239,11 @@ int main(void) {
         if (k) { assert(gone && !SAYS("none") && !SAYS("GONE")); continue; }
         for (int i = 0; i < RP_N; i++) assert(!menu[i].name || !menu[i].g || shows(i, i ? 0 : 7));
     }
+    /* the game closes and every read and write goes on working, as with freed page tables: at most 32 rows more are written, and as many compared */
+    for (int n = 1; n < most; n++) { new_game(); late[0] = late[1] = 0; steps = 0; quiet = n; second(1); if (!gone) open_page(); set(0, 7); second(24); assert(gone); }
+    assert(most_late[1] <= RP_PIECE && most_late[0] <= 2 * RP_PIECE + 256);
+    /* a write ends half way and the setting goes back to the one before: that one is written again */
+    for (int n = 1; n < 30; n++) { new_game(); second(1); open_page(); second(20); set(0, 7); fails = n; second(1); fails = 0; set(0, 0); second(30); assert(shows(0, 0)); }
     printf("%d rows have pictures, looked at with %d reads and writes that fail or see the game close\n", RP_N, most);
     return 0;
 }
