@@ -2,9 +2,9 @@
 #ifndef LEONIDA_PRONE_H
 #define LEONIDA_PRONE_H
 
-#define PR_BOX 0xE81B1C0u
-struct pr_box { uint32_t done, first, from, until, calls, downs, ups, button, held, moved, when, again; };   /* asm/prone.asm */
-_Static_assert(sizeof(struct pr_box) == 0x30 && offsetof(struct pr_box, calls) == 0x10, "layout of asm/prone.asm");
+#define PR_BOX 0xE81D340u
+struct pr_box { uint32_t done, first, from, until, calls, downs, ups, button, held, moved, when, again, last; };   /* asm/prone.asm */
+_Static_assert(sizeof(struct pr_box) == 0x34 && offsetof(struct pr_box, calls) == 0x10, "layout of asm/prone.asm");
 #define PR_AIM 0xE81D300u
 struct pr_aim { uint32_t let, asked, empty, why, own, who; };                      /* asm/prone_aim.asm */
 _Static_assert(sizeof(struct pr_aim) == 0x18, "layout of asm/prone_aim.asm");

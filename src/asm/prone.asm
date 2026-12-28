@@ -3,6 +3,8 @@
 ; The first tap is the game's own crouch action, in the list this function reads right behind the site: so it counts only where that button
 ; means crouch. The button is learned from it: the one that went down or up just before. The second tap is that button going down again,
 ; because the game holds its own second action back for 776 ms when he stood. An action within the 400 ms counts as a second tap too.
+; An action that comes so soon after the last one while the button did not move is that late answer to an old press: no tap, and nothing
+; is learned from it.
 ; The game can still lie down: its stance function has the code, crawling and the animation are there, only nothing ever allows it.
 ; Site PR_SITE (`call PR_WAS` in that function, which runs once a frame for the player on foot) -> call here. This makes the call
 ; itself and keeps its al. After a call every register but rax, rbx, rbp and r12-r15 is free; bl is set anew right behind the call.
@@ -12,7 +14,8 @@
 ;   PR_LIE     past "not allowed" with bl 0: the game itself decides (standing still enough?) and lies him down
 ;   PR_STAND   the game's own "stand up" at the function's end
 ;   PR_END     the function's way out: for 700 ms after a double tap, and at least 900 ms after its first tap, nothing here changes his
-;              stance, so what the game makes of the second tap, even that late, cannot undo it
+;              stance, so what the game makes of the second tap, even that late, cannot undo it. The game's action comes when the
+;              button is let go: while it is still held the time goes on
 ; Lying and standing are only wishes: his animations take them up, and there the game asks once more whether he may (0xDFF140,
 ; 01.002.001: 0xA38420) before his stance changes, in this frame or the next.
 ; A double tap counts only when the first tap changed his stance: where he may not crouch nothing happens. A second tap that comes before
@@ -22,7 +25,7 @@
 BITS 64
 DEFAULT REL
 %define CAVE   0xE81B000
-%define S      0xE81B1C0          ; struct pr_box, prone.h; zero when the own block is made
+%define S      0xE81D340          ; struct pr_box, prone.h; zero when the own block is made
 %define DONE   0x00               ; u32 the crouch action in the last frame, 0 = not done; the game can leave one done for a second frame
 %define FIRST  0x04               ; u32 time of the first tap, ms
 %define FROM   0x08               ; u32 his stance at that tap + 1, 0 = none that counts
@@ -35,9 +38,12 @@ DEFAULT REL
 %define MOVED  0x24               ; u32 the buttons that went down or up the last time
 %define WHEN   0x28               ; u32 that time, ms
 %define AGAIN  0x2C               ; u32 1 = tapped again, his stance has not changed yet
+%define LAST   0x30               ; u32 the time that button went down or up, ms
 %define TWICE  400                ; ms from the first tap to the second
 %define NEAR   100                ; ms from the button to the game's action
 %define LONGEST TWICE + 700
+%define LATE   900                ; ms from one action to the next: the game's late one is within it
+%define AFTER  150                ; ms after the second tap is let go: the game's action is over then
 %define PAD_SIZE 0x5C0
 %define CROUCH 0x4830A7C7         ; the action: its input is INPUT_DUCK in the game's playeractions
 ORG CAVE
@@ -60,7 +66,10 @@ ORG CAVE
         mov     [r8 + HELD], r10d
         xor     edx, r10d
         jz      .same
-        mov     ecx, esi
+        test    edx, [r8 + BUTTON]
+        jz      .other
+        mov     [r8 + LAST], esi
+.other: mov     ecx, esi
         sub     ecx, [r8 + WHEN]
         mov     [r8 + WHEN], esi
         cmp     ecx, NEAR
@@ -84,7 +93,7 @@ ORG CAVE
         sub     edi, esi
         dec     edi
         cmp     edi, LONGEST
-        jb      .end                    ; no tap counts either, and after them the last one is too old
+        jb      .rest                   ; no tap counts either, and after them the last one is too old
         lea     r9d, [r15 + 1]
         mov     edi, esi
         sub     edi, [r8 + FIRST]
@@ -93,7 +102,18 @@ ORG CAVE
         test    edx, edx
         jnz     .pad
 
-        mov     ecx, esi                ; the game's action
+        cmp     dword [r8 + BUTTON], 0  ; the game's action
+        je      .learn
+        cmp     edi, LATE
+        jae     .learn
+        mov     ecx, esi
+        sub     ecx, [r8 + LAST]
+        cmp     ecx, NEAR
+        jbe     .learn
+        mov     [r8 + FIRST], esi       ; the late one
+        and     dword [r8 + FROM], 0
+        ret
+.learn: mov     ecx, esi
         sub     ecx, [r8 + WHEN]
         cmp     ecx, NEAR
         ja      .known
@@ -115,10 +135,11 @@ ORG CAVE
 
 .pad:   mov     ecx, [r8 + FROM]
         mov     r11d, [r8 + FIRST]
-        test    r10d, [r8 + BUTTON]
+        and     r10d, [r8 + BUTTON]
         jz      .waits
         cmp     edi, TWICE
         ja      .game
+        mov     [r8 + BUTTON], r10d     ; more than one was kept: it is this one
         mov     dword [r8 + AGAIN], 1
 .waits: cmp     dword [r8 + AGAIN], 0
         je      .game
@@ -134,7 +155,7 @@ ORG CAVE
         ja      .forget                 ; there was none, or he did something else then
         and     dword [r8 + AGAIN], 0
         lea     edi, [rsi + 700]
-        add     r11d, 900
+        add     r11d, LATE
         mov     edx, r11d
         sub     edx, edi
         cmovg   edi, r11d
@@ -152,5 +173,14 @@ ORG CAVE
         jz      .end                    ; he stands already
         GO(PR_STAND)
         ret
+.rest:  mov     ecx, [r8 + BUTTON]
+        test    ecx, [r8 + HELD]
+        jz      .end
+        blsr    ecx, ecx
+        jnz     .end                    ; more than one is kept: the other one may be held for long
+        cmp     edi, AFTER
+        jae     .end
+        lea     edi, [rsi + AFTER]
+        mov     [r8 + UNTIL], edi
 .end:   GO(PR_END)
         ret

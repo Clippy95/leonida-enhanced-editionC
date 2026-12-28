@@ -122,7 +122,7 @@ int main(void) {
     uint8_t *m = mmap(NULL, 0xE840000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     assert(m != MAP_FAILED);
     g_base = (uint64_t)(uintptr_t)m; g_site = g_base + PR_SITE;
-    assert(gPRN[1].rva == PR_SITE && gPRN[1].n == 5 && gPRN[0].rva + gPRN[0].n <= PR_BOX && gPRN[2].rva + gPRN[2].n <= PR_AIM);
+    assert(gPRN[1].rva == PR_SITE && gPRN[1].n == 5 && gPRN[0].rva + gPRN[0].n <= 0xE81B200 && gPRN[2].rva + gPRN[2].n <= PR_AIM);
     uint8_t to_c[12] = { 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0 }; uint64_t f = (uint64_t)(uintptr_t)(void *)&forbids;
     memcpy(to_c + 2, &f, 8); memcpy(at(PR_WAS), to_c, sizeof to_c);
     const uint32_t places[] = { PR_SITE + 5, PR_LIE, PR_STAND, PR_END };
@@ -193,8 +193,29 @@ int main(void) {
                 int w = console(ms, t < hold || (t >= gap && t < gap + hold), more == 1 ? 0x100001 : more == 2 && t > 100 && t < 130 + gap / 2 ? 1 : 0);
                 if (w == LIE || w == STAND || (from == 2 && w == END && !way)) { assert(!when); when = t; way = w; assert(t >= gap && t < gap + 3 * ms); }
             }
-            assert(when && stance == (from == 2 ? 0u : 2u) && BOX.downs == (from != 2) && BOX.ups == (from == 2) && (more || BOX.button == crouches[b]));
+            assert(when && stance == (from == 2 ? 0u : 2u) && BOX.downs == (from != 2) && BOX.ups == (from == 2) && BOX.button == crouches[b]);
         }
+    /* the second press held long: down (or up) with the press, and he stays when it is let go; one more tap after it is the game's again */
+    for (uint32_t from = 0; from < 3; from++) for (uint32_t hold = 100; hold <= 3000; hold += 100) for (uint32_t ms = 16; ms <= 40; ms += 8) for (int l = 0; l < 3; l++) {
+        fresh(from); late = l; uint32_t end = 250 + hold;
+        for (uint32_t t = 0; t < end + 1500; t += ms) console(ms, t < 80 || (t >= 250 && t < end), t % 700 < 100 ? 0x100001 : 0);
+        assert(stance == (from == 2 ? 0u : 2u) && BOX.downs == (from != 2) && BOX.ups == (from == 2) && BOX.button == 0x20);
+        for (uint32_t t = 0; t < 1500; t += ms) assert(console(ms, t < 80, 0) == GAME);
+        assert(stance == 1);
+    }
+    /* two and three slow taps from standing with another button tapped all the time: the game's late second action teaches nothing and is no tap */
+    for (uint32_t gap = 480; gap <= 760; gap += 20) for (uint32_t taps = 2; taps <= 3; taps++) for (uint32_t other = 0; other <= 240; other += 20) for (uint32_t at0 = 0; at0 < other + 20; at0 += 20)
+        for (uint32_t ms = 16; ms <= 32; ms += 8) {
+            fresh(0); late = (int)ms / 8 - 2; for (uint32_t t = 0; t < 1500; t += ms) console(ms, t < 60, 0);
+            for (uint32_t t = 0; t < 1500; t += ms) console(ms, t < 60, 0);
+            assert(!stance && BOX.button == 0x20);
+            for (uint32_t t = 0; t < 4000; t += ms) assert(console(ms, t % gap < 60 && t / gap < taps, t > 200 && other && (t + at0) % other < 60 ? 0x4000 : 0) == GAME);
+            assert(stance == (taps & 1) && !BOX.downs && !BOX.ups && BOX.button == 0x20);
+        }
+    /* another control scheme: the first crouch with it teaches the new button, a double tap works at once */
+    fresh(0); for (uint32_t t = 0; t < 1500; t += 25) console(25, t < 75, 0);
+    button = 0x200; for (uint32_t t = 0; t < 2500; t += 25) console(25, t < 75 || (t >= 200 && t < 275), 0);
+    assert(stance == 2 && BOX.downs == 1 && BOX.button == 0x200);
     /* one tap, short or long; two that are slow; another button second: the game's */
     for (uint32_t from = 0; from < 3; from++) for (uint32_t hold = 40; hold < 1500; hold += 200) {
         fresh(from); for (uint32_t t = 0; t < 4000; t += 25) assert(console(25, t < hold, 1) == GAME); assert(stance == (from == 1 ? 0u : 1u) && !BOX.downs && !BOX.ups);
