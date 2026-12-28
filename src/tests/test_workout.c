@@ -32,6 +32,7 @@ static int32_t get32(uint64_t a) { int32_t v; memcpy(&v, mem(a, 4), 4); return v
 /* ---- vipatch.c, live_code.h and log_check.h on this memory */
 static int g_on[1];
 static long g_play_s;
+static int g_only_tab;
 static char logged[512], text[192]; static int verdict, said;
 static int phys_rw(uint64_t a, void *b, size_t n, int w) {
     uint8_t *p = mem(a, n);
@@ -203,6 +204,14 @@ int main(void) {
         play(4); assert(get32(skill(0, GYM_CARDIO) + SESSIONS) == 0);
     }
     new_game(); timer_set(0, 0, g_now + 120 * HOUR); keep(); gym_tick(); assert(!changed());
+    /* a safe start puts the row to off by itself: the timers stay a year ahead, also when the row is switched in it, and the log says so */
+    new_game(); gmr_set(1); play(1); g_on[0] = 0; g_only_tab = 1; keep(); g_writes = 0;
+    for (int i = 0; i < 3; i++) { g_play_s += GYM_EVERY; gym_tick(); assert(!changed() && !g_writes); }
+    for (int v = 1; v >= 0; v--) {
+        assert(!gmr_set(v) && gmr_get() == v && !changed() && strstr(logged, "a safe start leaves")); g_play_s += GYM_EVERY; gym_tick(); assert(!changed());
+        if (v) assert(verdict == CHECK_WAITS && strstr(text, "a safe start leaves"));
+    }
+    pass(100 * 24 * HOUR); assert(same(2, 1) && !g_writes); g_only_tab = 0; gmr_set(1); assert(g_writes == 4);   /* and the next start puts the year back */
     /* what is not as we know it is not touched, on or off, and the log says so */
     for (int bad = 0; bad < 13; bad++) {
         new_game();

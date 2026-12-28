@@ -4,7 +4,7 @@
    hours ahead. Here the end is moved a year ahead instead: scripts skip hours and days at once, and the script looks only after the skip.
    Only a timer that is in the list is moved. The script takes it out when a level is reached and puts it back after the cooldown. Levels, sessions
    and all other timers stay the game's. Off: any timer that far ahead gets 72 hours from now, whenever one is seen, so that a save made with the row on
-   and loaded later loses the pause too. */
+   and loaded later loses the pause too. A safe start only reads: every row stands on off there, whatever the player chose. */
 #ifndef LEONIDA_WORKOUT_H
 #define LEONIDA_WORKOUT_H
 
@@ -88,7 +88,7 @@ static int gym_move(int who, int on) {
     int due = 0, r = 0;
     if (gym_now(&now) || gym_read(who, &g)) return -1;
     for (int k = 0; k < GYM_BOTH; k++) due |= gym_due(&g, k, now, on);
-    if (!due) return 0;
+    if (!due || g_only_tab) return 0;
     if (game_stop()) return -1;
     if (gym_now(&now) || gym_read(who, &g)) r = -1;
     end = now + (on ? GYM_FAR : GYM_BACK);
@@ -104,7 +104,8 @@ static int gmr_set(int v) {
     if (i < 0) return -1;
     g_on[i] = v;
     for (int who = 0; who < 2; who++) bad += gym_move(who, v) != 0;
-    if (bad) lg("No Workout row: the training of %s cannot be read now: looked at again in the game", bad == 2 ? "both" : "one of them");
+    if (g_only_tab) lg("No Workout row: a safe start leaves the training timers as they are, it counts from the next start on");
+    else if (bad) lg("No Workout row: the training of %s cannot be read now: looked at again in the game", bad == 2 ? "both" : "one of them");
     return 0;
 }
 static void gym_new_game(void) { memset(&g_gym, 0, sizeof g_gym); }
@@ -129,7 +130,8 @@ static void gym_tick(void) {
         for (int k = 0; k < GYM_BOTH; k++) held += g.at[k] && !gym_due(&g, k, now, 1);
     }
     if (!on) return;
-    if (bad) check_value("No workout", CHECK_WAITS, "the training of %s cannot be read: not there yet, or not as we know it", bad == 2 ? "both" : "one of them");
+    if (g_only_tab) check_value("No workout", CHECK_WAITS, "a safe start leaves the training timers as they are");
+    else if (bad) check_value("No workout", CHECK_WAITS, "the training of %s cannot be read: not there yet, or not as we know it", bad == 2 ? "both" : "one of them");
     else check_value("No workout", CHECK_OK, "%d of 4 timers held far ahead, the others are not running", held);
 }
 #endif
