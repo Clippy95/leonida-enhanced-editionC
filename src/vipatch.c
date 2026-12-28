@@ -1668,6 +1668,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
             usleep((useconds_t)(wait < nap ? wait : nap) * 1000);
             if (proc_cr3(g_pid) != g_cr3) { alive = 0; break; }   /* game gone: never walk its freed page tables */
             lu_early();
+            if (g_own_gone) { alive = 0; break; }                  /* it closed during the look at Lucia's numbers */
             if (!g_ca.drive) ws_tick();
             if (g_own_gone) { alive = 0; break; }                  /* it closed during the shader search */
             if (!g_ca.drive) check_step();                         /* a slice of a CHECK that runs */
