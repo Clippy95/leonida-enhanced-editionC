@@ -12,19 +12,19 @@
 #define LEONIDA_FACES_H
 #include "face_numbers.h"
 
-/* Where a number is: a field of one of the record's states (key = offset), a picture named in that state, a file named in the record, or the value
-   and the key of the entry for the skin tone. n = which one of the FACE_NUMBERS stands there. */
-enum { FACE_FIELD, FACE_PICTURE, FACE_FILE, FACE_TONE, FACE_TONE_KEY };
+/* Where a number is: a field of one of the record's states (key = offset), a picture named in that state, the value of one of the record's entries
+   (a file, a class), or value and key of the entry for the skin tone. n = which one of the FACE_NUMBERS stands there. */
+enum { FACE_FIELD, FACE_PICTURE, FACE_VALUE, FACE_TONE, FACE_TONE_KEY };
 struct face_place { const char *what; int piece, kind, state; uint32_t key; int n; };
 #define HEAD_PLACES(which, piece) \
     { which "head skin", piece, FACE_FIELD, 0, 0x10, 0 }, { which "head relief", piece, FACE_FIELD, 0, 0x18, 1 }, \
     { which "head wrinkles", piece, FACE_PICTURE, 0, 0x2633887Du, 2 }, \
-    { which "head file 1", piece, FACE_FILE, 0, 0x1C114E61u, 3 }, { which "head file 2", piece, FACE_FILE, 0, 0x4BFD27DDu, 4 }, \
-    { which "head file 3", piece, FACE_FILE, 0, 0xFCB53480u, 5 }, { which "head file 4", piece, FACE_FILE, 0, 0xEFE31ADCu, 6 }, \
-    { which "head file 5", piece, FACE_FILE, 0, 0x2138FD87u, 7 }
+    { which "head file 1", piece, FACE_VALUE, 0, 0x1C114E61u, 3 }, { which "head file 2", piece, FACE_VALUE, 0, 0x4BFD27DDu, 4 }, \
+    { which "head file 3", piece, FACE_VALUE, 0, 0xFCB53480u, 5 }, { which "head file 4", piece, FACE_VALUE, 0, 0xEFE31ADCu, 6 }, \
+    { which "head file 5", piece, FACE_VALUE, 0, 0x2138FD87u, 7 }
 #define EYE_PLACES(which, state) { "eyes" which, 1, FACE_FIELD, state, 0x08, 8 }, { "eye picture" which, 1, FACE_FIELD, state, 0x10, 9 }
 #define SMALL_PLACES { "brows", 2, FACE_FIELD, 0, 0x08, 10 }, { "lashes", 3, FACE_FIELD, 0, 0x08, 11 }, { "first hair", 4, FACE_FIELD, 0, 0x08, 12 }
-/* The last ones of each list, the key at the very end: face_put goes by it. */
+/* What belongs to the skin comes last in each list, the key at the very end: face_put goes by it. */
 #define TONE_PLACES(piece) { "skin tone", piece, FACE_TONE, 0, 0, 15 }, { "key of the skin tone", piece, FACE_TONE_KEY, 0, 0, 16 }
 /* head, eyes, brows, lashes, first hair, lower body, second head */
 static const uint32_t JASON_PIECES[] = { 0x39A585A5u, 0xCB3B9D2Cu, 0xF63C8256u, 0x1C25D5E8u, 0xB5725A4Fu, 0x25789079u };
@@ -34,6 +34,8 @@ static const struct face_place JASON_PLACES[] = {
     { "first hair relief", 4, FACE_FIELD, 0, 0x18, 13 }, { "first hair material", 4, FACE_FIELD, 0, 0x20, 14 }, TONE_PLACES(5),
 };
 static const struct face_place LUCIA_PLACES[] = { HEAD_PLACES("", 0), EYE_PLACES("", 0), SMALL_PLACES, HEAD_PLACES("second ", 6), TONE_PLACES(5) };
+#define JASON_SKIN 2                       /* so many at the end of the list are the skin's */
+#define LUCIA_SKIN 2
 #define FACE_PIECES 7
 #define FACE_PLACES 23                     /* the most there are */
 #define FACE_PLAY_S 10                     /* so long in the game the records have to be there: from then on it is said when they are not */
@@ -53,10 +55,10 @@ enum { FACE_OF_JASON, FACE_OF_LUCIA, FACE_PLAYERS };
 static const struct face {
     const char *who;
     const uint32_t *piece; const struct face_place *place; const struct face_set *set; const char *const *cfg;
-    int pieces, places, sets;
+    int pieces, places, skin, sets;
 } FACES[FACE_PLAYERS] = {
-    { "Jason", JASON_PIECES, JASON_PLACES, JASON_SETS, JASON_CFG, FACE_N(JASON_PIECES), FACE_N(JASON_PLACES), FACE_N(JASON_SETS) },
-    { "Lucia", LUCIA_PIECES, LUCIA_PLACES, LUCIA_SETS, LUCIA_CFG, FACE_N(LUCIA_PIECES), FACE_N(LUCIA_PLACES), FACE_N(LUCIA_SETS) },
+    { "Jason", JASON_PIECES, JASON_PLACES, JASON_SETS, JASON_CFG, FACE_N(JASON_PIECES), FACE_N(JASON_PLACES), JASON_SKIN, FACE_N(JASON_SETS) },
+    { "Lucia", LUCIA_PIECES, LUCIA_PLACES, LUCIA_SETS, LUCIA_CFG, FACE_N(LUCIA_PIECES), FACE_N(LUCIA_PLACES), LUCIA_SKIN, FACE_N(LUCIA_SETS) },
 };
 _Static_assert(FACE_N(LUCIA_PIECES) <= FACE_PIECES && FACE_N(LUCIA_PLACES) <= FACE_PLACES && FACE_N(JASON_PLACES) <= FACE_PLACES, "faces.h: more places than there is room for");
 struct face_seen { int set; uint64_t at[FACE_PLACES], now[FACE_PLACES]; };   /* whose numbers stand there (sets = of more than one), where, and the numbers */
@@ -104,13 +106,13 @@ static uint64_t face_at(uint64_t record, const struct face_place *p) {
     struct { uint32_t n, pad; uint64_t at; } names;
     uint64_t state, e = 0;
     uint32_t states = 0;
-    if (p->kind == FACE_FILE) e = face_entry(record, 0x18, p->key);
+    if (p->kind == FACE_VALUE) e = face_entry(record, 0x18, p->key);
     else if (p->kind == FACE_TONE || p->kind == FACE_TONE_KEY) {
         uint64_t tone = face_entry(record, 0x18, SKIN_TONE), class = face_entry(record, 0x18, SKIN_CLASS);
         e = tone && class ? 0 : tone | class;              /* both: not the game's own and not ours */
         if (p->kind == FACE_TONE_KEY) return e;
     }
-    if (p->kind == FACE_FILE || p->kind == FACE_TONE) return e && !phys_rw(e + 8, &names, sizeof names, 0) && names.n == 1 ? names.at : 0;
+    if (p->kind == FACE_VALUE || p->kind == FACE_TONE) return e && !phys_rw(e + 8, &names, sizeof names, 0) && names.n == 1 ? names.at : 0;
     if (phys_rw(record + 0xC, &states, 4, 0) || states <= (uint32_t)p->state || states > 64 || face_ptr(record + 0x10, &state)) return 0;
     state += (uint64_t)p->state * 0xB8;
     if (p->kind == FACE_FIELD) return state + p->key;
@@ -122,8 +124,8 @@ static int face_whose(const struct face *f, const uint64_t *now, int places) {
     for (int i = 0; w < f->sets && i < places; i++) if (now[i] != f->set[w].v[f->place[i].n]) { w++; i = -1; }
     return w;
 }
-/* 0 = all numbers are one person's, or with mix each is one of those we know for its place. Without mix a face with another one's skin tone is taken
-   too, or with half of it: the tone goes in last and out first, so an earlier run of Leonida can leave that. The addresses are looked up at every
+/* 0 = all numbers are one person's, or with mix each is one of those we know for its place. Without mix a face with another one's skin is taken
+   too, or with parts of it: the skin goes in last and out first, so an earlier run of Leonida can leave that. The addresses are looked up at every
    call: the game may build its lists anew. */
 static int face_look(const struct face *f, struct face_seen *s, int mix) {
     uint64_t lists, record[FACE_PIECES] = { 0 }, *now = s->now;
@@ -144,7 +146,7 @@ static int face_look(const struct face *f, struct face_seen *s, int mix) {
         while (k < f->sets && now[i] != f->set[k].v[f->place[i].n]) k++;
         if (k == f->sets) return face_no("%s is %llX, not %s's own and not ours: another mod or another version of the game", f->place[i].what, (unsigned long long)now[i], f->who);
     }
-    if (mix || face_whose(f, now, f->places - 2) < f->sets) return 0;      /* - 2: without the tone. s->set is f->sets here */
+    if (mix || face_whose(f, now, f->places - f->skin) < f->sets) return 0;      /* s->set is f->sets here */
     return face_no("%s's %d numbers are a mix of two people", f->who, f->places);
 }
 static int face_write(const struct face_place *p, uint64_t at, uint64_t v) {
