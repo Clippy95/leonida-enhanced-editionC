@@ -36,7 +36,8 @@ leaves such a copy alone and says so in a notification about half a minute after
 2. In [PS5 Payload Manager](https://github.com/itsPLK/ps5-payload-manager), upload it and add it to the autoload list
    after kstuff. Or add this source (Settings, Manage Sources) to install and update it from there:
    `https://github.com/lowbit/leonida-enhanced-edition/releases/latest/download/payloads.json`
-3. Take any other GTA VI patch payload out of autoload: only one can run. [OpenLeonidaMenu](#openleonidamenu) can run beside Leonida.
+3. Take any other GTA VI patch payload out of autoload: most cannot run together with Leonida. [OpenLeonidaMenu](#openleonidamenu) and
+   [ViceTuner](#vicetuner) can.
 4. Reboot, or load it from Payload Manager, then start GTA VI. A notification says how many patches went in.
 
 Load it before GTA VI starts (autoload does that). Loaded later, 120 Hz, 40 FPS and Uncensored stay off and the Close
@@ -149,9 +150,24 @@ and everything in Leonida on that can be on together, Uncensored too. 0.4 worked
 - Pick the weather in one of the two.
 - On 01.002.001 this is not tested. The game has less memory left there, so the menu may say that it could not be loaded.
 
+### ViceTuner
+
+[ViceTuner](https://github.com/HSgod/ViceTuner) and Leonida can run in the same game when each option is on in only one of them. This is new in 3.3.0 and not tested on
+the console yet.
+
+- **Load order:** both before GTA VI starts, ViceTuner first.
+- **Frame rate and 120 Hz belong together: take both from the same one.** ViceTuner always sets a frame rate.
+  - ViceTuner's: put Frame Rate on 0 (30 FPS) in Leonida. It then leaves 120 Hz alone too.
+  - Leonida's: set `fps` in ViceTuner to the same number as in Leonida, `refresh_hz=60` and `fg=0`.
+  - Different rates in the two are not a good idea: Leonida then leaves the frame rate and 120 Hz to ViceTuner and says so, but when Leonida was first,
+    ViceTuner may say that the game's bytes do not match and do nothing, or 120 Hz stays off.
+- **On in only one of the two:** resolution (`res_pct=0` turns it off in ViceTuner), field of view, motion blur off, No Dark Edges (`sky_fix`), Skip Intro Logos, Weather Fix, and
+  the color looks.
+- The rest of both does not meet. If something was left out, `payload.log` says which option and why.
+
 ### Limits
 
-- ViceTuner and FGNG change the same places in the game as Leonida: use only one of them.
+- FGNG changes the same places in the game as Leonida: use only one of them.
 - 60 markers of your own on the map are the most the game has room for.
 - Custom radio: right after the game has started, the picture in the wheel can be missing the first times you open it. When Leonida is loaded
   again in a running game, Custom is silent for about 10 seconds.
