@@ -287,6 +287,8 @@ static void face_check(int who) {
     if (r >= 0 || !want) g_face[who].in = want;
     int late = check_late(&g_face[who].looks, (want ? r < 0 : r == -1) && g_play_s >= FACE_PLAY_S, 3);
     if (!want) g_face[who].off |= r >= 0 || late;          /* numbers nobody knows are left alone, a refused write is tried again */
+    /* started again while the list is away: whose face is in is not known yet, so the hair an earlier run chose stays until it is */
+    if (want && r < 0 && !g_face[who].in && !late && hair_chosen(who)) return;
     hair_wanted(who, set);
     int hair = hair_check(who, set);
     if (!want) return;

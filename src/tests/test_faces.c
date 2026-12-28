@@ -343,6 +343,13 @@ int main(void) {
         playing(0); row(w); face_new_game(); ON(w) = 0; second(2); assert(!changed());
         row(w); face_new_game(); ON(w) = 0; ON(o) = 1; second(2); build(); assert(g_seen == o);
 
+        /* Leonida started again while the list is away for a moment: the hair of the look stays, longer: with his own face goes his own hair */
+        for (int how = 0; how < 2; how++) {
+            playing(0); assert(!row(w)); put(LISTS + 0x28, 0, 1); face_new_game(); said = 0;
+            for (int k = 0; k < 3; k++) { second(1); assert(hair_is(P) == BOTH(w) && !said && !notes); }
+            if (how) { second(8); assert(!hair_is(P) && notes == 1 && verdict == CHECK_WRONG); }
+            put(LISTS + 0x28, 1, 1); second(2); build(); assert(g_seen == w && hair_is(P) == BOTH(w) && verdict == CHECK_OK && notes == how);
+        }
         /* off late in the game, and refused for a while: it goes on until it is done. Numbers that nobody knows end it after four looks */
         for (int how = 0; how < 2; how++) {
             playing(0); row(w); if (how) { g_fail_at = 1; g_writes = 0; } else g_no_stop = 1;

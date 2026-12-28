@@ -69,5 +69,10 @@ static int hair_put(int who, const int set[LH_PARTS]) {
     if (st > 0 && !memcmp(b.sel, w.sel, sizeof w.sel) && !g_own_gone) live_write(gLH, N_LINES(gLH), 0);      /* no row needs it; not chosen it does nothing */
     return 1;
 }
+/* somebody else's hair or beard is chosen in the game for this player */
+static int hair_chosen(int who) {
+    uint32_t sel = 0;
+    return g_own && !g_own_gone && !phys_rw(g_base + LH_BOX + sizeof sel * (uint32_t)who, &sel, sizeof sel, 0) && sel;
+}
 static uint32_t hair_done(void) { uint32_t n = 0; return g_own && !g_own_gone && !phys_rw(g_base + LH_BOX + offsetof(struct lh_box, done), &n, 4, 0) ? n : 0; }
 #endif
