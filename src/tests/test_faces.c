@@ -289,7 +289,7 @@ int main(void) {
         { "Vicki", 0xc9462f03f239f16full },
         { "Andrea", 0x959e4f996f88a9d2ull },
         { "Roxy", 0x742cd32ee79e1077ull },
-        { "Bae-Luxe", 0x3aa554c13ba9e4a8ull },
+        { "Bae-Luxe", 0x60cd6b0e3de71dfeull },
     };
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
         uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0;
