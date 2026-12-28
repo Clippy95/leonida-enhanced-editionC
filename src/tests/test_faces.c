@@ -18,7 +18,7 @@
 #pragma GCC diagnostic pop
 
 /* ---- the game's memory */
-static struct { uint64_t at; uint8_t b[0x5000]; } g_mem[4];
+static struct { uint64_t at; uint8_t b[0x11000]; } g_mem[4];
 static const uint64_t g_base = 0x7000000, LISTS = 0x20000000, TABLE = 0x21000000, RECORDS = 0x22000000;
 static int g_own_gone, g_writes, g_reads, g_stopped, g_dead, g_fail_at, g_fail_how;      /* how: 0 = refused, 1 = half of it arrives, 2 = refused from then on */
 static uint8_t *mem(uint64_t a, size_t n) {
@@ -80,9 +80,9 @@ static int P;                             /* the one that is looked at: FACE_OF_
 
 /* ---- the game: a list of pieces, and the two as they are built from it */
 #define GROUPS_N 8
-static const uint32_t OTHER[] = { 0x144E6EE3, 0x492EEE75, 0x5BA5864B, 0xDA41B1AE };   /* pieces the rows have nothing to do with */
+static const uint32_t OTHER[] = { 0x1FFA54DC, 0x5CA56403, 0x1DA907AF, 0xDA41B1AE };   /* pieces the rows do not write to */
 static uint64_t record_at(int k) { return RECORDS + 0x58 * (uint64_t)k; }
-static uint64_t states_at(int k) { return RECORDS + 0x800 + 0x400 * (uint64_t)k; }
+static uint64_t states_at(int k) { return RECORDS + 0x1000 + 0x800 * (uint64_t)k; }
 static void list_add(uint32_t number, uint32_t index) {
     uint32_t g = number >> 7 & (GROUPS_N - 1);
     for (;; g = (g + 1) & (GROUPS_N - 1)) for (uint32_t i = 0; i < 16; i++) {
@@ -92,18 +92,43 @@ static void list_add(uint32_t number, uint32_t index) {
         return;
     }
 }
+/* what the leads wear, from the game's files: based on the records above, with states of their own that are empty in the file, or without any */
+static const struct { uint32_t worn, base; int who, states; } WORN[] = {
+    { 0x1FFA54DC, 0x39A585A5, FACE_OF_JASON, 0 }, { 0x90355D25, 0xCB3B9D2C, FACE_OF_JASON, 3 },
+    { 0x144E6EE3, 0x202CC73F, FACE_OF_LUCIA, 1 }, { 0xA4EE28A8, 0xB6693D58, FACE_OF_LUCIA, 1 }, { 0x9B098D4E, 0xDDE93772, FACE_OF_LUCIA, 1 },
+};
+#define WORN_N (int)(sizeof WORN / sizeof *WORN)
+static uint32_t base_of(uint32_t piece) { for (int i = 0; i < WORN_N; i++) if (WORN[i].worn == piece) return WORN[i].base; return 0; }
+static uint32_t states_of(uint32_t piece) {
+    for (int i = 0; i < WORN_N; i++) if (WORN[i].worn == piece) return (uint32_t)WORN[i].states;
+    return piece == 0xCB3B9D2C || piece == 0xB5725A4F || piece == 0xA0A8A4CA ? 3 : piece == 0x5BA5864B ? 4 : piece == 0x7D49E472 ? 2 : 1;
+}
+static uint64_t record_of(uint32_t piece) { for (int k = 0; k < 40; k++) if (get(record_at(k), 4) == piece) return record_at(k); return 0; }
+/* the game, once after it has read the file (0x2A7A450): what a state of a worn piece leaves empty it takes from the same state of the base */
+static void fill(int from, int to) {
+    for (int i = from; i < to; i++) for (int k = 0; k < WORN[i].states; k++) {
+        uint64_t own = get(record_of(WORN[i].worn) + 0x10, 8) + 0xB8 * (uint64_t)k, base = get(record_of(WORN[i].base) + 0x10, 8) + 0xB8 * (uint64_t)k;
+        if (get(own + 8, 8) && get(own + 8, 8) != get(base + 8, 8)) continue;
+        for (uint64_t at = 8; at <= 0x20; at += 8) if (!get(own + at, 8)) put(own + at, get(base + at, 8), 8);
+    }
+}
+/* what is drawn for a field of a state of a worn piece: its own number, or where it has none the base's */
+static uint64_t drawn(int i, uint32_t state, uint32_t field) {
+    uint64_t r = record_of(WORN[i].worn), v = state < get(r + 0xC, 4) ? get(get(r + 0x10, 8) + 0xB8 * (uint64_t)state + field, 8) : 0;
+    return v ? v : get(get(record_of(WORN[i].base) + 0x10, 8) + 0xB8 * (uint64_t)state + field, 8);
+}
 static int first_record(int who) { return who == FACE_OF_LUCIA ? FACES[FACE_OF_JASON].pieces : 0; }
 static uint64_t number_of(int who, int i) {   /* where the test itself put number i */
     const struct face_place *p = &FACES[who].place[i];
     uint64_t s = states_at(first_record(who) + p->piece);
-    if (p->kind == FACE_FIELD) return s + 0xB8 * (uint64_t)p->state + p->key;
-    if (p->kind == FACE_TONE_KEY) return s + 0x280;
-    return p->kind == FACE_PICTURE ? s + 0x270 : s + 0x330 + 8 * (uint64_t)i;
+    if (p->kind == FACE_FIELD || p->kind == FACE_WORN) return s + 0xB8 * (uint64_t)p->state + p->key;
+    if (p->kind == FACE_TONE_KEY) return s + 0x340;
+    return p->kind == FACE_PICTURE ? s + 0x330 : s + 0x500 + 8 * (uint64_t)i;
 }
 static uint64_t number_at(int i) { return number_of(P, i); }
 /* the lower body, as the game's files have it: the skin's class and two more entries. The tone of the one played is what its list says */
 static const uint32_t LOWER[] = { 0x25789079, 0x07D27AF3 }, CLASS[] = { 0xBCD99747, 0x9311440F };
-static uint64_t lower_at(int who) { for (int k = 0;; k++) { assert(k < 11); if (get(record_at(k), 4) == LOWER[who]) return states_at(k) + 0x280; } }
+static uint64_t lower_at(int who) { for (int k = 0;; k++) { assert(k < 30); if (get(record_at(k), 4) == LOWER[who]) return states_at(k) + 0x340; } }
 static uint32_t tone_drawn(int who) {     /* 0 = the entry is still the skin's class, with the game's own number */
     uint64_t e = lower_at(who); uint32_t key = (uint32_t)get(e, 4), value = (uint32_t)get(get(e + 0x10, 8), 4);
     assert(key < get(e + 0x18, 4) && get(e + 0x18, 4) < get(e + 0x30, 4) && get(e + 8, 4) == 1);
@@ -117,32 +142,37 @@ static int tone_half(void) {              /* the key of a tone with the class be
 static void own_numbers(void) {
     for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0; i < FACES[w].places; i++) put(number_of(w, i), FACES[w].set[0].v[FACES[w].place[i].n], face_size(&FACES[w].place[i]));
 }
+static int g_unfilled;                    /* the list is there, its worn pieces are still empty */
 static void read_files(int list) {        /* the game reads its piece file into one of its lists */
     uint64_t l = LISTS + 0x30 * (uint64_t)list;
     int k = 0;
     put(g_base + FACE_LISTS, LISTS, 8); put(g_base + FACE_LISTS - 4, (uint64_t)list + 1, 4);
     for (uint32_t g = 0; g < GROUPS_N; g++) memset(mem(TABLE + g * 0xD0, 16), 0x80, 16);
-    for (uint32_t i = 0; i < 40; i++) list_add(0x5000u + (i << 10) + (F->piece[1] & 0x3FF), 20);   /* the eyes' group is full: they are in a later one */
+    for (uint32_t i = 0; i < 40; i++) list_add(0x5000u + (i << 10) + (F->piece[1] & 0x3FF), 39);   /* the eyes' group is full: they are in a later one */
     for (int w = 0; w < FACE_PLAYERS; w++) for (int n = 0; n < FACES[w].pieces; n++, k++) {
         uint64_t r = record_at(k), s = states_at(k);
         put(r, FACES[w].piece[n], 4); list_add(FACES[w].piece[n], (uint32_t)k);
-        put(r + 0xC, n == 1 && w == FACE_OF_JASON ? 3 : 1, 4); put(r + 0x10, s, 8);
-        put(s + 0x30, s + 0x240, 8); put(s + 0x38, 2, 2); put(s + 0x240, 0x11111111, 4); put(s + 0x248, s + 0x240, 8);
-        put(s + 0x250, 0x2633887D, 4); put(s + 0x258, s + 0x268, 8);
+        put(r + 4, base_of(FACES[w].piece[n]), 4);
+        put(r + 0xC, states_of(FACES[w].piece[n]), 4); put(r + 0x10, s, 8);
+        if (base_of(FACES[w].piece[n])) continue;      /* a worn one has no picture and no entry of its own */
+        put(s + 0x30, s + 0x300, 8); put(s + 0x38, 2, 2); put(s + 0x300, 0x11111111, 4); put(s + 0x308, s + 0x300, 8);
+        put(s + 0x310, 0x2633887D, 4); put(s + 0x318, s + 0x328, 8);
     }
-    for (int i = 0; i < 4; i++, k++) { put(record_at(k), OTHER[i], 4); list_add(OTHER[i], (uint32_t)k); }
+    for (int i = 0; i < 4; i++, k++) { put(record_at(k), OTHER[i], 4); put(record_at(k) + 4, base_of(OTHER[i]), 4); list_add(OTHER[i], (uint32_t)k); }
     for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0, n[FACE_PIECES] = { 0 }; i < FACES[w].places; i++) if (FACES[w].place[i].kind == FACE_VALUE) {
         int h = first_record(w) + FACES[w].place[i].piece;
-        uint64_t e = states_at(h) + 0x280 + 0x18 * (uint64_t)++n[FACES[w].place[i].piece];
-        put(record_at(h) + 0x30, states_at(h) + 0x280, 8); put(record_at(h) + 0x38, 6, 2);
+        uint64_t e = states_at(h) + 0x340 + 0x18 * (uint64_t)++n[FACES[w].place[i].piece];
+        put(record_at(h) + 0x30, states_at(h) + 0x340, 8); put(record_at(h) + 0x38, 6, 2);
         put(e, FACES[w].place[i].key, 4); put(e + 8, 1, 4); put(e + 0x10, number_of(w, i), 8);
     }
     for (int w = 0; w < FACE_PLAYERS; w++) {
-        int h = first_record(w) + 4; uint64_t e = states_at(h) + 0x280; assert(FACES[w].piece[4] == LOWER[w]);
+        int h = first_record(w) + 4; uint64_t e = states_at(h) + 0x340; assert(FACES[w].piece[4] == LOWER[w]);
         put(record_at(h) + 0x30, e, 8); put(record_at(h) + 0x38, 3, 2);
         put(e + 8, 1, 4); put(e + 0x10, number_of(w, FACES[w].places - 2), 8); put(e + 0x18, 0x2D497CDB, 4); put(e + 0x30, 0x3A57A0FC, 4);
     }
     own_numbers();
+    for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0; i < FACES[w].places; i++) if (FACES[w].place[i].kind == FACE_WORN) put(number_of(w, i), 0, 8);
+    if (!g_unfilled) fill(0, WORN_N);
     put(l + 0x10, RECORDS, 8); put(l + 0x18, GROUPS_N, 4); put(l + 0x20, TABLE, 8); put(l + 0x28, 1, 1);
 }
 /* the skin tone each of them wears a piece for, from the game's files; Raul has none and gets the one of his skin's class */
@@ -157,7 +187,9 @@ static void build(void) {             /* a load, a change of clothes */
     g_seen = -1;
     for (int w = 0; w < F->sets; w++) {
         int i = 0;
-        while (i < F->places && get(number_at(i), face_size(&PLACE(i))) == VAL(i, w)) i++;
+        while (i < F->places && (PLACE(i).kind == FACE_WORN || get(number_at(i), face_size(&PLACE(i))) == VAL(i, w))) i++;
+        for (int k = 0; i == F->places && k < WORN_N; k++) for (int p = 0; WORN[k].who == P && p < F->places; p++)
+            if (PLACE(p).kind == FACE_FIELD && F->piece[PLACE(p).piece] == WORN[k].base && drawn(k, (uint32_t)PLACE(p).state, PLACE(p).key) != VAL(p, w)) i = -1;
         if (i == F->places) g_seen = w;
     }
     if (g_seen >= 0) assert(tone_drawn(P) == tone_of(F->set[g_seen].name));
@@ -165,7 +197,7 @@ static void build(void) {             /* a load, a change of clothes */
 static void new_game(void) {
     memset(g_mem, 0, sizeof g_mem);
     g_mem[0].at = (g_base + FACE_LISTS) & ~0xFFFull; g_mem[1].at = LISTS; g_mem[2].at = TABLE; g_mem[3].at = RECORDS;
-    memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_fail_at = g_no_stop = g_closes = g_own_gone = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
+    memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_unfilled = g_fail_at = g_no_stop = g_closes = g_own_gone = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
     memset(g_block, 0, sizeof g_block); g_own = 1; g_hook = g_block_fail = 0;
     face_new_game();
 }
@@ -237,16 +269,16 @@ int main(void) {
 
     /* the numbers themselves: compared with the piece files of both versions, so a slip of the finger shows here. One sum for each face, by name */
     static const struct { const char *name; uint64_t sum; } SUMS[] = {
-        { "Jason", 0x1b6f08e449cc9f13ull },
-        { "Cal", 0x9213fbf4176f50bbull },
-        { "Brian", 0x435753aff6e358faull },
-        { "Kent Paul", 0x545f54b35c6f50a2ull },
-        { "Raul", 0x678cb5f8f1ec3f4full },
-        { "Donnie", 0x8bc153bcada7d8beull },
-        { "Lucia", 0x78b1300a6ad3728aull },
-        { "Mandy", 0x40723a83405208d3ull },
-        { "Vicki", 0x95128b8562526c9bull },
-        { "Andrea", 0x9dc3a94c99379c1cull },
+        { "Jason", 0xa2f304a336dcf74aull },
+        { "Cal", 0xf92e6b656f45dd37ull },
+        { "Brian", 0x81f381ca35ffa14aull },
+        { "Kent Paul", 0x25c3e5810cccc9c2ull },
+        { "Raul", 0xb3e6f4c1e3a96764ull },
+        { "Donnie", 0x31af3c2cc7fe22deull },
+        { "Lucia", 0xcd790e3030996d28ull },
+        { "Mandy", 0x4cf3d250333d7d45ull },
+        { "Vicki", 0x55492d964145e92full },
+        { "Andrea", 0x7f0f2b8f65076e1dull },
     };
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
         uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0;
@@ -257,6 +289,8 @@ int main(void) {
     assert(found);
 
     for (P = 0; P < FACE_PLAYERS; P++) {
+    /* what goes along with the face starts with the worn pieces and ends with the key of the tone */
+    assert(PLACE(F->places - F->along - 1).kind != FACE_WORN && PLACE(F->places - F->along).kind == FACE_WORN && PLACE(F->places - 1).kind == FACE_TONE_KEY);
     char row_key[40]; snprintf(row_key, sizeof row_key, "\"%s\", \"%s's Look\"", P == FACE_OF_JASON ? "vip_jason_look" : "vip_lucia_look", F->who);
     named("port/tabrows.py", row_key, "0 = Off", 1, ".");
     snprintf(row_key, sizeof row_key, "| %s's Look (experimental)", F->who); named("../README.md", row_key, "", 1, ":");
@@ -286,6 +320,15 @@ int main(void) {
         build(); assert(g_seen == w && g_writes == F->places);
         assert(!row(o)); build(); assert(g_seen == o); assert(!row(0)); assert(!changed()); build(); assert(g_seen == 0);
         second(2); g_reads = 0; second(50); assert(!g_reads && !changed());
+
+        /* the worn pieces are filled only after the list is there: the look goes in before that, the game fills them from it, and off takes it out there
+           too. Then one that is filled in the moment of the write, and one the last Leonida did not know: only the base was the other one's */
+        new_game(); g_unfilled = 1; ON(w) = 1; read_files(0); face_early(); build(); assert(g_seen == w); fill(0, WORN_N); build(); assert(g_seen == w);
+        g_play_s = 1; second(2); assert(verdict == CHECK_OK && g_seen == w); { int n = g_writes; second(50); assert(g_writes == n); }
+        assert(!row(o)); build(); assert(g_seen == o); assert(!row(0)); build(); assert(!g_seen); { static uint8_t off[sizeof g_mem]; memcpy(off, g_mem, sizeof g_mem); g_unfilled = 0; read_files(0); assert(!memcmp(off, g_mem, sizeof g_mem)); }
+        new_game(); g_unfilled = 1; read_files(0); fill(0, 2); fill(2, 3); ON(w) = 1; face_early(); fill(3, WORN_N); build(); assert(g_seen == w); assert(!row(0)); build(); assert(!g_seen);
+        playing(0); row(w); for (int i = 0; i < F->places; i++) if (PLACE(i).kind == FACE_WORN) put(number_at(i), VAL(i, 0), 8);
+        build(); assert(g_seen == -1); second(2); build(); assert(g_seen == w && !notes); assert(!row(0) && !changed());
 
         /* Leonida is started again in a running game: the own face when the row is off now, the other one's when it changed */
         playing(0); row(w); face_new_game(); ON(w) = 0; second(2); assert(!changed());
@@ -324,7 +367,7 @@ int main(void) {
             const int to = from == 2 ? o : from ? 0 : w;
             playing(0); if (from) row(w);
             g_writes = 0; g_fail_at = n; g_fail_how = 2; assert(row(to) == (to ? -1 : 0)); g_fail_at = 0;
-            const int parts = to ? n > 1 && n <= F->places - F->skin : n > F->skin + 1;
+            const int parts = to ? n > 1 && n <= F->places - F->along : n > F->along + 1;
             if (next) face_new_game();
             if (next == 2) for (int k = 1; k < F->sets; k++) ON(k) = k == w;
             if (!parts) { second(2); build(); assert(g_seen == row_is()); }
@@ -343,7 +386,7 @@ int main(void) {
             for (int off = 0; off < 2 && i; off++) {
                 playing(0); keep(); for (int k = 0; k < F->places; k++) put(number_at(k), VAL(k, (k < i) != off ? w : 0), face_size(&PLACE(k)));
                 static uint8_t mixed[sizeof g_mem]; memcpy(mixed, g_mem, sizeof g_mem);
-                if (i >= F->places - F->skin) {      /* one face, and only the skin is another one's or half of one: mended, on and off */
+                if (i >= F->places - F->along) {      /* one face, and only the skin is another one's or half of one: mended, on and off */
                     ON(w) = 1; second(2); build(); assert(g_seen == w && verdict == CHECK_OK);
                     memcpy(g_mem, mixed, sizeof g_mem); face_new_game(); ON(w) = 0; second(2); assert(!changed());
                     continue;
@@ -430,14 +473,14 @@ int main(void) {
         case 6: put(head, 5, 4); break;                              /* the record is another piece's */
         case 7: put(head + 0xC, 0, 4); break;
         case 8: put(head + 0x10, ~0ull, 8); break;
-        case 9: put(s + 0x250, 5, 4); break;                         /* no wrinkle picture */
-        case 10: put(s + 0x280 + 0x18 + 8, 2, 4); break;             /* two files where one was */
+        case 9: put(s + 0x310, 5, 4); break;                         /* no wrinkle picture */
+        case 10: put(s + 0x340 + 0x18 + 8, 2, 4); break;             /* two files where one was */
         case 11: put(head + 0x38, 0xFFFF, 2); break;
         case 13: put(record_at(first_record(P) + 1) + 0xC, P == FACE_OF_JASON ? 2 : 0, 4); break;   /* an eye state is missing */
         case 14: put(record_at(first_record(P) + 4) + 0x38, 0, 2); break;                 /* the lower body has no entry */
-        case 15: s = states_at(first_record(P) + 4) + 0x298;                              /* it has a tone besides, one that we know */
+        case 15: s = states_at(first_record(P) + 4) + 0x358;                              /* it has a tone besides, one that we know */
             put(s, 0x0D6DE047, 4); put(s + 8, 1, 4); put(s + 0x10, s + 0x58, 8); put(s + 0x58, tone_of(F->set[1].name), 4); break;
-        case 16: put(states_at(first_record(P) + 4) + 0x288, 2, 4); break;               /* two classes */
+        case 16: put(states_at(first_record(P) + 4) + 0x348, 2, 4); break;               /* two classes */
         case 12: for (uint32_t g = 0; g < GROUPS_N; g++) memset(mem(TABLE + g * 0xD0, 16), 1, 16); break;   /* no free place: the search has to end */
         }
         keep(); g_reads = 0;
