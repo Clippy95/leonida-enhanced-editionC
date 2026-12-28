@@ -766,6 +766,7 @@ static void hz_install(pid_t pid, uint64_t base) {
         lg("120 Hz: hook already in (result %u%s%s)", stat, g_hz_off ? ": not this launch, " : "", g_hz_off ? g_hz_off : "");
         return;
     }
+    if (rate_theirs(slot != (uint64_t)op)) return;
     if (slot != (uint64_t)op) { lg("120 Hz: Open slot %llx is not libSceVideoOut %llx (other tool?): not touched", (unsigned long long)slot, (unsigned long long)op); return; }
     if (g_late) {   /* the game opened its screen long ago: a hook now would not switch it (console test 1, launch B) */
         g_hz_off = HZ_LATE;
@@ -1720,6 +1721,7 @@ static int patch_game(uint64_t base, int n) {
         const struct pgroup *g = &GROUPS[i];
         if (!g_on[i]) continue;
         if (proc_cr3(g_pid) != g_cr3) return -1;
+        if (i == rate_chosen() && g_hz_off == HZ_THEIRS) continue;   /* said by rate_theirs */
         if (i == w.close) {               /* Close game fix, written in the wait above */
             if (w.close_rc) { skipped++; continue; }
             ok++;

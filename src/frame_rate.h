@@ -10,6 +10,7 @@ static int g_hz_state; static int64_t g_hz_t0; static uint32_t g_hz_seen[6];
 static const char *g_hz_off;   /* why 120 Hz cannot come on in this launch; NULL = it can (or not known yet) */
 static const char HZ_LATE[] = "the payload started after GTA";   /* g_hz_off when the late load itself is the reason */
 static const char HZ_30[] = "neither 60 nor 40 FPS is on, and the game's own 30 FPS stays at 60 Hz";
+static const char HZ_THEIRS[] = "another mod sets the frame rate";
 static int g_hz_hook;          /* our hook was in this game when it was patched, from this run or an earlier one */
 static int g_40_wait;          /* 40 FPS waits for 120 Hz (fps40_in) */
 static int g_rate_told;        /* the player knows that 60 or 40 FPS is not in, or it is in */
@@ -31,6 +32,28 @@ static void rate_new_game(uint64_t base) {             /* before the hook goes i
     if (!hz_wanted()) g_hz_off = "120 Hz is off in settings.txt";
     /* a game that an earlier run put the hook in has 120 Hz already, whatever is chosen now */
     else if (rate_chosen() < 0 && (phys_rw(base + HZ_GOT, &slot, 8, 0) || slot != base + HZ_CAVE)) g_hz_off = HZ_30;
+}
+
+/* Another mod holds the frame rate: the places of the chosen one have bytes of its own, or some of ours and it has the slot of 120 Hz too
+   (slot_taken). Rate and 120 Hz belong together, so both are left to it and the player is told once. Asked before our hook goes in and at
+   every look of code_wait: when the mod came after us our hook goes out at once, unless the screen is open already, so that the mod can find the slot
+   free (ViceTuner looks once, after it wrote its frame rate). The slot is one write: no thread has to stop for it. */
+static int rate_theirs(int slot_taken) {
+    int i = rate_chosen();
+    uint64_t slot = 0, real = 0, ours = g_base + HZ_CAVE;
+    uint32_t stat = 0;
+    if (i < 0 || g_hz_off == HZ_THEIRS) return i >= 0;
+    if (!code_foreign(g_base, &GROUPS[i]) && !(slot_taken && half_in(GROUPS[i].l, GROUPS[i].n))) return 0;
+    if (phys_rw(g_base + HZ_GOT, &slot, 8, 0)) return 0;
+    if (slot == ours) {
+        if (phys_rw(g_base + HZ_S + 24, &stat, 4, 0) || stat || phys_rw(g_base + HZ_S, &real, 8, 0) || !real || phys_rw(g_base + HZ_GOT, &real, 8, 1)) return 0;
+        if (!phys_rw(g_base + HZ_S + 24, &stat, 4, 0) && stat) { phys_rw(g_base + HZ_GOT, &ours, 8, 1); return 0; }   /* opened just now */
+        lg("120 Hz: our screen hook is out again");
+    }
+    g_hz_off = HZ_THEIRS; g_rate_told = 1;
+    lg("%s: another mod sets the frame rate, so it and 120 Hz are left to that mod", GROUPS[i].name);
+    notify("Another mod sets the frame rate: Leonida leaves it and 120 Hz to it");
+    return 1;
 }
 
 /* HAS_DATA_LOOK (data_code.h of a version): a place without original bytes is written only when it holds what it should.
@@ -212,6 +235,7 @@ static int hz_on(void) {                               /* the game's screen was 
 #define SHOWN_SECONDS 10
 #define SHOWN_LINES   5
 static const char *rate_why(int i, int hz, uint32_t tenths) {
+    if (g_hz_off == HZ_THEIRS) return "left to the other mod";
     if (group_state(g_base, &GROUPS[i]) != S_DONE) return GROUPS[i].l == g40 && g_hz_off ? "left out, it needs 120 Hz" : "not in";
     if (GROUPS[i].l != g40) return "in";
     if (hz == 60) return "in, but the screen is not at 120 Hz";
@@ -243,6 +267,7 @@ static void rate_second(uint32_t pictures, uint32_t ms) {
 static void rate_tick(void) {                          /* once a second, after hz_tick */
     if (g_40_wait) return;                             /* 40 FPS brings the small step with it */
     int on = hz_on(), i = rate_chosen();
+    if (i >= 0 && g_hz_off == HZ_THEIRS) check_left(GROUPS[i].name, HZ_THEIRS);
     int right = on || g_fast >= FAST_SECONDS ? speed_right() : 1;
     if (g_rate_told || i < 0 || right < 0) return;
     if (hz_wanted() && !g_hz_off && g_hz_state < 2) return;   /* 120 Hz may still come; "120 Hz on" is said first */

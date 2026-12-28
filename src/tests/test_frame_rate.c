@@ -41,6 +41,7 @@ static int64_t now_ms(void) { return clock_ms; }
 static uint64_t proc_cr3(pid_t pid) { (void)pid; return cr3_now; }
 static int own_gone(pid_t pid) { (void)pid; return cr3_now != g_cr3; }
 static int cfg_index(const char *name) { for (int i = 0; i < (int)(sizeof GROUPS / sizeof GROUPS[0]); i++) if (!strcmp(GROUPS[i].name, name)) return i; return -1; }
+static int left; static void check_left(const char *name, const char *why) { (void)name; (void)why; left = 1; }
 static void check_value(const char *name, int ok, const char *f, ...) { (void)name; (void)ok; (void)f; }
 static int hexb(const char *h, uint8_t *o, int max) {
     int n = 0; unsigned v;
@@ -121,6 +122,7 @@ static int i60, i40, i120;
 #define late g_late
 static int64_t waited;                                         /* for the game's code */
 static void old_run(void) { logged[0] = note[0] = 0; notes = writes = 0; g_hz_state = 0; }
+#define SLOT 0x88033da30ull                                    /* sceVideoOutOpen */
 static void leonida(int rate, int hz) {
     old_run();
     memset(g_on, 0, sizeof g_on); g_on[i120] = hz; g_on[i60] = rate == 60; g_on[i40] = rate == 40;
@@ -128,13 +130,14 @@ static void leonida(int rate, int hz) {
     uint64_t slot, cave = g_base + HZ_CAVE; memcpy(&slot, image + HZ_GOT, 8);
     if (hz_wanted() && slot != cave) {
         if (late) g_hz_off = HZ_LATE;
-        else { lines_write(gHZ, N_LINES(gHZ), 1); if (lines_state(gHZ1, N_LINES(gHZ1)) == S_ORIG) lines_write(gHZ1, N_LINES(gHZ1), 1); put(HZ_S, slot, 8); phys_rw(g_base + HZ_GOT, &cave, 8, 1); }
+        else if (!rate_theirs(slot != SLOT)) { lines_write(gHZ, N_LINES(gHZ), 1); if (lines_state(gHZ1, N_LINES(gHZ1)) == S_ORIG) lines_write(gHZ1, N_LINES(gHZ1), 1); put(HZ_S, slot, 8); phys_rw(g_base + HZ_GOT, &cave, 8, 1); }
     }
     g_hz_hook = hz_installed();
     if (!g_hz_off && !g_hz_hook) g_hz_off = "screen hook unavailable";
     struct code_wait w; waited = clock_ms;
     if (code_wait(g_base, N_GROUPS, &w)) return;
     waited = clock_ms - waited;
+    if (g_hz_off == HZ_THEIRS) return;
     int i = rate_chosen(), st = i < 0 ? S_DONE : group_state(g_base, &GROUPS[i]);
     if (st == S_MIXED && half_in(GROUPS[i].l, GROUPS[i].n)) st = S_ORIG;
     if (st != S_ORIG) return;
@@ -149,7 +152,7 @@ static void seconds(int n) { while (n--) { clock_ms += 1000; hz_guard(); hz_tick
 static void fresh(void) {
     static const struct { const struct pline *l; int n; } ALL[] = { { ROW_LINES(g0) }, { ROW_LINES(g40) }, { ROW_LINES(gHZ) }, { ROW_LINES(gHZK) }, { ROW_LINES(gHZ1) } };
     for (int i = 0; i < 5; i++) for (int k = 0; k < ALL[i].n; k++) hexb(ALL[i].l[k].orig, AT(ALL[i].l[k]), (int)ALL[i].l[k].n);
-    put(HZ_GOT, 0x88033da30ull, 8); memset(image + HZ_S, 0, 0x30);
+    put(HZ_GOT, SLOT, 8); memset(image + HZ_S, 0, 0x30);
     put(FRAME_US, 1000, 4); image[FRAMELOCK] = 0xFF;            /* the start values, both versions */
     write_fails = unread = 0; comes_in = NULL; no_stop = late = 0; display = 1; output = 60; game_rate = 30;
 }
@@ -164,7 +167,9 @@ static float play(int rate, int hz, float *pictures) {
 }
 static int has(const char *s) { return strstr(logged, s) != NULL; }
 static const struct pline *chosen; static int chosen_n; static unsigned chosen_in;
+static int foreign_at;
 static void code_loads(void) { for (int k = 0; k < chosen_n; k++) hexb(chosen_in >> k & 1 ? chosen[k].new_ : chosen[k].orig, AT(chosen[k]), (int)chosen[k].n); }
+static void other_mod(void) { code_loads(); AT(chosen[foreign_at])[chosen[foreign_at].n - 1] ^= 0x55; }
 #undef assert
 #define assert(x) ((x) ? (void)0 : (fprintf(stderr, "%d: %s\nspeed %.2f, %.0f pictures, note \"%s\"\n%s\n", __LINE__, #x, (double)s, (double)p, note, logged), abort()))
 
@@ -227,9 +232,9 @@ int main(void) {
         for (int k = 0; k < n; k++) for (int how = 0; how < 2; how++) {
             fresh();
             if (how) write_fails = l[k].rva;                   /* a write that fails */
-            else if (k) AT(l[k])[l[k].n - 1] ^= 0x55;          /* another mod's byte in its place */
-            else put_float(l->rva, 1.0f / 90);                 /* another mod's step */
+            else if (!k) put_float(l->rva, 1.0f / 90);         /* another mod's step */
             leonida(rate, 1); game_opens_screen();
+            if (!how && k) AT(l[k])[l[k].n - 1] ^= 0x55;       /* another mod's byte in its place, too late to leave 120 Hz to it */
             if (how && !k) {                                   /* the step itself cannot be written: said, tried again */
                 seconds(3); s = speed(&p);
                 assert(notes == 2 && strstr(note, "may run too fast") && has("taking that out FAILED"));
@@ -251,10 +256,25 @@ int main(void) {
     fresh(); lines_write(g0, N_LINES(g0), 1); put_float(SPEED_STEP->rva, 1.0f / 120); leonida(60, 1); game_opens_screen(); game_settings();
     seconds(3); s = speed(&p); assert(near(s, 1) && !g_steps);          /* small enough: left alone */
     fresh(); no_stop = 1; s = play(40, 1, &p); assert(near(s, 1) && has("could not be stopped") && strstr(note, "40 FPS could not go in. The speed"));
-    /* missing without 120 Hz: 40 FPS is told, 60 FPS is in patch_game's count */
+    /* missing without 120 Hz, by a write that fails: 40 FPS is left out before, 60 FPS is in patch_game's count */
     for (int way = 0; way < 2; way++) {
-        fresh(); display = way; AT(g40[4])[0] ^= 0x55; s = play(40, !way, &p); assert(near(s, 1) && output == 60 && notes == 1 && !strcmp(note, "40 FPS could not go in. See payload.log."));
-        fresh(); display = way; AT(g40[4])[0] ^= 0x55; s = play(60, !way, &p); assert(near(s, 1) && output == 60 && !notes);
+        fresh(); display = way; write_fails = g40[4].rva; s = play(40, !way, &p); assert(near(s, 1) && output == 60 && has("40 FPS: left out"));
+        fresh(); display = way; write_fails = g40[4].rva; s = play(60, !way, &p); assert(near(s, 1) && output == 60 && !notes);
+    }
+    /* another mod's own frame rate, there before Leonida or a moment after its hook, 120 Hz on and off: both are left to it, said once, at once */
+    for (int rate = 40; rate <= 60; rate += 20) for (int k = 1; k < (rate == 60 ? N_LINES(g0) : N_LINES(g40)); k++) for (int way = 0; way < 4; way++) {
+        fresh(); chosen = rate == 60 ? g0 : g40; chosen_n = rate == 60 ? N_LINES(g0) : N_LINES(g40); chosen_in = 0; foreign_at = k;
+        if (way & 1) { memset(AT(chosen[1]), 0, chosen[1].n); comes_in = other_mod; comes_at = clock_ms + 60; } else other_mod();
+        left = 0; leonida(rate, way < 2); uint64_t slot; memcpy(&slot, image + HZ_GOT, 8);
+        assert(slot == SLOT && waited < 200 && !comes_in); game_opens_screen(); game_settings(); seconds(70); s = speed(&p);
+        assert(output == 60 && near(s, 1) && notes == 1 && left && !strcmp(note, "Another mod sets the frame rate: Leonida leaves it and 120 Hz to it"));
+        for (int j = 0; j < chosen_n; j++) assert(lines_state(&chosen[j], 1) == (j == k ? S_MIXED : S_ORIG));
+    }
+    /* it has the slot of 120 Hz and the same rate as Leonida: the same */
+    for (int rate = 40; rate <= 60; rate += 20) {
+        fresh(); chosen = rate == 60 ? g0 : g40; chosen_n = rate == 60 ? N_LINES(g0) : N_LINES(g40); chosen_in = 0x1D; code_loads(); put(HZ_GOT, 0x9000000, 8);
+        leonida(rate, 1); uint64_t slot; memcpy(&slot, image + HZ_GOT, 8);
+        assert(slot == 0x9000000 && notes == 1 && strstr(note, "leaves it and 120 Hz to it") && lines_state(&chosen[1], 1) == S_ORIG);
     }
 
     /* the TV refuses the first time the game opens its screen and takes 120 Hz at the second, 4 s later: as if it had taken it at once */
@@ -349,7 +369,7 @@ int main(void) {
     SHOWS(15); assert(!logged[0]); SHOWS(20); assert(has("Screen: as at 60 Hz"));                    /* 120 Hz lost while playing; a slow stretch says nothing */
     logged[0] = 0; SHOWS(40); assert(has("Screen: at 120 Hz")); for (int i = 0; i < 9; i++) SHOWS(i & 1 ? 40 : 20);
     logged[0] = 0; SHOWS(20); SHOWS(40); assert(!logged[0]);    /* five lines per game */
-    fresh(); AT(g0[4])[0] ^= 0x55; play(60, 1, &p); image[FRAMELOCK] = 2; SHOWS(30); SHOWS(30); SHOWS(40); assert(has("Frame Rate 60 FPS: not in"));
+    fresh(); AT(g0[4])[0] ^= 0x55; play(60, 1, &p); image[FRAMELOCK] = 2; SHOWS(30); SHOWS(30); SHOWS(40); assert(has("Frame Rate 60 FPS: left to the other mod"));
     /* both answers of the console are in the log: a refusal, then the second one */
     fresh(); display = 0; leonida(40, 1); game_opens_screen(); seconds(2); assert(has("the console says this screen does not take it") && !has("accepted"));
     display = 1; game_opens_screen(); seconds(1); assert(has("ConfigureOutput = 0x0, accepted") && has("120 Hz: on"));
@@ -358,7 +378,7 @@ int main(void) {
     fresh(); leonida(30, 1); g_hz_hook = 1; put(HZ_S + 24, 1, 4); writes = 0;
     cr3_now = 2; rate_tick(); assert(!writes); cr3_now = 1; rate_tick(); assert(writes == 1);
     /* a place that cannot be read for a moment: no verdict, no message */
-    fresh(); AT(g0[4])[0] ^= 0x55; leonida(60, 1); game_opens_screen(); unread = SPEED_STEP->rva; seconds(3); assert(notes == 1);
+    fresh(); leonida(60, 1); game_opens_screen(); AT(g0[4])[0] ^= 0x55; unread = SPEED_STEP->rva; seconds(3); assert(notes == 1);
     unread = g0[4].rva; seconds(1); s = speed(&p); assert(near(s, 1) && notes == 1);
     unread = 0; game_settings(); seconds(1); s = speed(&p); assert(near(s, 1) && notes == 2);
     /* 40 FPS into a game that has its settings already: its frame time and lock follow at once */

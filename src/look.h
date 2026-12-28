@@ -238,7 +238,7 @@ static const char *left_out_why(const struct pgroup *g, int whole, int in_block)
     int uw = is_on("Ultrawide 21:9") || is_on("Ultrawide 32:9");
     if (l == gHZ && g_hz_off) return g_hz_off;
     if (l == gUC && g_uc_off) return g_uc_off;
-    if (l == g40 && (g_40_wait || g_hz_off)) return "120 Hz is not on";
+    if (l == g40 && (g_40_wait || g_hz_off)) return g_hz_off ? g_hz_off : "120 Hz is not on";
     if (l == gV && uw) return "Ultrawide is on";
     if (whole) return NULL;
     /* two choices of one row, both on in settings.txt: the first one goes in */

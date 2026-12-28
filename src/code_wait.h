@@ -28,6 +28,7 @@ static int code_wait(uint64_t base, int n, struct code_wait *w) {
         for (int i = 0; i < n; i++) {
             const struct pgroup *g = &GROUPS[i];
             if (!g_on[i] || !g->n || g->l == gHZ || g->l == gUC || in_own(g)) continue;
+            if (i == rate_chosen() && rate_theirs(0)) continue;
             w->st[i] = group_state(base, g);
             if (g->l == gX && w->st[i] == S_ORIG && w->close < 0) {
                 if (proc_cr3(g_pid) != g_cr3) return -1;
