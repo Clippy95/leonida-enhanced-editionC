@@ -1,9 +1,10 @@
 /* Jason's Look and Lucia's Look rows: each is drawn with the face of another grown-up character of the story. Data only. Included by vipatch.c.
    The game keeps lists of body pieces. A record says what a piece number draws: model, skin picture, head file. All these people share one body
    model, skeleton and way to walk, so a few numbers in the records of Jason's or Lucia's own pieces give the other head, eyes, brows, lashes and
-   first hair. They stay themselves for the story and in a save, which holds piece numbers only. The skin of the body stays theirs too: with Vicki's
+   first hair (not worn, but a set of clothes may show it). They stay themselves for the story and in a save, which holds piece numbers only. The skin of the body stays theirs too: with Vicki's
    there was a hard edge at the neck. Lucia has two head pieces with the same head, one for a set of clothes of its own. Jason's second one is left
    out, because another person has it too, and so is his beard. His brows and lashes are shared with a few people, who change with him.
+   Their own hair, beard and hair colour cannot be done with data alone: looks_hair.h.
    The game reads a record when it builds somebody: at a load and at a change of clothes. Nothing is written unless all numbers are known. */
 #ifndef LEONIDA_FACES_H
 #define LEONIDA_FACES_H
@@ -32,6 +33,7 @@ static const struct face_place LUCIA_PLACES[] = { HEAD_PLACES("", 0), EYE_PLACES
 #define FACE_PIECES 6
 #define FACE_PLACES 21                     /* the most there are */
 #define FACE_PLAY_S 10                     /* so long in the game the records have to be there: from then on it is said when they are not */
+#define FACE_BLOCK_S 60                    /* and so long an own memory block that an earlier run of Leonida made can take to be found */
 #define FACE_WHEN ", seen after a load or a change of clothes"
 #define FACE_ROW(name, ...) name FACE_WHEN,
 #define FACE_SET(name, ...) { name, { __VA_ARGS__ } },
@@ -54,8 +56,10 @@ static const struct face {
 };
 _Static_assert(FACE_N(LUCIA_PIECES) <= FACE_PIECES && FACE_N(LUCIA_PLACES) <= FACE_PLACES && FACE_N(JASON_PLACES) <= FACE_PLACES, "faces.h: more places than there is room for");
 struct face_seen { int set; uint64_t at[FACE_PLACES], now[FACE_PLACES]; };   /* whose numbers stand there (sets = of more than one), where, and the numbers */
-static struct { int off, told, looks; } g_face[FACE_PLAYERS];   /* this game: off and nothing of ours in it; a fault was said; bad looks in a row */
+static struct { int off, told, looks, hair; } g_face[FACE_PLAYERS];   /* this game: off and nothing of ours in it; a fault was said; bad looks in a row; the hair's was said */
 static char g_face_why[160];               /* why the last look found no known set */
+
+#include "looks_hair.h"
 
 static uint32_t face_size(const struct face_place *p) { return p->kind == FACE_FILE ? 4 : 8; }
 
@@ -156,8 +160,10 @@ static int face_get(int who) {
     return v;
 }
 static int face_set(int who, int v) {
-    g_face[who].off = g_face[who].told = 0;                /* face_tick does it later when the list is not there yet */
-    if (face_put(&FACES[who], v, 1) >= 0 || !g_play_s) return 0;   /* a mix is mended only here, when the player switches: it could be another mod's */
+    g_face[who].off = g_face[who].told = g_face[who].hair = 0;   /* face_tick does it later when the list is not there yet */
+    int r = face_put(&FACES[who], v, 1);                   /* a mix is mended only here, when the player switches: it could be another mod's */
+    if (r >= 0 || !v) hair_put(who, v);                    /* what does not go in face_check says */
+    if (r >= 0 || !g_play_s) return 0;
     lg("%s's look row: %s%s", FACES[who].who, v ? "" : "off, but nothing was changed: ", g_face_why);
     return v ? -1 : 0;                                     /* off is taken in any case: else the row could never leave a look that does not go in */
 }
@@ -174,8 +180,15 @@ static void face_check(int who) {
     if (want < 0 || (!want && g_face[who].off)) return;
     int r = face_put(f, want, 0);
     int late = check_late(&g_face[who].looks, r < 0 && g_play_s >= FACE_PLAY_S, 3);
-    if (!want) { g_face[who].off = r >= 0 || g_play_s >= FACE_PLAY_S; return; }
-    if (r >= 0) { check_value(f->cfg[want], CHECK_OK, "all %d numbers are those of %s", f->places, f->set[want].name); return; }
+    int hair = r >= 0 || !want ? hair_put(who, want) : 0;
+    if (!want) { g_face[who].off = (r >= 0 && hair) || g_play_s >= (hair ? FACE_PLAY_S : FACE_BLOCK_S); return; }
+    if (r >= 0) {
+        const char *of = f->set[want].name;
+        if (hair > 0) check_value(f->cfg[want], CHECK_OK, "all %d numbers are those of %s; own hair: %u pieces drawn", f->places, of, hair_done());
+        else check_value(f->cfg[want], hair ? CHECK_WRONG : CHECK_WAITS, "all %d numbers are those of %s, but not the hair: %s", f->places, of, hair ? g_hair_why : "Leonida's memory block is not in the game");
+        if (hair < 0 && !g_face[who].hair++) lg("%s's look: %s's own hair not in: %s", f->who, of, g_hair_why);
+        return;
+    }
     if (!late) return;                                     /* the list is away for a moment while the game reads its files or closes */
     check_value(f->cfg[want], CHECK_WRONG, "not in: %s", g_face_why);
     if (g_face[who].told) return;
