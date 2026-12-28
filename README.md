@@ -99,7 +99,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | First person | off | R3 + D-pad Right switches first and third person. | Yes |
 | First Person Sights | off | In first person the game remembers whether you aimed down the sights: press R3 once while you aim, and every L2 after that uses the sights until you press R3 again. On foot only. Works with red dots too, scopes stay as they are. Switched live in the tab. | Yes |
 | Freecam | off | R3 + D-pad Left: a free camera. The right stick follows the game's own setting Inverted Controls: Look. | Yes |
-| Prone | off | Press the crouch button of your control scheme twice (Circle, or L3 with Classic) on foot to lie down and crawl. Jump puts you on your feet, one press of crouch gets you up to a crouch. Aiming lifts you to a crouch too, so there is no shooting while lying. It works only where you can crouch. Switched live in the tab. | Yes |
+| Prone | off | Press the crouch button of your control scheme twice (Circle, or L3 with Classic) on foot to lie down and crawl. Jump puts you on your feet, one press of crouch gets you up to a crouch. You can aim and shoot a pistol, an SMG or a rifle while lying (Jump then gets you up to a crouch first). With a scope, in first person and with any other weapon, aiming lifts you to a crouch. It works only where you can crouch. Switched live in the tab. | Yes |
 | Gyro aim | off | Hold L2 on foot and turn the controller to aim. | Partly |
 | FOV | on | Third and first person field of view, both live in the tab. | Yes (third person) |
 | Ultrawide 21:9 / 32:9 | off | For ultrawide monitors set to stretch. | Yes |

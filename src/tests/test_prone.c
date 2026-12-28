@@ -40,6 +40,7 @@ static void check_value(const char *name, int ok, const char *f, ...) { cfg_inde
 static int lines; static char said[96];
 static void lg(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(said, sizeof said, f, a); va_end(a); lines++; }
 #include "prone.h"
+#define AIM_BOX (*(struct pr_aim *)at(PR_AIM))
 #define BOX (*(struct pr_box *)at(PR_BOX))
 
 /* ---------------------------------------------------------------- the game */
@@ -103,7 +104,7 @@ int main(void) {
     uint8_t *m = mmap(NULL, 0xE840000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0);
     assert(m != MAP_FAILED);
     g_base = (uint64_t)(uintptr_t)m; g_site = g_base + PR_SITE;
-    assert(gPRN[1].rva == PR_SITE && gPRN[1].n == 5 && gPRN[0].rva + gPRN[0].n <= PR_BOX);
+    assert(gPRN[1].rva == PR_SITE && gPRN[1].n == 5 && gPRN[0].rva + gPRN[0].n <= PR_BOX && gPRN[2].rva + gPRN[2].n <= PR_AIM);
     uint8_t to_c[12] = { 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0 }; uint64_t f = (uint64_t)(uintptr_t)(void *)&forbids;
     memcpy(to_c + 2, &f, 8); memcpy(at(PR_WAS), to_c, sizeof to_c);
     const uint32_t places[] = { PR_SITE + 5, PR_LIE, PR_STAND, PR_END };
@@ -171,7 +172,8 @@ int main(void) {
     /* the log's numbers: only with the option on, the block there and readable */
     reads = 0; pr_tick(); g_on[0] = 1; g_own = 0; pr_tick(); assert(!reads && prr_get() == -1); g_own = 1;
     dead = 1; pr_tick(); assert(!text[0]); dead = 0;
-    pr_tick(); assert(ran == BOX.calls && !strcmp(text, "double tap: 2 times to lie down, 0 times to get up"));
+    pr_tick(); assert(ran == BOX.calls && !strcmp(text, "double tap: 2 times to lie down, 0 times to get up; aimed lying: 0 frames, poses 0 found, 0 not; last lifted for: never (00000000)"));
+    AIM_BOX = (struct pr_aim){ 7, 5, 1, 2 }; pr_tick(); assert(strstr(text, "7 frames, poses 5 found, 1 not; last lifted for: a scope (00000002)"));
     /* the button crouch is on: said once, and again when the player changes his control scheme */
     pr_tick(); assert(lines == 1 && !strcmp(said, "Prone: crouch is on Circle (held 00100021)"));
     button = 0x200; tap(1000); pr_tick(); pr_tick(); assert(lines == 2 && !strcmp(said, "Prone: crouch is on L3 (held 00100201)"));

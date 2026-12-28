@@ -24,7 +24,7 @@ static const struct pline NOT_HERE[] = LEFT_OUT;
 SHAPE(gL, 4);     /* LENS_LINES of its own, then the force lines No Bloom shares (live_code.h) */
 SHAPE(gGY, 6);    /* the constants, the code, the site */
 SHAPE(gSS, 2);    /* the cave, the site */
-SHAPE(gPRN, 2);   /* the cave, the site */
+SHAPE(gPRN, 9);   /* the cave and its site, the aim cave and its six */
 SHAPE(gRL, 3);    /* the cave, the two sites */
 SHAPE(gMK, 1);
 SHAPE(gSI, 2);    /* the cave, the site */
