@@ -163,11 +163,11 @@ ROWS = [
      "Jason and Lucia no longer lose strength and cardio when they skip the gym. Training still counts. What they have lost already does "
      "not come back.", "world", 0x3E0, 0),
     (48, "vip_jason_look", "Jason's Look",
-     "0 = Off, 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie. Gives Jason that face. He stays Jason in the story and in your save. "
-     "You see it after a load or a change of clothes.", "world", 0x3DE, 5),
+     "0 = Off, 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie. Gives Jason that face, hair and beard. "
+     "Seen after a load or a change of clothes. Not in your save: Off brings his own hair back.", "world", 0x3DE, 5),
     (57, "vip_lucia_look", "Lucia's Look",
-     "0 = Off, 1 = Mandy, 2 = Vicki, 3 = Andrea. Gives Lucia that face. She stays Lucia in the story and in your save. "
-     "You see it after a load or a change of clothes.", "world", 0x3DD, 3),
+     "0 = Off, 1 = Mandy, 2 = Vicki, 3 = Andrea. Gives Lucia that face and hair. "
+     "Seen after a load or a change of clothes. Not in your save: Off brings her own hair back.", "world", 0x3DD, 3),
     (61, "vip_more_map_markers", "More Map Markers",
      f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work "
      "again once fewer than 10 are left.", "world", 0x3E1, 0),
