@@ -1215,6 +1215,7 @@ static int up_get(void) {
 }
 static int up_set(int v) { (void)v; return 0; }
 
+#include "rate_hint.h"
 struct orow {
     uint32_t title, val; const char *key, *name;
     const char *cfg[2];        /* settings.txt names: one = on / off; two = choices, value v turns cfg[v - 1] on */
@@ -1334,7 +1335,7 @@ static void orow_tick(void) {
             notify("LEONIDA tab off from the next game start%s. Unlock hidden settings=1 in settings.txt brings it back.",
                    ri >= 0 && g_cfg[ri] ? " (Custom radio on keeps it)" : "");
         } else if (!v && !strcmp(r->cfg[0], "Uncensored") && uc_here()) notify("Uncensored off from the next game start. A save you load then loses its items.");
-        else notify("%s %s from the next game start", r->name, or_val(r, (int)v));
+        else notify("%s %s from the next game start%s", r->name, or_val(r, (int)v), hz_hint(r->cfg[0], (int)v));
     }
 }
 /* ---- LEONIDA > Camera > "Third Person FOV" (uint 0..74): the First Person FOV row's mapping, 0 = Off = 100 %, else
@@ -1634,6 +1635,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
         wf_tick();     /* also checks the filtered Weather fix setting */
         hz_tick();
         rate_tick();
+        rate_hint();
         if (IS_HERE(gFC)) fc_tick();
         if (IS_HERE(gFP)) fp_tick();
         if (IS_HERE(gPRN)) pr_tick();

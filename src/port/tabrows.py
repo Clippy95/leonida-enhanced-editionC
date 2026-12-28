@@ -84,13 +84,13 @@ NEXT = " Applies the next time you start the game."
 # OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48 and 57 are free. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
-     "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz)." + NEXT, "performance", 0x3E8, 2),
+     "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz). On a PS5 that is not a Pro, 40 FPS only holds at 1080p." + NEXT, "performance", 0x3E8, 2),
     (24, "vip_120hz", "120 Hz",
      "Switches the video output to 120 Hz so frames are paced evenly. The TV must support it. 40 FPS needs it. "
-     "With Frame Rate 0 the output stays at 60 Hz." + NEXT,
+     "With Frame Rate 0 (30 FPS) the screen stays at 60 Hz." + NEXT,
      "performance", 0x3E7, 0),
     (25, "vip_resolution", "Resolution",
-     "0 = 1440p (the game), 1 = 1080p, 2 = 720p. A lower resolution keeps the frame rate steadier." + NEXT,
+     "0 = 1440p (the game), 1 = 1080p, 2 = 720p. A lower resolution keeps the frame rate steadier. On a PS5 that is not a Pro, 40 FPS only holds at 1080p." + NEXT,
      "performance", 0x3E6, 2),
     (26, "vip_pro_preset", "PS5 Pro Preset",
      "PS5 Pro only: the base PS5 graphics preset, for more FPS. 0 = Off, 1 = with PSSR, 2 = with TAA." + NEXT,
