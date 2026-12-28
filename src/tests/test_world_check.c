@@ -18,7 +18,7 @@
 #include "patches.h"
 static uint64_t g_base = 0x400000;
 static uint8_t *image, table[0x4000];
-static int g_own = 1, g_own_pending, g_on[64], g_pid = 1;
+static int g_own = 1, g_own_pending, g_on[N_GROUPS], g_pid = 1;
 static char g_gta_title[16];
 static int64_t clock_ms = 100000;
 static int phys_rw(uint64_t a, void *b, size_t n, int wr) {

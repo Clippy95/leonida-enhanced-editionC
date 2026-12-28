@@ -19,7 +19,7 @@ static uint8_t code[8];
 static uint32_t word, param;
 static int64_t clock_ms, runs_ms, start_ms, loads_ms, bss_ms;  /* now, how long the game has run, when its start code runs, when its code and the word are there */
 static uint64_t g_base = 0x400000, g_cr3 = 1;
-static int g_on[64], g_cfg[64], g_late, stopped, stops, writes, notes, gone, write_fails, baggies;
+static int g_on[N_GROUPS], g_cfg[N_GROUPS], g_late, stopped, stops, writes, notes, gone, write_fails, baggies;
 static char g_gta_title[16], logged[8192], note[512];
 static const char HZ_LATE[] = "late";
 static void lg(const char *f, ...) {

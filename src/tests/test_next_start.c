@@ -25,7 +25,7 @@ enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };
 static uint8_t *image;
 static uint64_t g_base = 0x400000;
 static pid_t g_pid = 1;
-static int g_on[64], g_cfg[64], g_late, g_only_tab, g_again, block, said;
+static int g_on[N_GROUPS], g_cfg[N_GROUPS], g_late, g_only_tab, g_again, block, said;
 static void lg(const char *f, ...) { (void)f; said++; }
 static void notify(const char *f, ...) { (void)f; assert(0); }
 static int phys_rw(uint64_t va, void *b, size_t n, int wr);
@@ -54,7 +54,7 @@ static int group_state(uint64_t base, const struct pgroup *g) {
 #include "cave_guard.h"
 static int in_own(const struct pgroup *g) { for (int i = 0; i < g->n; i++) if (g->l[i].rva >= OWN_RVA) return 1; return 0; }
 static struct { const char *name; int cfg; } TOG[16];
-static struct { const char *cfg[5]; int (*get)(void); } OROWS[64];
+static struct { const char *cfg[2]; int (*get)(void); } OROWS[128];
 static int NTOG, NOR;
 static int live_row(void) { return 0; }
 #include "next_start.h"
@@ -70,7 +70,7 @@ static void rows_read(void) {
             char l[2048]; snprintf(l, sizeof l, "%s", b); while (!strstr(l, " },\n") && fgets(b, sizeof b, f)) strncat(l, b, sizeof l - strlen(l) - 1);
             char *o = strstr(strchr(l, '{') + 1, "{ "), *c = strchr(o, '}'); assert(o && c); int k = 0; OROWS[NOR].get = strstr(c, "NULL, NULL },") ? NULL : live_row;
             *c = 0;
-            for (char *t = strtok(o + 2, ","); t; t = strtok(NULL, ",")) { char *q = strchr(t, '"'); if (strstr(t, "_FACES(")) continue; assert(k < 2); if (!q) { assert(strstr(t, "SWITCHED")); OROWS[NOR].cfg[k++] = "On / off messages"; continue; } char *z = strchr(q + 1, '"'); *z = 0; OROWS[NOR].cfg[k++] = strdup(q + 1); }
+            for (char *t = strtok(o + 2, ","); t; t = strtok(NULL, ",")) { char *q = strchr(t, '"'); if (strstr(t, "_FACES(") || strstr(t, "_HAIRS") || strstr(t, "_BEARDS")) continue; assert(k < 2); if (!q) { assert(strstr(t, "SWITCHED")); OROWS[NOR].cfg[k++] = "On / off messages"; continue; } char *z = strchr(q + 1, '"'); *z = 0; OROWS[NOR].cfg[k++] = strdup(q + 1); }
             NOR++;
         }
     }

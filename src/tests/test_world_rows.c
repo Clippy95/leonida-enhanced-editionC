@@ -14,7 +14,7 @@
 #include "patches.h"
 
 static uint64_t g_base = 0x400000;
-static int g_own = 1, g_on[64], hooked, hook_bad, write_bad, logs, live_writes, writes, notes;
+static int g_own = 1, g_on[N_GROUPS], hooked, hook_bad, write_bad, logs, live_writes, writes, notes;
 static char last_note[256];
 static unsigned char weather[0x800], clock_data[32], story[16], box[0x40], vals[0x100], heap[0x8000], skies[0x300];
 static void *region(uint64_t a, size_t n) {

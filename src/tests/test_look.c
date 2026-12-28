@@ -130,8 +130,8 @@ int main(void) {
     assert((image = calloc(1, IMAGE)) && mkdtemp(dir) && !chdir(dir));
 
     /* the look: groups with a site of their own in the game's code */
-    int own[64], n = 0;
-    uint32_t at[64];
+    int own[N_GROUPS], n = 0;
+    uint32_t at[N_GROUPS];
     for (int i = 0; i < N_GROUPS; i++) for (int k = 0; k < GROUPS[i].n && IS_HERE(GROUPS[i].l); k++) {
         const struct pline *l = &GROUPS[i].l[k];
         int shared = l->rva >= OWN_RVA || line_is_cave(l);
