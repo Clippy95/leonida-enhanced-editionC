@@ -27,21 +27,22 @@ static int hexb(const char *h, uint8_t *o, int max) {
 static uint8_t *g_mem; static uint64_t g_base; static pid_t g_pid = 100;
 static void *at(uint32_t rva) { return g_mem + rva; }
 static int64_t the_time; static int64_t now_ms(void) { return the_time; }
-static char g_log[1 << 16], g_check[256]; static int g_ok;
-static void lg(const char *f, ...) { va_list ap; va_start(ap, f); size_t n = strlen(g_log); vsnprintf(g_log + n, sizeof g_log - n, f, ap); va_end(ap); strcat(g_log, "\n"); assert(strlen(g_log) < sizeof g_log - 2000); }
+static char g_log[1 << 16], g_check[256]; static int g_ok, steps, told_at;      /* told_at: the step before the first line since it was 0 */
+static void lg(const char *f, ...) { if (!told_at) told_at = steps; va_list ap; va_start(ap, f); size_t n = strlen(g_log); vsnprintf(g_log + n, sizeof g_log - n, f, ap); va_end(ap); strcat(g_log, "\n"); assert(strlen(g_log) < sizeof g_log - 2000); }
 #define lg_step lg
 enum { CHECK_WRONG, CHECK_OK, CHECK_WAITS };
 static void check_value(const char *n, int ok, const char *f, ...) { assert(!strcmp(n, "Pictures in Settings")); va_list ap; va_start(ap, f); vsnprintf(g_check, sizeof g_check, f, ap); va_end(ap); g_ok = ok; }
 
 /* the payload's way into the game: counted, may fail, and the game may close at any of them. After that not one more is allowed */
-static int g_own = 1, g_tab_ready = 1, g_only_tab, gone, closes, fails, steps;
+static int g_own = 1, g_tab_ready = 1, g_only_tab, gone, closes, fails;
 static int quiet; static size_t late[2], most_late[2];  /* quiet: it closes behind this step, which nobody sees until they ask: the bytes read and written after that */
 static int own_gone(pid_t p) { (void)p; return gone; }
 static int way(size_t n, int w) {
     if (quiet && gone) { late[w] += n; if (late[w] > most_late[w]) most_late[w] = late[w]; return 0; }
     assert(!gone); steps++; if (closes && !--closes) { gone = 1; return -1; } if (quiet && steps == quiet) gone = 1; return fails && !--fails ? -1 : 0;
 }
-static int phys_rw(uint64_t a, void *b, size_t n, int w) { if (way(n, w)) return -1; if (w) memcpy((void *)(uintptr_t)a, b, n); else memcpy(b, (void *)(uintptr_t)a, n); return 0; }
+static uint64_t locked;                            /* pixels at this place are not taken */
+static int phys_rw(uint64_t a, void *b, size_t n, int w) { if (way(n, w) || (w && locked && a >= locked && a < locked + (1 << 20))) return -1; if (w) memcpy((void *)(uintptr_t)a, b, n); else memcpy(b, (void *)(uintptr_t)a, n); return 0; }
 static int rc_rd(uint64_t a, void *b, size_t n) { return phys_rw(a, b, n, 0); }
 static int rc_wr(uint64_t a, const void *b, size_t n) { return phys_rw(a, (void *)(uintptr_t)b, n, 1); }
 static int taken;                                  /* another mod's code is at the site of this group's first call */
@@ -145,7 +146,7 @@ static void new_game(void) {
     static uint8_t b[2048];
     for (int i = 0; i < nimages; i++) free(planes[i].data);
     for (int i = 0; i < ntextures; i++) free(gpus[i].mem);
-    g_pid++; next_leonida(); gone = closes = closes_meanwhile = quiet = fails = taken = no_write = no_image = no_texture = odd_memory = nimages = ntextures = decoded = size_calls = texture_calls = wraps = 0; g_own = g_tab_ready = 1; g_only_tab = 0;
+    g_pid++; next_leonida(); gone = closes = closes_meanwhile = quiet = fails = locked = taken = no_write = no_image = no_texture = odd_memory = nimages = ntextures = decoded = size_calls = texture_calls = wraps = 0; g_own = g_tab_ready = 1; g_only_tab = 0;
     memset(menu, 0, sizeof menu); memset(at(BP_S), 0, sizeof(struct bp_state)); g_log[0] = g_check[0] = 0;
     for (int i = 0; i < (int)N_LINES(gRP); i++) { hexb(gRP[i].orig, b, sizeof b); memcpy(at(gRP[i].rva), b, gRP[i].n); }
     for (int i = 0; i < (int)N_LINES(gBP); i++) { hexb(gBP[i].orig, b, sizeof b); memcpy(at(gBP[i].rva), b, gBP[i].n); }
@@ -244,6 +245,15 @@ int main(void) {
     assert(most_late[1] <= RP_PIECE && most_late[0] <= 2 * RP_PIECE + 256);
     /* a write ends half way and the setting goes back to the one before: that one is written again */
     for (int n = 1; n < 30; n++) { new_game(); second(1); open_page(); second(20); set(0, 7); fails = n; second(1); fails = 0; set(0, 0); second(30); assert(shows(0, 0)); }
+    /* pixels that are not taken: five tries a second apart, then no more, said once; the other rows go on. Taken again before that: all is well, and the tries count anew */
+    new_game(); second(1); open_page(); second(20); g_log[0] = 0; d = decoded; locked = (uint64_t)(uintptr_t)gpus[0].mem; set(0, 7); second(400);
+    assert(decoded == d + RP_TRIES && SAYS("none at Color Filter: its pixels could not be written") && !strstr(strstr(g_log, "none at") + 5, "none at") && g_ok == CHECK_WRONG && strstr(g_check, "1 impossible") && !name_of(0)); set(1, 3); second(1); assert(shows(1, 3));
+    /* it closes meanwhile, up to the last try: that is not told as a fault */
+    for (int n = 0, last = 1; n < last; n++) {
+        new_game(); second(1); open_page(); second(20); g_log[0] = 0; steps = 0; locked = (uint64_t)(uintptr_t)gpus[0].mem; set(0, 7); closes = n;
+        if (n) { second(400); assert(gone && !SAYS("none at")); } else { told_at = 0; second(400); last = told_at; assert(last > 200); }
+    }
+    new_game(); second(1); open_page(); second(20); g_log[0] = 0; for (uint32_t k = 1; k < 4; k++) { locked = (uint64_t)(uintptr_t)gpus[0].mem; set(0, k); second(70); locked = 0; second(24); assert(shows(0, k)); } assert(!g_log[0] && g_ok == CHECK_OK);
     printf("%d rows have pictures, looked at with %d reads and writes that fail or see the game close\n", RP_N, most);
     return 0;
 }

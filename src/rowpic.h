@@ -29,6 +29,11 @@ static void rp_off(int i, const char *why) {       /* for the rest of this game 
     g_rp.of[i].off = why;
     lg("%s: none at %s: %s", RP_NAME, RP_ROWS[i].name, why);
 }
+/* not this time: again in a second, around a rest the game's memory reads wrong for a moment. After five in a row no more */
+static void rp_later(int i, const char *why) {
+    g_rp.of[i].next = now_ms() + 1000;
+    if (++g_rp.of[i].tries == RP_TRIES) rp_off(i, why);
+}
 static int rp_in(void) {
     const char *why = pic_code();
     int was = why ? 0 : live_state(gRP, N_LINES(gRP));
@@ -85,14 +90,14 @@ static void rowpic_tick(void) {
         if (t->on == RP_READY && g_rp.of[i].shows == (int)v + 1) continue;
         uint64_t mem = rp_memory(t, i);
         if (own_gone(g_pid)) return;
-        if (!mem) {
-            g_rp.of[i].next = now_ms() + 1000;     /* around a rest the game's memory reads wrong for a moment */
-            if (++g_rp.of[i].tries == RP_TRIES) rp_off(i, "the game keeps its pixels in a way we do not know");
-            continue;
-        }
+        if (!mem) { rp_later(i, "the game keeps its pixels in a way we do not know"); continue; }
         rp_pixels(i, v);
         g_rp.of[i].shows = 0;                      /* a write that ends half way leaves pixels of two settings */
-        if (rp_write(mem)) continue;
+        if (rp_write(mem)) {
+            if (own_gone(g_pid)) return;
+            rp_later(i, "its pixels could not be written");
+            continue;
+        }
         g_rp.of[i].shows = (int)v + 1; g_rp.of[i].tries = 0;
         if (t->on != RP_READY && !rp_on(i, RP_READY)) lg("%s: %s has its own", RP_NAME, RP_ROWS[i].name);
     }
