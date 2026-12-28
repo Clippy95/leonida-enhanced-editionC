@@ -19,7 +19,8 @@
 
 /* Where a number is: a field of one of the record's states (key = offset), the same in a worn piece, where 0 = not filled yet: the base's number goes
    for it, and the game puts it there itself. Or a picture named in that state, the value of one of the record's entries
-   (a file, a class), or value and key of the entry for the skin tone. n = which one of the FACE_NUMBERS stands there. */
+   (a file, a class, a colour; state = which of its values, and it is the last), or value and key of the entry for the skin tone.
+   n = which one of the FACE_NUMBERS stands there. */
 enum { FACE_FIELD, FACE_WORN, FACE_PICTURE, FACE_VALUE, FACE_TONE, FACE_TONE_KEY };
 struct face_place { const char *what; int piece, kind, state; uint32_t key; int n; };
 #define HEAD_PLACES(which, piece) \
@@ -33,18 +34,22 @@ struct face_place { const char *what; int piece, kind, state; uint32_t key; int 
 #define WORN_HEAD(which, piece) { which "worn head skin", piece, FACE_WORN, 0, 0x10, 0 }, { which "worn head relief", piece, FACE_WORN, 0, 0x18, 1 }
 #define WORN_EYES(which, piece, state) { "worn eyes" which, piece, FACE_WORN, state, 0x08, 8 }, { "worn eye picture" which, piece, FACE_WORN, state, 0x10, 9 }
 #define SKIN_PLACE(what, piece, state, n) { what, piece, FACE_FIELD, state, 0x10, n }
+/* the colours by name that only Jason's pieces have: laid over the picture of the left and the right eye, and of the hair on chest and arms */
+#define COLOUR_PLACES(eyes, arms) \
+    { "left eye colour", eyes, FACE_VALUE, 0, 0xC5984846u, 18 }, { "right eye colour", eyes, FACE_VALUE, 0, 0x60A7EC66u, 18 }, \
+    { "arm hair colour", arms, FACE_VALUE, 1, 0xB28C2B3Fu, 19 }
 /* What goes along with the face comes last in each list (JASON_ALONG, LUCIA_ALONG: how many), the key of the tone at the very end: face_put goes by it. */
 #define TONE_PLACES(piece) { "skin tone", piece, FACE_TONE, 0, 0, 12 }, { "key of the skin tone", piece, FACE_TONE_KEY, 0, 0, 13 }
 /* head, eyes, brows, lashes, lower body, second head; worn: head, second head, eyes; upper body, hands,
-   for Lucia the details of the lower body and the small upper part, for Jason the undressed one */
-static const uint32_t JASON_PIECES[] = { 0x39A585A5u, 0xCB3B9D2Cu, 0xF63C8256u, 0x1C25D5E8u, 0x25789079u, 0x90355D25u, 0xB9BAB173u, 0x6F26D753u, 0x7D49E472u };
+   for Lucia the details of the lower body and the small upper part, for Jason the undressed one and the one that names the colour of the arm hair */
+static const uint32_t JASON_PIECES[] = { 0x39A585A5u, 0xCB3B9D2Cu, 0xF63C8256u, 0x1C25D5E8u, 0x25789079u, 0x90355D25u, 0xB9BAB173u, 0x6F26D753u, 0x7D49E472u, 0xBB795106u };
 static const uint32_t LUCIA_PIECES[] = { 0x202CC73Fu, 0xDDE93772u, 0xAACA11B0u, 0xD76E68C3u, 0x07D27AF3u, 0xB6693D58u, 0x144E6EE3u, 0xA4EE28A8u, 0x9B098D4Eu,
     0x492EEE75u, 0x343C3D48u, 0x5BA5864Bu, 0xC4A50FF5u };
 static const struct face_place JASON_PLACES[] = {
     HEAD_PLACES("", 0), EYE_PLACES("", 0), EYE_PLACES(", left only", 1), EYE_PLACES(", right only", 2), SMALL_PLACES,
     WORN_EYES("", 5, 0), WORN_EYES(", left only", 5, 1), WORN_EYES(", right only", 5, 2),
     SKIN_PLACE("upper body", 6, 0, 14), SKIN_PLACE("lower body", 4, 0, 15), SKIN_PLACE("hands", 7, 0, 16),
-    SKIN_PLACE("undressed 1", 8, 0, 17), SKIN_PLACE("undressed 2", 8, 1, 17), TONE_PLACES(4),
+    SKIN_PLACE("undressed 1", 8, 0, 17), SKIN_PLACE("undressed 2", 8, 1, 17), COLOUR_PLACES(5, 9), TONE_PLACES(4),
 };
 static const struct face_place LUCIA_PLACES[] = {
     HEAD_PLACES("", 0), EYE_PLACES("", 0), SMALL_PLACES, HEAD_PLACES("second ", 5),
@@ -53,7 +58,7 @@ static const struct face_place LUCIA_PLACES[] = {
     SKIN_PLACE("detail 1", 11, 0, 15), SKIN_PLACE("detail 2", 11, 1, 15), SKIN_PLACE("detail 3", 11, 2, 15), SKIN_PLACE("detail 4", 11, 3, 15),
     SKIN_PLACE("small part", 12, 0, 17), TONE_PLACES(4),
 };
-#define JASON_ALONG 13
+#define JASON_ALONG 16
 #define LUCIA_ALONG 16
 #define FACE_PIECES 13
 #define FACE_PLACES 36                     /* the most there are */
@@ -137,7 +142,7 @@ static uint64_t face_at(uint64_t record, const struct face_place *p) {
         e = tone && class ? 0 : tone | class;              /* both: not the game's own and not ours */
         if (p->kind == FACE_TONE_KEY) return e;
     }
-    if (p->kind == FACE_VALUE || p->kind == FACE_TONE) return e && !phys_rw(e + 8, &names, sizeof names, 0) && names.n == 1 ? names.at : 0;
+    if (p->kind == FACE_VALUE || p->kind == FACE_TONE) return e && !phys_rw(e + 8, &names, sizeof names, 0) && names.n == (uint32_t)p->state + 1 ? names.at + 4 * (uint64_t)p->state : 0;
     if (phys_rw(record + 0xC, &states, 4, 0) || states <= (uint32_t)p->state || states > 64 || face_ptr(record + 0x10, &state)) return 0;
     state += (uint64_t)p->state * 0xB8;
     if (p->kind != FACE_PICTURE) return state + p->key;
