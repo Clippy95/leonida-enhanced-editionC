@@ -43,7 +43,7 @@ static void put(uint64_t a, uint64_t v) { assert(!wr(NULL, a, &v, 8)); }
    the field with this name hash in the game's own table of definitions: {number, name hash, ...}, 24 bytes each. */
 static void check_fields(const char *path) {
     static const struct { uint32_t id, hash; } fields[] = {
-        {CF_SATURATION, 0x66c4fcf2}, {CF_TINT_R, 0x74ca0a02}, {CF_TINT_G, 0x78d211b2}, {CF_TINT_B, 0x8ab3b575},
+        {CF_BLOOM, 0x5023e4b8}, {CF_SATURATION, 0x66c4fcf2}, {CF_TINT_R, 0x74ca0a02}, {CF_TINT_G, 0x78d211b2}, {CF_TINT_B, 0x8ab3b575},
         {CF_SHIFT_R, 0xeb31d648}, {CF_SHIFT_G, 0x933ea663}, {CF_SHIFT_B, 0xd086a0f6},
         {CF_PHOTO_GRADE, 0xa67d2b83}, {CF_PHOTO_SATURATION, 0x616ca4b3}, {CF_PHOTO_CONTRAST, 0x9614c2d5},
     };
@@ -59,13 +59,13 @@ static void check_fields(const char *path) {
         for (uint32_t i = 0; i < versions[v].count; i++) hits += def[i][1] == fields[k].hash;
         assert(hits == 1 && fields[k].id < versions[v].count && def[fields[k].id][0] == fields[k].id && def[fields[k].id][1] == fields[k].hash);
     }
-    puts("All ten colour field numbers match the game's definitions");
+    puts("All eleven colour field numbers match the game's definitions");
 }
 
 /* The looks: a saved number keeps its look, the row in the tab offers and names exactly these, and every list fits the host. */
 static void check_looks(void) {
     static const char *const SAVED[] = { "Off", "Vice Neon", "Miami Pink", "Mexico Filter", "Golden Hour", "Synthwave", "Noir", "Old Film", "Night Vision", "Bleach",
-        "Cold Blue", "Matrix", "Vivid", "Deep Black", "Teal and Orange", "Faded 80s", "Sepia", "Clear Day" };
+        "Cold Blue", "Matrix", "Vivid", "Deep Black", "Teal and Orange", "Faded 80s", "Sepia", "Clear Day", "San Andreas PS2" };
     static uint8_t tab[0x10000], b[2048];
     uint32_t most = 0;
     assert(CF_N == (int)(sizeof SAVED / sizeof *SAVED));

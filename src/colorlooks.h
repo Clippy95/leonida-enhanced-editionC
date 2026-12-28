@@ -1,7 +1,7 @@
 /* The looks of the Color Filter row: the row's value is the index in CF_PRESETS, 0 = Off. A saved number has to keep its look, so new ones
  * go at the end, and the row's text and highest number (port/tabrows.py) follow (tests/test_colorfilter.c compares).
  * hash = joaat of the name of one of the game's timecycle modifiers. Our own looks (CF_VARS, colorfilter.h) are lists {var, value, value B}. What
- * a list does not name stays the game's, day and night included. The game's defaults: tint 0.451 0.478 0.443, saturation 0.7, shift 0, the
+ * a list does not name stays the game's, day and night included. The game's defaults: tint 0.451 0.478 0.443, saturation 0.7, shift 0, bloom 2.88, the
  * photo mode's saturation and contrast 1 (they count while CF_PHOTO_GRADE is 1). */
 #ifndef LEONIDA_COLORLOOKS_H
 #define LEONIDA_COLORLOOKS_H
@@ -22,6 +22,8 @@ static const struct cf_prm CF_V_TEAL[] = { CF_TINT(0.56f, 0.48f, 0.40f), CF_PHOT
 static const struct cf_prm CF_V_FADED[] = { CF_TINT(0.50f, 0.46f, 0.47f), CF_PHOTO(0.90f, 0.86f), CF_SHIFT(0.02f, 0.02f, 0.02f) };
 static const struct cf_prm CF_V_SEPIA[] = { CF_TINT(0.62f, 0.48f, 0.32f), {CF_SATURATION, 0.0f, 0}, CF_PHOTO(1.0f, 1.05f) };
 static const struct cf_prm CF_V_CLEAR[] = { CF_TINT(0.44f, 0.48f, 0.47f), CF_PHOTO(1.10f, 1.05f) };
+/* the warm orange picture of GTA San Andreas on the PS2: orange over everything, brownish raised shadows, soft contrast, glow in the lights */
+static const struct cf_prm CF_V_ANDREAS[] = { CF_TINT(0.64f, 0.49f, 0.28f), CF_PHOTO(0.88f, 0.88f), CF_SHIFT(0.030f, 0.016f, 0.002f), {CF_BLOOM, 3.8f, 0} };
 static const struct cf_preset CF_PRESETS[] = {
   { "Off", CF_GAME, 0, 0, NULL, 0 },
   { "Vice Neon", CF_GAME, 0x31ff0742u, 10, NULL, 0 },
@@ -41,6 +43,7 @@ static const struct cf_preset CF_PRESETS[] = {
   { "Faded 80s", CF_VARS, 0, 10, CF_V_FADED, CF_NV(CF_V_FADED) },
   { "Sepia", CF_VARS, 0, 10, CF_V_SEPIA, CF_NV(CF_V_SEPIA) },
   { "Clear Day", CF_VARS, 0, 10, CF_V_CLEAR, CF_NV(CF_V_CLEAR) },
+  { "San Andreas PS2", CF_VARS, 0, 10, CF_V_ANDREAS, CF_NV(CF_V_ANDREAS) },
 };
 #define CF_N (int)(sizeof CF_PRESETS / sizeof CF_PRESETS[0])
 #endif

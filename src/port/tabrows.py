@@ -8,7 +8,7 @@ game's data:
   labels still in use plus the new ones, with the 1.2.0 texts unchanged; it grows past the old 0xE808000 end;
 * the row list leaves the BSS tail (24 slots) for ROW_LIST in the own block;
 * two 1.2.0 rows change section (Radio Volume to Radio, Skip Intro Logos to System), and the seven Gyro rows get
-  one description each instead of a shared one, No Motion Blur a true one and Color Filter one for its new looks (RETEXT, MORE);
+  one description each instead of a shared one, No Motion Blur a true one and the two filter rows theirs for the new looks (RETEXT, MORE);
 * the new rows' title records (TITLES), row objects (after the labels) and u32 values (slots from 23) are added;
 * the rows a version leaves out go: record, object, texts. Every row keeps its place for the title record and its value,
   so the defines are the same with and without it, and vipatch.c's row_here() finds nothing there.
@@ -68,15 +68,16 @@ RETEXT = {
     0x875C11E4: ("vip_no_motion_blur_text", "Removes the motion blur when you drive fast or turn the camera. The game's "
                  "Motion Blur Strength keeps its value and counts again when this is off."),
     0x24619EA2: ("vip_color_filter_text", "0 Off, 1 Vice Neon, 2 Miami Pink, 3 Mexico Filter, 4 Golden Hour, 5 Synthwave, 6 Noir, 7 Old Film, "
-                 "8 Night Vision, 9 Bleach, 10 Cold Blue, 11 Matrix (1 to 11 by SoftCastleCode), 12 Vivid, 13 Deep Black, 14 Teal and Orange, "
-                 "15 Faded 80s, 16 Sepia, 17 Clear Day."),
+                 "8 Night Vision, 9 Bleach, 10 Cold Blue, 11 Matrix, 12 Vivid, 13 Deep Black, 14 Teal and Orange, "
+                 "15 Faded 80s, 16 Sepia, 17 Clear Day, 18 San Andreas PS2."),
+    0x9CE56C7B: ("vip_filter_strength_text", "0 = each filter at its own strength, 1-10 = 10-100 %. Filters 1 to 11 are by SoftCastleCode."),
 }
 # 1.2.0 rows with more values than they had: title hash -> the highest one
-MORE = {0x24619EA2: 17}           # Color Filter: colorlooks.h
+MORE = {0x24619EA2: 18}           # Color Filter: colorlooks.h
 # 1.2.0 labels nothing shows any more: Experimental and Game Start (sections now empty), the old Radio row and
-# Car Only row with their descriptions (no row since 1.2.0), the shared Gyro text and the old ones of No Motion Blur and Color Filter
+# Car Only row with their descriptions (no row since 1.2.0), the shared Gyro text and the old ones of No Motion Blur and the two filter rows
 # (RETEXT). The inert rows 4, 21 and 22 keep their Unused labels.
-DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE2, 0x7F70E965, 0x1654789A, 0x1CA0320B}
+DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE2, 0x7F70E965, 0x1654789A, 0x1CA0320B, 0x3A8A5696}
 
 MARKERS = 60                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most: the room in the game's list
 NEXT = " Applies the next time you start the game."

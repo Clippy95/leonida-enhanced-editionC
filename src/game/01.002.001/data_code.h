@@ -27,7 +27,7 @@
 #define CF_OV_ON           0xD79C5ACu   /* u8 */
 /* timecycle field numbers: entries inserted by an update shift them, their names stay */
 enum {
-    CF_SATURATION = 654,
+    CF_BLOOM = 648, CF_SATURATION = 654,
     CF_TINT_R = 679, CF_TINT_G = 680, CF_TINT_B = 681,
     CF_SHIFT_R = 683, CF_SHIFT_G = 684, CF_SHIFT_B = 685,
     CF_PHOTO_GRADE = 984, CF_PHOTO_SATURATION = 1003, CF_PHOTO_CONTRAST = 1007
