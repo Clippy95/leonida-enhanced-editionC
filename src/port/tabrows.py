@@ -81,7 +81,7 @@ DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE
 MARKERS = 60                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most: the room in the game's list
 NEXT = " Applies the next time you start the game."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
-# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48 and 57 are free. Order inside a section: priority, high first.
+# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48 is free. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
      "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz). On a PS5 that is not a Pro, 40 FPS only holds at 1080p." + NEXT, "performance", 0x3E8, 2),
@@ -161,6 +161,9 @@ ROWS = [
     (59, "vip_no_workout", "No Workout",
      "Jason and Lucia no longer lose strength and cardio when they skip the gym. Training still counts. What they have lost already does "
      "not come back.", "world", 0x3E0, 0),
+    (57, "vip_lucia_look", "Lucia's Look",
+     "0 = Off, 1 = Mandy, 2 = Vicky. Gives Lucia the other face. She stays Lucia in the story and in your save. You see it after a load "
+     "or a change of clothes.", "world", 0x3DD, 2),
     (61, "vip_more_map_markers", "More Map Markers",
      f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work "
      "again once fewer than 10 are left.", "world", 0x3E1, 0),
@@ -220,7 +223,7 @@ NEEDS = {
     "vip_frame_rate": "g0 g40", "vip_120hz": "gHZ", "vip_resolution": "g1 g720", "vip_pro_preset": "gPS gPT",
     "vip_pssr_exposure": "gPAE",
     "vip_weather": "HAS_WORLD gWR", "vip_time_of_day": "HAS_WORLD gWR", "vip_weather_fix": "HAS_WORLD",
-    "vip_rain_fix": "HAS_WORLD", "vip_no_workout": "HAS_WORLD", "vip_water_sun": "HAS_WORLD",
+    "vip_rain_fix": "HAS_WORLD", "vip_no_workout": "HAS_WORLD", "vip_lucia_look": "HAS_WORLD", "vip_water_sun": "HAS_WORLD",
     "vip_no_criminal_profile": "gNCP", "vip_no_relationship_loss": "gRL", "vip_more_map_markers": "gMK", "vip_atm_steps": "HAS_CASH gCA", "vip_cash_keypad": "HAS_CASH gCAK",
     "vip_no_clothing": "HAS_CLOTHES gNC", "vip_au_items": "gUC", "vip_gore_bodies": "gGD", "vip_dismemberment": "gDM", "vip_explosion_gore": "gEXD",
     "vip_smooth_steering": "gSS",

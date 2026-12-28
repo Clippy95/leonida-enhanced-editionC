@@ -9,6 +9,7 @@
 #define WF_CLOCK           0xDC08A20u
 #define GYM_SAVES          0xC2A5C30u   /* what the scripts put into a save: u32 how many, the list at +8 (workout.h) */
 #define GYM_POOLS          0xAB19408u   /* pointer to the pools of script objects (workout.h) */
+#define LU_LISTS           0xE47C1C0u   /* pointer to the lists of body pieces, u32 how many before it (lucia.h) */
 #define WF_DAYOFS          0xD6B2700u
 #define WF_TARGET          0xD6B2770u
 #define WF_HOLD            0xD6B2788u

@@ -28,6 +28,12 @@ static void gym_new_game(void) {}
 static void gym_tick(void) {}
 static int gmr_get(void) { return -1; }
 static int gmr_set(int v) { (void)v; return -1; }
+static const char *const OR_LUCIA[] = { "off", "Mandy", "Vicky" };
+static void lu_new_game(void) {}
+static void lu_tick(void) {}
+static void lu_early(void) {}
+static int lur_get(void) { return -1; }
+static int lur_set(int v) { (void)v; return -1; }
 static void ws_tick(void) {}
 static int ws_needs_block(uint64_t base) { (void)base; return 0; }
 static int wfr_get(void) { return -1; }
