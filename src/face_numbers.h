@@ -6,9 +6,10 @@
    (faces.h). Raul wears no piece with a tone: the game then takes the one named here from the class of his skin's pictures. It has to be said, or
    Jason's own would stay. Then the pictures of the body's skin: upper body, lower body, hands, and for Lucia the small upper part, for Jason the
    undressed one. Cal to Donnie and Andrea keep the lead's body, with their tone alone there was no edge at the neck in the game. Vicki has no picture for
-   the hands and keeps Lucia's. The tone only multiplies the picture, so dark skin needs pictures of its own (DARK_MAN, DARK_WOMAN). Cal keeps Jason's tone, with his own he was much too red. Then their own hair (looks_hair.h): hair and beard,
-   model, picture, relief and material of each, the name of the hair colour, the pictures of short hair that hair and beard paint on the skin
-   (0 = none), and the colour of the beard's one. No beard: the game's own numbers for a hidden one for a man, 0 for a woman. */
+   the hands and keeps Lucia's. The tone only multiplies the picture, so dark skin needs pictures of its own (DARK_MAN, DARK_WOMAN).
+   Cal keeps Jason's tone, with his own he was much too red. Then their own hair (looks_hair.h): hair and beard, model, picture, relief and material of each, the name of the hair colour, the pictures of short hair that hair and beard paint on the skin
+   (0 = none), and the colour of the beard's one. No beard: the game's own numbers for a hidden one for a man, 0 for a woman.
+   Another number for the face or the body goes in before the hair: FACE_NUMBERS and FACE_HAIR one more, and a place for it in faces.h. */
 #ifndef LEONIDA_FACE_NUMBERS_H
 #define LEONIDA_FACE_NUMBERS_H
 
