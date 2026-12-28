@@ -1,7 +1,7 @@
 # Leonida Enhanced Edition
 
 A payload that patches Grand Theft Auto VI on a jailbroken PS5 while the game runs: a higher frame rate with 120 Hz output, weather and
-rain fixes, a radio station with your own music, camera and picture options, and a LEONIDA tab in the game's
+rain fixes, a radio station with your own music, camera and picture options, and two LEONIDA tabs in the game's
 settings. Focused on fixes and quality of life.
 
 **For GTA VI versions 01.003.001 and 01.002.001.** Leonida checks the game first: on any other version, or
@@ -53,10 +53,13 @@ Updating while GTA VI runs with an older Leonida in it: close the game and start
 
 ## Settings
 
-- Set everything in the game: **Settings > LEONIDA**. Every option has a row. Rows that work live switch at once; the
-  others say that they apply at the next game start. Your choices are saved in `/data/leonida-ee/`, so
-  there is no need to edit any file. One exception: with Unlock Hidden Settings off the tab is gone from the next start, and
-  `Unlock hidden settings=1` in settings.txt (or Custom radio on) brings it back.
+- Set everything in the game. Leonida has two tabs in **Settings**, and every option has a row in one of them:
+  - **LEONIDA**: frame rate, picture, camera, gyro aim, ultrawide, weather, steering, radio and system.
+  - **LEONIDA PLAY**: Jason's Look, Lucia's Look, No Clothing, Freecam, Prone, gore, No Workout, No Relationship Loss,
+    No Criminal Profile, Uncensored, Cash Steps, Cash Keypad and More Map Markers.
+- Rows that work live switch at once; the others say that they apply at the next game start. Your choices are saved in
+  `/data/leonida-ee/`, so there is no need to edit any file. One exception: with Unlock Hidden Settings off both tabs are gone from
+  the next start, and `Unlock hidden settings=1` in settings.txt (or Custom radio on) brings them back.
 - Weather and Time of Day are not saved: they start at Story and 0 in every game.
 - Custom radio music: `/data/leonida-ee/radio/` (MP3, FLAC, OGG, WAV). Subfolders are playlists, each with an optional
   `cover.png` or `cover.jpg`. A `radio` folder on a USB drive or extended storage works too.
@@ -80,8 +83,8 @@ Leonida never sends anything about you, your saves or your game.
 Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 
 - Every option is in, Cash Steps and Cash Keypad too. If something is wrong, please open an issue and add the log.
-- If the game crashes right after its start, the next start has everything off except the LEONIDA tab and the Close game fix. After
-  that your options are back on. If you think one of them caused it, switch it on and then off in the tab during that start, and it
+- If the game crashes right after its start, the next start has everything off except the LEONIDA tabs and the Close game fix. After
+  that your options are back on. If you think one of them caused it, switch it on and then off in its tab during that start, and it
   stays off.
 - Coming from 1.2.0: take 1.2.0 out of autoload and restart the console first.
 
@@ -109,7 +112,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | Gyro aim | off | Hold L2 on foot and turn the controller to aim. | Partly |
 | FOV | on | Third and first person field of view, both live in the tab. | Yes (third person) |
 | Ultrawide 21:9 / 32:9 | off | For ultrawide monitors set to stretch. | Yes |
-| Unlock hidden settings | on | The LEONIDA tab and the game's hidden settings rows. The game saves what you change in its own hidden rows, and you cannot see them any more without Leonida. | Yes (the tab) |
+| Unlock hidden settings | on | The two LEONIDA tabs and the game's hidden settings rows. The game saves what you change in its own hidden rows, and you cannot see them any more without Leonida. | Yes (the LEONIDA tab) |
 | Color filter | off | Eighteen color looks, with a strength row. The last seven are new in 3.3.0: Vivid, Deep Black, Teal and Orange, Faded 80s, Sepia, Clear Day and San Andreas PS2 (the warm orange picture of the PS2 game; its glow stays out while No Bloom is on). | Yes |
 | No Vignette, No lens flare, No Bloom | off | Picture options, switched live in the tab. | Yes |
 | No Dark Edges, No depth of field, No Motion Blur, No Camera Shake | off | Picture options, switched live in the tab. The blur behind the radio wheel stays. | Yes |

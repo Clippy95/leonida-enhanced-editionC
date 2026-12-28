@@ -55,9 +55,9 @@ static int describe(char *out, size_t size) {
     for (uint64_t o; (o = q(base + ROW_LIST + 8 * (unsigned)rows)); rows++) {
         uint64_t rec = q(o + 0x60);
         assert(q(o) == o + 0x18 && q(o + 0x20) == o + 0x28 && q(o + 0x28) == o + 0x58);
-        k += (size_t)snprintf(out + k, size - k, "row %llx value %llx class %llx %llx id %x: %s / %s / %s\n", (unsigned long long)(o - base),
+        k += (size_t)snprintf(out + k, size - k, "row %llx value %llx class %llx %llx id %x page %x %x: %s / %s / %s\n", (unsigned long long)(o - base),
                               (unsigned long long)(q(o + 0x10) - base), (unsigned long long)(q(o + 0x18) - base), (unsigned long long)(q(o + 0x58) - base),
-                              d(o + 0x40), label(d(rec + 8)), label(d(rec + 16)), label(d(rec + 20)));
+                              d(o + 0x40), d(rec), d(rec + 4), label(d(rec + 8)), label(d(rec + 16)), label(d(rec + 20)));
     }
     assert(k < size);
     return rows;
@@ -91,11 +91,12 @@ int main(void) {
                 e = strchr(p, '\n') + 1;
                 char line[2048]; snprintf(line, sizeof line, "%.*s", (int)(e - p), p);
                 if (!strncmp(line, "row ", 4) && ((g_no_pro && (strstr(line, "Performance / PS5 Pro Preset / ") || strstr(line, "Performance / PSSR Auto Exposure / "))) ||
-                                                  (g_no_au && strstr(line, "World / Uncensored / ")))) { gone++; continue; }
+                                                  (g_no_au && strstr(line, "Rules / Uncensored / ")))) { gone++; continue; }
                 strcat(want, line);
             }
             assert(gone == less && !strcmp(cut, want));
-            static const char *const SECTIONS[] = { "Performance", "Picture", "Camera", "Screen", "Weather", "World", "Driving", "Radio", "System" };
+            static const char *const SECTIONS[] = { "Performance", "Picture", "Camera", "Screen", "Weather", "Driving", "Radio", "System",
+                                                 "Looks", "Action", "Gore", "Rules", "Money and Map" };
             for (int i = 0; i < N(SECTIONS); i++) { char s[32]; snprintf(s, sizeof s, ": %s / ", SECTIONS[i]); assert(strstr(cut, s)); }
         }
         g_no_pro = g_no_au = 0; put_all();

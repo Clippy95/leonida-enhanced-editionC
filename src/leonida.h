@@ -15,8 +15,8 @@
    taken over). No version in it: the file outlives the build that wrote it. */
 #define CFG_HEAD \
     "# Leonida Enhanced Edition: 1 = on, 0 = off.\n" \
-    "# Set everything in the game: Settings > LEONIDA has a row for every option, and a change there is saved here,\n" \
-    "# so there is no need to edit this file. It is read every time GTA VI starts.\n" \
+    "# Set everything in the game: Settings > LEONIDA and LEONIDA PLAY have a row for every option, and a change there\n" \
+    "# is saved here, so there is no need to edit this file. It is read every time GTA VI starts.\n" \
     "# 40 FPS needs 120 Hz output (the 120 Hz switch does it); without it 40 FPS is left out.\n" \
     "# Use 60 FPS OR 40 FPS, not both.\n" \
     "# First person: R3 + D-pad Right. Freecam: R3 + D-pad Left. No clothing: R3 + D-pad Up.\n" \

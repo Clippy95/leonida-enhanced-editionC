@@ -10,6 +10,7 @@ game's data:
 * two 1.2.0 rows change section (Radio Volume to Radio, Skip Intro Logos to System), and the seven Gyro rows get
   one description each instead of a shared one, No Motion Blur a true one and the two filter rows theirs for the new looks (RETEXT, MORE);
 * the new rows' title records (TITLES), row objects (after the labels) and u32 values (slots from 23) are added;
+* a second tab, LEONIDA PLAY, stands beside the first one (TAB_HEADS): a header more for asm/tab_list.asm, and a page number in the rows' records;
 * the rows a version leaves out go: record, object, texts. Every row keeps its place for the title record and its value,
   so the defines are the same with and without it, and vipatch.c's row_here() finds nothing there.
 
@@ -21,10 +22,11 @@ title record; sections sort by priority (high first), rows inside a section by r
 import struct
 
 BASE = 0x400000
-PAGE = 0xF2C8EDFE                 # the LEONIDA tab's page word in every title record
+HEAD = 0xE806040                  # the 1.2.0 tab's header
 ACCESSOR = 0xE806070              # vtable the game asks a row's metadata through (1.2.0 record)
 LABELS = 0xE806400                # label area start (the lookup cave reads the list here)
 TITLES = 0xE80D000                # new title records, 80 bytes each, behind the labels and the row objects
+TABS = 0xE80F000                  # the headers of our tabs (TAB_HEADS below), read by asm/tab_list.asm
 CONTEXT = 0xE80F100               # what the game's row-add function gets, 0xC0 bytes
 COUNTER = 0xE80F1C0               # label lookups, for debugging
 VALUES = 0xE80F200                # u32 row values, slot n at VALUES + 4 n (slots 4, 21 and 22 are inert)
@@ -46,11 +48,17 @@ def joaat(s):
     return (h + (h << 15)) & 0xFFFFFFFF
 
 
-# section: (label hash = joaat("vip_sec_<name>"), text, priority). Picture, Camera, Screen and Radio are 1.2.0 labels;
-# World is the 1.2.0 World section's label.
-SECTIONS = {name: (joaat("vip_sec_" + name), text, prio) for name, text, prio in (
-    ("performance", "Performance", 10), ("picture", "Picture", 8), ("camera", "Camera", 7), ("screen", "Screen", 6),
-    ("weather", "Weather", 5), ("world", "World", 4), ("driving", "Driving", 3), ("radio", "Radio", 2), ("system", "System", 1))}
+# The two tabs: how the game looks, sounds and is controlled, and what you can do in it. A row is in the tab whose page number its record has.
+PAGE = 0xF2C8EDFE                 # LEONIDA, as in 1.2.0. The 1.2.0 rows are all in it (tab_other_build in vipatch.c knows a Leonida by them)
+PLAY = joaat("leonida_page_play")
+# (page number, key of the tab, key of its title, title). The first one's are 1.2.0's.
+TAB_HEADS = ((PAGE, joaat("vipatch"), "vip_tab", "LEONIDA"), (PLAY, joaat("leonida_play"), "leonida_tab_play", "LEONIDA PLAY"))
+# section: (label hash = joaat("vip_sec_<name>"), text, priority in its tab, the tab's page). Picture, Camera, Screen and Radio are 1.2.0 labels.
+SECTIONS = {name: (joaat("vip_sec_" + name), text, prio, page) for page, sections in (
+    (PAGE, (("performance", "Performance", 10), ("picture", "Picture", 8), ("camera", "Camera", 7), ("screen", "Screen", 6),
+            ("weather", "Weather", 5), ("driving", "Driving", 3), ("radio", "Radio", 2), ("system", "System", 1))),
+    (PLAY, (("looks", "Looks", 10), ("action", "Action", 9), ("gore", "Gore", 8), ("rules", "Rules", 7), ("money", "Money and Map", 6))),
+) for name, text, prio in sections}
 # 1.2.0 rows that move: title hash -> (section, row priority)
 MOVED = {
     0x948A2432: ("radio", 0x3E5),   # Radio Volume, was Experimental
@@ -85,7 +93,7 @@ DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE
 MARKERS = 60                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most: the room in the game's list
 NEXT = " Applies from the next game start."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
-# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. Free: 64 to 127. Order inside a section: priority, high first.
+# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. Free: 64 to 127. The section says which tab. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
      "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz). Without a PS5 Pro, 40 FPS only holds at 1080p." + NEXT, "performance", 0x3E8, 2),
@@ -119,10 +127,10 @@ ROWS = [
      "red dots too, scopes stay as they are.", "camera", 0x3E0, 0),
     (30, "vip_freecam", "Freecam",
      "R3 + D-pad Left: a free camera you fly with the sticks. R3 + D-pad Left again to go back. "
-     "The right stick follows the game's Inverted Controls setting.", "camera", 0x3D5, 0),
+     "The right stick follows the game's Inverted Controls setting.", "action", 0x3D5, 0),
     (58, "vip_prone", "Prone",
      "Press crouch twice (Circle, or L3 with Classic controls) on foot to lie down and crawl. One press of crouch or Jump gets you up to a crouch. "
-     "You can aim a pistol or machine pistol while lying. With other weapons you crouch. Not in first person.", "camera", 0x3D4, 0),
+     "You can aim a pistol or machine pistol while lying. With other weapons you crouch. Not in first person.", "action", 0x3D4, 0),
     (31, "vip_weather_fix", "Weather Fix",
      "Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix.", "weather", 0x3E8, 0),
     (32, "vip_rain_fix", "Rain Fix",
@@ -131,14 +139,14 @@ ROWS = [
      "The sun's path on water dims when clouds cover the sun. Under a clear sky nothing changes.", "weather", 0x3E4, 0),
     (33, "vip_no_criminal_profile", "No Criminal Profile",
      "Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when your save loads, and "
-     "the next save keeps that for good. A good one can still drop to zero." + NEXT, "world", 0x3E6, 0),
+     "the next save keeps that for good. A good one can still drop to zero." + NEXT, "rules", 0x3E6, 0),
     (34, "vip_atm_steps", "Cash Steps",
      "Amounts move in fixed steps with D-pad Left / Right, L1 / R1 and L2 / R2: $1, $100 and $1,000 at an ATM, $100, "
      "$1,000 and $10,000 in BuckMe.",
-     "world", 0x3E5, 0),
+     "money", 0x3E5, 0),
     (51, "vip_cash_keypad", "Cash Keypad",
      "With Cash Steps on, Triangle at an ATM opens the number pad: type the amount you want. An amount the ATM does not "
-     "allow changes nothing.", "world", 0x3E3, 0),
+     "allow changes nothing.", "money", 0x3E3, 0),
     (35, "vip_smooth_steering", "Smooth Steering",
      "Softer steering for small stick movements in vehicles. Full lock stays the same.", "driving", 0x3E8, 0),
     (36, "vip_custom_radio", "Custom Radio",
@@ -155,41 +163,41 @@ ROWS = [
      "/data/leonida-ee/store.txt).", "system", 0x3DE, 0),
     (42, "vip_no_clothing", "No Clothing",
      "R3 + D-pad Up, on foot or driving: Jason or Lucia takes the clothes off, and the same again puts them "
-     "back on. Hats, glasses, jewellery, bags and gear stay on. Saves keep the clothes.", "world", 0x3DC, 0),
+     "back on. Hats, glasses, jewellery, bags and gear stay on. Saves keep the clothes.", "looks", 0x3DC, 0),
     (52, "vip_au_items", "Uncensored",
      "Only for the AU/NZ copy of the game: brings back the Coke Baggie and the Vitality and Pure Manifestick. Basic Beach and "
-     "The Lock Box sell both sticks for $5 each. Loading a save with this off removes the ones you have." + NEXT, "world", 0x3D8, 0),
+     "The Lock Box sell both sticks for $5 each. Loading a save with this off removes the ones you have." + NEXT, "rules", 0x3D8, 0),
     (60, "vip_no_relationship_loss", "No Relationship Loss",
      "Losses no longer lower the relationship of Jason and Lucia. The story and the game's own limits still can. "
-     "The game still shows its broken heart when a loss is held back.", "world", 0x3E2, 0),
+     "The game still shows its broken heart when a loss is held back.", "rules", 0x3E2, 0),
     (59, "vip_no_workout", "No Workout",
      "Jason and Lucia no longer lose strength and cardio when they skip the gym. Training still counts. What they have lost already does "
-     "not come back.", "world", 0x3E0, 0),
+     "not come back.", "rules", 0x3E0, 0),
     (48, "vip_jason_look", "Jason's Look",
      "0 = Off, 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie. Gives Jason that face, hair and beard. "
-     "Seen after a load or a change of clothes. Not in your save: Off brings his own hair back.", "world", 0x3DE, 5),
+     "Seen after a load or a change of clothes. Not in your save: Off brings his own hair back.", "looks", 0x3DE, 5),
     (57, "vip_lucia_look", "Lucia's Look",
      "0 = Off, 1 = Mandy, 2 = Vicki, 3 = Andrea. Gives Lucia that face and hair. "
-     "Seen after a load or a change of clothes. Not in your save: Off brings her own hair back.", "world", 0x3DD, 3),
+     "Seen after a load or a change of clothes. Not in your save: Off brings her own hair back.", "looks", 0x3DD, 3),
     (61, "vip_more_map_markers", "More Map Markers",
      f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work "
-     "again once fewer than 10 are left.", "world", 0x3E1, 0),
+     "again once fewer than 10 are left.", "money", 0x3E1, 0),
     (43, "vip_gore_bodies", "Gore Dead Bodies",
-     "Limbs can still be shot off long after someone died. The game stops that after 10 seconds.", "world", 0x3DB, 0),
+     "Limbs can still be shot off long after someone died. The game stops that after 10 seconds.", "gore", 0x3DB, 0),
     (44, "vip_dismemberment", "Dismemberment",
      "Chance in percent that a bullet takes a limb or the head off, whole arms and legs too. 0 = the game's own chance, "
-     "100 = every hit.", "world", 0x3DA, 100),
+     "100 = every hit.", "gore", 0x3DA, 100),
     (45, "vip_explosion_gore", "Explosion Dismemberment",
-     "An explosion close to someone takes arms, legs and the head off.", "world", 0x3D9, 0),
+     "An explosion close to someone takes arms, legs and the head off.", "gore", 0x3D9, 0),
     (50, "vip_menu_music", "Menu Music",
      "What you hear in the pause menu and on the map. 0 = Game: its menu music, 1 = Off, 2 = Radio: your radio plays "
      "on, from the next time you open the menu. Silent if it was off.", "radio", 0x3E4, 2),
     (41, "vip_hidden_settings", "Unlock Hidden Settings",
-     "The game's hidden settings and this LEONIDA tab. Off: both are gone from the next game start (Custom Radio on "
-     "keeps the tab). To get them back, set Unlock hidden settings=1 in /data/leonida-ee/settings.txt.",
+     "The game's hidden settings and both LEONIDA tabs. Off: they are gone from the next game start (Custom Radio on "
+     "keeps the tabs). To get them back, set Unlock hidden settings=1 in /data/leonida-ee/settings.txt.",
      "system", 0x3DD, 0),
     (63, "vip_messages", "On / Off Messages",
-     "The message when you switch something: Freecam, a row in this tab. Off: no message, only the log has it. Problems, updates and "
+     "The message when you switch something: Freecam, a row in a LEONIDA tab. Off: no message, only the log has it. Problems, updates and "
      "what changes from the next game start are always shown.", "system", 0x3DB, 0),
     (53, "vip_update_check", "Update Check",
      "Tells you after the jailbreak when a newer Leonida is out. It only looks, it installs nothing.", "system", 0x3DC, 0),
@@ -301,8 +309,9 @@ def label_area(labels, vtable):
     return area, {LABELS + 16 + 16 * i for i in range(n)} | set(range(objs, strings, 8))
 
 
-def title_record(sec, prio, title, desc, order, maxv, options=0):
-    w = [PAGE, PAGE, sec, prio, title, desc, 1 if maxv else 0, 0, 0, order, 0, maxv, 1 if maxv else 0] + [0] * 7
+def title_record(sec, title, desc, order, maxv, options=0):
+    label, _, prio, page = SECTIONS[sec]
+    w = [page, page, label, prio, title, desc, 1 if maxv else 0, 0, 0, order, 0, maxv, 1 if maxv else 0] + [0] * 7
     if options:                                    # kind 2: the list's option texts; its range is in the words for whole numbers too
         w[6], w[7], w[14] = 2, options, maxv
     return bytearray(struct.pack("<20I", *w))
@@ -354,6 +363,8 @@ def extend(data, pointers, old_list, left_out, texts):
         if w[4] in MOVED:
             sec, order = MOVED[w[4]]
             w[2], w[3], w[9] = SECTIONS[sec][0], SECTIONS[sec][2], order
+            if w[0] != SECTIONS[sec][3]:
+                raise ValueError(f"1.2.0 row {w[4]:#x}: the 1.2.0 rows stay in the first tab")
             moved += 1
         elif w[2] not in {s[0] for s in SECTIONS.values()} or w[3] != next(s[2] for s in SECTIONS.values() if s[0] == w[2]):
             raise ValueError(f"1.2.0 row {w[4]:#x} is in a section this table does not keep")
@@ -372,6 +383,14 @@ def extend(data, pointers, old_list, left_out, texts):
     if {joaat(k) for k in NEEDS} != titles.keys() | {joaat(r[1]) for r in ROWS}:
         raise ValueError("NEEDS does not name exactly the rows there are")
 
+    # our tabs: 1.2.0's header, and the same with the other one's page number, key and title
+    head = bytes(data[HEAD])
+    if struct.unpack_from("<3I", head, 0x18) != (PAGE, joaat("vipatch"), joaat("vip_tab")):
+        raise ValueError("expected the header of 1.2.0's tab")
+    drop(HEAD)
+    data[TABS] = bytearray(b"".join(head[:0x18] + struct.pack("<3I", page, tab, joaat(title)) + head[0x24:] for page, tab, title, _ in TAB_HEADS) + bytes(len(head)))
+    pointers.update(TABS + len(head) * i for i in range(len(TAB_HEADS)))
+
     # 1.2.0 rows this version leaves out
     hidden = set()
     for th in {joaat(k) for k in left_out} & titles.keys():
@@ -385,7 +404,7 @@ def extend(data, pointers, old_list, left_out, texts):
     new = [(h, s) for h, s in labels if h not in DROPPED | hidden]
     if len(new) != len(labels) - len(DROPPED | hidden & hashes):
         raise ValueError("a dropped label is not in the 1.2.0 list")
-    for key, (h, s, prio) in SECTIONS.items():
+    for h, s, *_ in SECTIONS.values():
         if h not in hashes:
             new.append((h, text_ok(s)))
         elif dict(labels)[h] != s:
@@ -396,6 +415,8 @@ def extend(data, pointers, old_list, left_out, texts):
             raise ValueError(f"label hash {h:#x} of {key} is taken")
         if h not in hidden:
             new.append((h, text_ok(text)))
+    for _, _, key, text in TAB_HEADS[1:]:
+        new.append((joaat(key), text_ok(text)))
     defines, records, objects, row_list = [], [], [], [BASE + o for o in rows_old]
     for n, (slot, key, title, desc, sec, order, maxv) in enumerate(ROWS):
         th, dh = joaat(key), joaat(key + "_desc")
@@ -421,7 +442,7 @@ def extend(data, pointers, old_list, left_out, texts):
             if h in hashes or any(h == x for x, _ in new):
                 raise ValueError(f"label hash {h:#x} of {key} option {i} is taken")
             new.append((h, text_ok(name)))
-        records.append((rec_at, title_record(SECTIONS[sec][0], SECTIONS[sec][2], th, dh, order, maxv, options)))
+        records.append((rec_at, title_record(sec, th, dh, order, maxv, options)))
         objects.append((key, value, rec_at, maxv))
     if len({r[0] for r in ROWS}) != len(ROWS) or min(r[0] for r in ROWS) <= 22 or max(r[0] for r in ROWS) >= SLOTS:
         raise ValueError("row slots must be unique, above the inert slots 21 and 22, and below SLOTS")
@@ -450,9 +471,9 @@ def extend(data, pointers, old_list, left_out, texts):
     if end > TITLES:
         raise ValueError(f"no label space left: labels and row objects end at {end:#x}, the title records start at "
                          f"{TITLES:#x}. Shorten descriptions or move TITLES up")
-    if TITLES + 80 * len(ROWS) > CONTEXT or VALUES + 4 * SLOTS > TAB_END or ROW_LIST + 8 * (len(row_list) + 1) > 0xE806040:
+    if TITLES + 80 * len(ROWS) > TABS or VALUES + 4 * SLOTS > TAB_END or ROW_LIST + 8 * (len(row_list) + 1) > 0xE806040:
         raise ValueError(f"tab data does not fit (titles to {TITLES + 80 * len(ROWS):#x}, list to "
-                         f"{ROW_LIST + 8 * (len(row_list) + 1):#x}, limits {CONTEXT:#x}, 0xe806040)")
+                         f"{ROW_LIST + 8 * (len(row_list) + 1):#x}, limits {TABS:#x}, 0xe806040)")
 
     for a in OLD_LABELS + (old_list,):
         drop(a)

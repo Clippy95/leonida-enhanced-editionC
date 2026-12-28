@@ -65,14 +65,17 @@ GAME = {
     0x1F6B348: 0x1E19C48, 0x6B700: 0x15666C0, 0xAB31A0: 0xAF1FD0, 0xA0DD8C0: 0xA0392A0, 0x21C6600: 0x1F8E580,
     0x8C42A40: 0x8BADD50, 0x52C0010: 0x519F100,
 }
+# The ones with a name in data_tab.h, for asm/tab_list.asm and test_tabs.c: name -> 01.002.001.
+NAMES = {"TAB_SITE": 0x51D207E, "TAB_ROWS_SITE": 0x52BF070, "TAB_ALL_ROWS": 0x8C42A40, "TAB_ADD_ROW": 0x52C0010, "TAB_ALLOC": 0x6B700,
+         "TAB_MAKE": 0xAB31A0, "TAB_CLASS": 0xA0DD8C0, "TAB_ADD": 0x21C6600, "TAB_FIELD_PAGE": 0xE799360, "TAB_FIELD_TITLE": 0xE799380}
+TAB_LIST = 0xE818850   # asm/tab_list.asm in place of 1.2.0's code for its one tab. check_asm.py compares it
 # 1.2.0's code lines and in each the 32-bit distances to somewhere else: (offset, offset of the next instruction).
 CODE = {
     0x52E964A: (),                                                      # shows the rows the game hides
     0x8F6B880: ((0x03, 0x07), (0x2C, 0x30), (0x3A, 0x3E)),              # text lookup: our labels first
     0x1F6B340: ((1, 5),),
     0x8F6954C: ((0x13, 0x17),),                                         # a row's metadata by the game's field number
-    0x8F6B8D0: ((0x07, 0x0C), (0x1E, 0x22), (0x33, 0x37), (0x3A, 0x3E), (0x46, 0x4A), (0x55, 0x59), (0x70, 0x74)),   # the tab
-    0x8F6B954: ((0x02, 0x06), (0x09, 0x0D), (0x17, 0x1B), (0x1E, 0x22), (0x2D, 0x31), (0x32, 0x36)),                 # its rows
+    0x8F6B954: ((0x02, 0x06), (0x09, 0x0D), (0x17, 0x1B), (0x1E, 0x22), (0x2D, 0x31), (0x32, 0x36)),   # the rows
     0x51D207E: ((1, 5),),
     0x52BF070: ((1, 5),),
 }
@@ -88,7 +91,8 @@ def move(rva, places):
     for lo, hi, to in (
             (0x9EC8EC0, 0x9ECC000, 0xE804EC0),
             # The tab's code, in the eboot's text tail in 1.2.0, is in the own block, where no other mod writes.
-            (0x8F6954C, 0x8F6957D, 0xE818940), (0x8F6B880, 0x8F6B992, 0xE818800),
+            (0x8F6954C, 0x8F6957D, 0xE818940), (0x8F6B880, 0x8F6B8CF, 0xE818800),
+            (0x8F6B8D0, 0x8F6B8D1, TAB_LIST), (0x8F6B954, 0x8F6B992, 0xE818980),
             (0xE7C5600, 0xE7C56D0, places.inert), (0xE7C7D00, 0xE7C7D5C, tabrows.VALUES),
             (0xE7C7200, OLD_LIST, tabrows.CONTEXT), (0xE7C7010, 0xE7C7014, tabrows.COUNTER),
             (0xE7C6000, 0xE7C8000, 0xE7C6000 + places.tail)):
@@ -243,6 +247,9 @@ def relocate(source, sites, folder):
     defines += tabrows.extend(data, pointers, move(OLD_LIST, places), left_out, tabrows.TEXTS.get(version, {}))
     check_pointers(data, pointers)
     code = relocate_code(other, version)
+    code[TAB_LIST] = bytearray().join(bytearray.fromhex(m[4]) for m in LINE.finditer(text) if int(m[1], 16) == TAB_LIST)
+    errors += [f"{name} is not {game(old, version):#x}" for name, old in NAMES.items()
+               if not re.search(rf"^#define {name}\s+0x{game(old, version):X}u", text, re.M)]
     for addr, buf in [*data.items(), *code.items()]:
         if addr >= min(places.inert, 0xE800000):   # the sites are in the game
             uses.append((addr, len(buf), OWNER, f"record {addr:#x}"))

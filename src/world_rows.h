@@ -1,4 +1,4 @@
-/* LEONIDA > World: Weather and Time of Day. The rows are our own u32 values in the game's memory (0 = the
+/* LEONIDA > Weather: Weather and Time of Day. The rows are our own u32 values in the game's memory (0 = the
    game's choice), so they start at 0 in every game and a payload restart finds them again. The game's weather thread
    carries out weather and clock requests (asm/weather_req.asm); its hook is in the game only while they are needed.
    The sky changes over WR_MS, both to a pick and back to the game's weather: the game's own timed change, see the assembly.

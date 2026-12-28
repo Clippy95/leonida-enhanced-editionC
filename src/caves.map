@@ -48,7 +48,7 @@ own    | 0xE818000 | 0xE818400   | Freecam                |          | pad and c
 own    | 0xE818400 | 0xE818600   | World rows             |          | weather and clock requests
 own    | 0xE818600 | 0xE818640   | World rows             |          | request state
 own    | 0xE818640 | 0xE818644   | Water sun fix          |          | shaders may be patched
-own    | 0xE818800 | 0xE818980   | Unlock hidden settings |          | tab code: labels, rows, row lookup
+own    | 0xE818800 | 0xE818A00   | Unlock hidden settings |          | tab code: labels, asm/tab_list.asm, row lookup, rows
 own    | 0xE818A00 | 0xE818C80   | FPS counter            |          | asm/fps_counter.asm
 own    | 0xE818C80 | 0xE818CC0   | FPS counter            |          | state (fps_counter.h struct fp_box)
 own    | 0xE818E00 | 0xE818FA0   | World rows             |          | the Weather row's option list (weather_names.h struct wn_own)

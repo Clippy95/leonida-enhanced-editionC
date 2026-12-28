@@ -496,6 +496,7 @@ static int file_set(const char *path, const char *name, int v) {
 }
 static int cfg_set(const char *name, int v) { return file_set(CFG, name, v); }
 #include "switched.h"
+#include "tabs.h"
 static void tog_tick(void) {
     for (int i = 0; i < NTOG; i++) {
         const struct vtog *t = &TOG[i];
@@ -1099,7 +1100,7 @@ static int ss_apply(void) {
 #include "cash.h"   /* ATM cash steps: ca_on (own_tick, atm_set), ca_off (atm_set), ca_tick / ca_fast (game_loop) */
 #endif
 /* ------------------------------------------------------------ the 2.0.0 option rows (src/port/tabrows.py)
-   Every option has a row in the LEONIDA tab, so nobody needs settings.txt. A start row shows and sets what settings.txt
+   Every option has a row in one of the two LEONIDA tabs, so nobody needs settings.txt. A start row shows and sets what settings.txt
    holds for the next game start (g_cfg); this game's g_on stays as it was applied. A live row shows what is in the game
    now and switches it at once, then keeps settings.txt in step; when the game's state changes otherwise the row
    follows it. notes/ee200-tabrows.md lists which options are live and why the others wait for the next start. */
@@ -1338,8 +1339,8 @@ static void orow_tick(void) {
         else if (r->get) switched("%s %s", r->name, or_val(r, (int)v));
         else if (!v && !strcmp(r->cfg[0], "Unlock hidden settings")) {
             int ri = cfg_index("Custom radio");
-            notify("LEONIDA tab off from the next game start%s. Unlock hidden settings=1 in settings.txt brings it back.",
-                   ri >= 0 && g_cfg[ri] ? " (Custom radio on keeps it)" : "");
+            notify("LEONIDA tabs off from the next game start%s. Unlock hidden settings=1 in settings.txt brings them back.",
+                   ri >= 0 && g_cfg[ri] ? " (Custom radio on keeps them)" : "");
         } else if (!v && !strcmp(r->cfg[0], "Uncensored") && uc_here()) notify("Uncensored off from the next game start. A save you load then loses its items.");
         else notify("%s %s from the next game start%s", r->name, or_val(r, (int)v), hz_hint(r->cfg[0], (int)v));
     }
@@ -1376,7 +1377,7 @@ static void tpfov_tick(int pct) {
     if (fi >= 0 && !g_cfg[fi]) { g_cfg[fi] = 1; if (cfg_set("FOV", 1)) lg("  settings.txt NOT written"); }
     notify("Third person FOV %d%% (not used while Ultrawide is on; else from the next game start)", want);
 }
-/* ---- LEONIDA > World > "Dismemberment" (uint 0..100): 0 = the game's own chance (gDM out), else a weapon hit takes a limb
+/* ---- LEONIDA PLAY > Gore > "Dismemberment" (uint 0..100): 0 = the game's own chance (gDM out), else a weapon hit takes a limb
    off with at least that chance in percent. The value is kept in dismemberment.txt (no file = 0) and applied once per
    game when the own block is there, with or without the tab. */
 #define DM_CH   0xE812040u                             /* float 0..1, read by asm/gore_cut.asm */
@@ -1439,6 +1440,7 @@ static void rows_tick(void) {
     if (IS_HERE(gW21)) uw_tick();
     orow_tick();
     world_tick();
+    tabs_tick();
 }
 #include "look.h"
 #include "safe_start.h"
@@ -1577,13 +1579,13 @@ static void own_tick(void) {
     }
     if (g_stations_ready && radio_wanted()) radio_attach();   /* the station, playback and controls need no tab */
     if (ok) { memset(g_tog_last, 0xff, sizeof g_tog_last); memset(g_or_last, 0xff, sizeof g_or_last); }   /* LEONIDA rows show the new state */
-    if (!g_own && tab_on) notify("LEONIDA tab not available this game: %s, so the mods that use its memory block are off "
+    if (!g_own && tab_on) notify("LEONIDA tabs not available this game: %s, so the mods that use its memory block are off "
                                  "too (see payload.log).%s", g_ol_taken ? "another mod's code (a cheat?) is in the place its loader needs"
                                                                       : guest_in_game() ? "another mod, loaded before Leonida, took the memory the game had left"
                                                                       : "its memory block could not be made",
                                  !g_ol_taken && guest_in_game() ? " Load Leonida first." : "");
     else if (!g_own) notify("own memory block failed (see payload.log): the mods that use it are off this game.");
-    else if (tab_why) notify("LEONIDA tab not available this game: %s.%s", tab_why,
+    else if (tab_why) notify("LEONIDA tabs not available this game: %s.%s", tab_why,
                              bad > 1 ? " Some other patches could not be added either (see payload.log)." : "");
     else if (bad) notify("%d patches could not be added (see payload.log)", bad);
 }
@@ -1839,7 +1841,7 @@ static void play_game(pid_t pid, uint64_t base, uint64_t cr3) {
     }
     int tab = cfg_index("Unlock hidden settings");
     if (radio_wanted() && tab >= 0 && !g_on[tab] && supported_setting(&GROUPS[tab])) {
-        lg("Custom radio needs the LEONIDA tab for station labels. Enabling the tab for this launch.");
+        lg("Custom radio needs the LEONIDA tabs for station labels. Enabling them for this launch.");
         g_on[tab] = 1;
     }
     if (proc_cr3(pid) != g_cr3 || eboot_base(pid) != base) {

@@ -187,7 +187,7 @@ def check_sites(folder, header):
 
 def check_asm(folder, compiled=False):
     header, nasm, checked = headers(folder), game_addr.nasm(folder), 0
-    # Store and station code use several ranges. Padding between them is
+    # A number is the line's place in its group, or its address. Store and station code use several ranges. Padding between them is
     # compared here but is never part of the individual patch lines.
     specs = [
         ("gV", [0], "asm/fov"),
@@ -202,6 +202,7 @@ def check_asm(folder, compiled=False):
         ("gSI", [0], "asm/sights"),
         ("gFP", [0], "asm/fps_counter"),
         ("gSE", [0], "asm/season"),
+        ("g_names", [0xE818850], "asm/tab_list"),
         ("gNCP", [0], "asm/profile_clamp_set"),
         ("gNCP", [1], "asm/profile_clamp_load"),
         ("gNCP", [2], "asm/profile_lock"),
@@ -227,7 +228,7 @@ def check_asm(folder, compiled=False):
             if lines is None:
                 continue
             checked += 1
-            rows = ROW.findall(lines)
+            rows = {k: r for i, r in enumerate(ROW.findall(lines)) for k in (i, int(r[0], 16))}
             base = int(rows[indices[0]][0], 16)
             expected = bytearray()
             for i in indices:
