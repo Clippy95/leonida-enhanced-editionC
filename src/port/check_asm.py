@@ -124,7 +124,7 @@ def check_prone(header):
     rows = {int(a, 16): (old, new) for a, old, new in re.findall(r'\{(0x[\da-f]+),\s*\d+,\s*"([\da-f]+)",\s*"([\da-f]+)"\}', lines)}
     cave, aim = (at for at, (old, _) in rows.items() if not old.strip("0"))
     sites = {"PR_SITE": ("PR_WAS", cave), "PA_LIFT": ("PA_ASK", aim), "PA_USE": ("PA_ASK", aim + 0x10),
-             "PA_CLIPS": ("PA_WALK", aim + 0x1A0), "PA_CLIPS2": ("PA_WALK", aim + 0x1A0), "PA_SWEEPS": ("PA_WALK", aim + 0x190), "PA_SWEEPS2": ("PA_WALK", aim + 0x190)}
+             "PA_CLIPS": ("PA_WALK", aim + 0x1B0), "PA_CLIPS2": ("PA_WALK", aim + 0x1B0), "PA_SWEEPS": ("PA_WALK", aim + 0x190), "PA_SWEEPS2": ("PA_WALK", aim + 0x1A0)}
     to = lambda at, code: at + 5 + int.from_bytes(bytes.fromhex(code)[1:], "little", signed=True) if len(code) == 10 and code[:2] == "e8" else None
     if rows.keys() != {cave, aim, *(named[s] for s in sites)}:
         raise SystemExit("gPRN: its lines are not the two caves and the seven calls")
@@ -159,7 +159,7 @@ def check_markers(header):
 
 # Ways into a group's code that are not at the start of one of its lines. None: checked one by one, in check_freecam and check_linked.
 ENTRIES = {"gFC": None, "gNC": None, "gBG": None, "gBP": None, "gW21": (0x26,), "gW32": (0x26,), "gV": (0x0A, 0x1E, 0x51),
-           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,), "gHZ1": (0x29,), "gRL": (0x40,), "gPRN": (0x10, 0x190, 0x1A0)}
+           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,), "gHZ1": (0x29,), "gRL": (0x40,), "gPRN": (0x10, 0x190, 0x1A0, 0x1B0)}
 
 
 def check_sites(folder, header):

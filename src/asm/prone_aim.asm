@@ -2,26 +2,30 @@
 ; The game has the pose, the sweep and the clips for it. Three things of its own stand in the way, and each is a call that is led here:
 ;   LIFT   its stance function asks PA_ASK "may he stay down although he aims", hears no and makes him crouch
 ;   USE    its "may he use his weapon" asks the same thing, hears no and refuses while he lies
-;   CLIPS  the question to the aim clips: lying flat is filed under the way of aiming with the sights, for long guns and pistols only
-;   SWEEPS the question to the body poses: the flat one is filed for long guns and SMGs, nothing for a pistol that aims
-; For a pistol the game also has a clip on his side. It has no body pose to go with it, so the flat pair is asked for.
+;   CLIPS  the question to the aim clips: lying with a long gun is filed under the way of aiming with the sights only, with an SMG nowhere
+;   SWEEPS the question to the body poses: lying with a pistol is filed under shooting without aim only, on his side. The clips for aiming
+;          are made for that pose. Shooting without aim is filed for the pistol only
 ; LIFT and USE make the call and turn a no into a yes for the player with one of the three kinds of gun, never in first person and never with a
 ; scope: there he crouches as the game wants it, as with everything else he can hold. LIFT only while he aims or shoots, and not when jump is
 ; pressed: the game does not stand him up while he aims, so its crouch is his way up.
-; CLIPS and SWEEPS ask with other keys, and with the game's own when those find nothing. rsi = {u32 room, u32 count, u32 keys[]}, the caller's
-; copy; it is as before when they return. 32 bytes of arguments lie behind the return address.
-; All four are calls: every register but rax, rbx, rbp and r12 to r15 is free behind them, and the vector registers and flags too.
+; CLIPS and SWEEPS ask with the game's own keys first and with other ones when those find nothing, only for the player. Who he is (key 3) is
+; not looked at: the game knows more names than the tables and goes from each to PLAYER by itself. rsi = {u32 room, u32 count, u32 keys[]},
+; the caller's copy; it is as before when they return. 32 bytes of arguments lie behind the return address. The ped is in the caller's
+; frame, at the same place in both versions.
+; All of them are calls: every register but rax, rbx, rbp and r12 to r15 is free behind them, and the vector registers and flags too.
 ; What must stay as it is stays. PA_STANCE and PA_AIM change rax, rcx and rdi only and use no stack.
 ; That these three things stand in the way was found by ProneRestored-VI (ItsReaperGirl, GPL-3.0); none of its code is here.
 ; nasm -f bin -o prone_aim.bin prone_aim.asm
 BITS 64
 DEFAULT REL
 %define CAVE   0xE81D000
-%define S      0xE81D280          ; struct pr_aim, prone.h; zero when the own block is made
+%define S      0xE81D300          ; struct pr_aim, prone.h; zero when the own block is made
 %define LET    0x00               ; u32 frames in which LIFT let him aim
-%define ASKED  0x04               ; u32 questions with other keys that were answered
-%define EMPTY  0x08               ; u32 of them without an answer: asked again with the game's keys
+%define ASKED  0x04               ; u32 questions answered with other keys
+%define EMPTY  0x08               ; u32 questions without an answer
 %define WHY    0x0C               ; u32 why LIFT let him be lifted the last time: 1 first person, 2 scope, 3 nothing in his hands, else what he holds
+%define OWN    0x10               ; u32 questions answered with the game's own keys
+%define WHO    0x14               ; u32 key 3 of the last question
 %define LONG   0x2CA88393         ; key 1, what he holds
 %define SHORT  0x74D02303
 %define SMG    0xE13822EB
@@ -30,9 +34,8 @@ DEFAULT REL
 %define SIGHTS 0x1F007C10
 %define SHOOT  0x685AA5CD         ; shooting without aiming
 %define PLAYER 0x6F0783F5         ; key 3, who
-%define LUCIA  0xD058819F
 %define PRONE  0x5BEE0E55         ; key 6, the stance
-%define NORMAL 0xE4DF46D5         ; key 7, not injured
+%define NORMAL 0xE4DF46D5         ; keys 7 and 15, not injured
 %define KEY(n) rsi + 8 + 4 * (n)
 %define AIMS   0xC4               ; bits of the third byte of his state: he aims, he shoots
 %define JUMP   0x25FDCB4E         ; the action that gets him up, in the game's list of actions done in this frame
@@ -140,11 +143,22 @@ gun:    cmp     ecx, LONG               ; ZF: ecx is one of the three
 .is:    ret
 
         align   16, int3
-sweeps: mov     edx, 1
+sweeps: mov     rax, [rbp - 0x168]
+        mov     edx, 1
         jmp     ask
         align   16, int3
-clips:  xor     edx, edx
-ask:    cmp     dword [rsi + 4], 8
+again:  mov     rax, [rbp - 0x210]
+        mov     edx, 1
+        jmp     ask
+        align   16, int3
+clips:  mov     rax, [rbp - 0xC0]
+        mov     rax, [rax + 8]
+        xor     edx, edx
+ask:    test    rax, rax
+        jz      .game
+        cmp     rax, [R(PLAYER_PED)]
+        jne     .game
+        cmp     dword [rsi + 4], 16
         jb      .game
         cmp     dword [KEY(6)], PRONE
         jne     .game
@@ -153,15 +167,10 @@ ask:    cmp     dword [rsi + 4], 8
         jne     .game
         mov     eax, [KEY(2)]
         cmp     eax, AIM
-        je      .who
-        cmp     eax, SIGHTS
-        je      .who
-        cmp     eax, SHOOT
-        jne     .game
-.who:   mov     eax, [KEY(3)]
-        cmp     eax, PLAYER
         je      .ours
-        cmp     eax, LUCIA
+        cmp     eax, SIGHTS
+        je      .ours
+        cmp     eax, SHOOT
         je      .ours
 .game:  jmp     R(PA_WALK)
 
@@ -169,31 +178,55 @@ ask:    cmp     dword [rsi + 4], 8
         mov     rbx, rsi
         sub     rsp, 0x60
         mov     [rsp + 0x40], rdi
-        vmovups ymm0, [rsp + 0x70]      ; the 32 bytes of arguments, once more for this call
-        vmovups [rsp], ymm0
-        vmovups ymm1, [KEY(0)]          ; keys 0 to 7 as they were
-        vmovups [rsp + 0x20], ymm1
-        mov     dword [KEY(3)], PLAYER
+        mov     [rsp + 0x48], edx
+        mov     r8d, [KEY(3)]
+        mov     [R(S + WHO)], r8d
         test    edx, edx
-        jz      .clips
-        mov     dword [KEY(1)], LONG
-        mov     dword [KEY(2)], AIM
-        jmp     .asks
-.clips: mov     dword [KEY(2)], SIGHTS
+        jnz     .own
+        cmp     ecx, SHORT
+        jne     .own
+        cmp     eax, SIGHTS
+        je      .other                  ; the game's clip for that is not made for the pose on his side
+.own:   vmovups ymm0, [rsp + 0x70]      ; the 32 bytes of arguments, once more for this call
+        vmovups [rsp], ymm0
+        call    R(PA_WALK)
+        test    rax, rax
+        jnz     .owns
+.other: mov     rsi, rbx
+        mov     rdi, [rsp + 0x40]
+        vmovups ymm0, [rsp + 0x70]
+        vmovups [rsp], ymm0
+        vmovups ymm1, [KEY(0)]          ; keys 0 to 7 and 15 as they were
+        vmovups [rsp + 0x20], ymm1
+        mov     eax, [KEY(15)]
+        mov     [rsp + 0x4C], eax
+        mov     dword [KEY(3)], PLAYER
         mov     dword [KEY(7)], NORMAL
-        cmp     ecx, SMG
-        jne     .asks
-        mov     dword [KEY(1)], LONG
-.asks:  call    R(PA_WALK)
+        cmp     dword [KEY(1)], SHORT
+        jne     .long
+        mov     dword [KEY(15)], NORMAL
+        mov     ecx, AIM
+        mov     edx, SHOOT
+        jmp     .does
+.long:  mov     dword [KEY(1)], LONG
+        mov     ecx, SIGHTS
+        mov     edx, AIM
+.does:  cmp     dword [rsp + 0x48], 0
+        cmovne  ecx, edx
+        mov     [KEY(2)], ecx
+        call    R(PA_WALK)
         mov     rsi, rbx
         vmovups ymm1, [rsp + 0x20]
         vmovups [KEY(0)], ymm1
-        mov     rdi, [rsp + 0x40]
-        add     rsp, 0x60
-        pop     rbx
+        mov     ecx, [rsp + 0x4C]
+        mov     [KEY(15)], ecx
         test    rax, rax
         jz      .empty
         inc     dword [R(S + ASKED)]
+.out:   add     rsp, 0x60
+        pop     rbx
         ret
+.owns:  inc     dword [R(S + OWN)]
+        jmp     .out
 .empty: inc     dword [R(S + EMPTY)]
-        jmp     R(PA_WALK)
+        jmp     .out

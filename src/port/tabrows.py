@@ -118,8 +118,8 @@ ROWS = [
      "R3 + D-pad Left: a free camera you fly with the sticks. R3 + D-pad Left again to go back. "
      "The right stick follows the game's Inverted Controls setting.", "camera", 0x3D5, 0),
     (58, "vip_prone", "Prone",
-     "Press crouch twice (Circle, or L3 with Classic controls) on foot to lie down and crawl. Jump gets you up, one press of crouch to a crouch. "
-     "You can aim a pistol, SMG or rifle while lying. With a scope, in first person or with anything else you crouch to aim.", "camera", 0x3D4, 0),
+     "Press crouch twice (Circle, or L3 with Classic controls) on foot to lie down and crawl. One press of crouch or Jump gets you up to a crouch. "
+     "You can aim a pistol, SMG or rifle while lying. With a scope, in first person or with other weapons you crouch.", "camera", 0x3D4, 0),
     (31, "vip_weather_fix", "Weather Fix",
      "Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix.", "weather", 0x3E8, 0),
     (32, "vip_rain_fix", "Rain Fix",
