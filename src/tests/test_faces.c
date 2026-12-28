@@ -1,6 +1,6 @@
 /* needs: HAS_WORLD */
 /* Jason's Look and Lucia's Look: a piece list of the game on the PC, laid out as in both versions, and the game's own way to build the two from it.
-   What is seen of them with the row off, on and switched, at the first load and later, and what faces.h does with a list that is not as we know it. */
+   What is seen of them, the skin tone too, with the row off, on and switched, at the first load and later, and what faces.h does with a list that is not as we know it. */
 #define _GNU_SOURCE
 #include <assert.h>
 #include <stdarg.h>
@@ -17,15 +17,17 @@
 #pragma GCC diagnostic pop
 
 /* ---- the game's memory */
-static struct { uint64_t at; uint8_t b[0x4000]; } g_mem[4];
+static struct { uint64_t at; uint8_t b[0x5000]; } g_mem[4];
 static const uint64_t g_base = 0x7000000, LISTS = 0x20000000, TABLE = 0x21000000, RECORDS = 0x22000000;
-static int g_own_gone, g_writes, g_reads, g_stopped, g_dead, g_fail_at, g_fail_how;
+static int g_own_gone, g_writes, g_reads, g_stopped, g_dead, g_fail_at, g_fail_how;      /* how: 0 = refused, 1 = half of it arrives, 2 = refused from then on */
 static uint8_t *mem(uint64_t a, size_t n) {
     for (int i = 0; i < 4; i++) if (a >= g_mem[i].at && a + n <= g_mem[i].at + sizeof g_mem[i].b) return g_mem[i].b + (a - g_mem[i].at);
     return NULL;
 }
 static void put(uint64_t a, uint64_t v, size_t n) { memcpy(mem(a, n), &v, n); }
 static uint64_t get(uint64_t a, size_t n) { uint64_t v = 0; memcpy(&v, mem(a, n), n); return v; }
+
+static int tone_half(void);
 
 /* ---- vipatch.c, live_code.h and log_check.h on this memory */
 static int g_on[16];
@@ -45,8 +47,12 @@ static int phys_rw(uint64_t a, void *b, size_t n, int w) {
     if (!p || g_dead) return -1;
     if (!w) { memcpy(b, p, n); return 0; }
     assert(g_stopped);
-    if (++g_writes == g_fail_at) { if (g_fail_how) memcpy(p, b, n / 2); return g_fail_how ? 0 : -1; }   /* refused, or only half of it arrives */
+    g_writes++;
+    if (g_fail_how == 2 && g_fail_at && g_writes >= g_fail_at) return -1;
+    if (g_writes == g_fail_at) { if (g_fail_how) memcpy(p, b, n / 2); return g_fail_how ? 0 : -1; }   /* refused, or only half of it arrives */
+    int half = tone_half();
     memcpy(p, b, n);
+    assert(half || g_fail_at || !tone_half());
     return 0;
 }
 static const char *const CFG[] = { LUCIA_FACES(LUCIA_AS) JASON_FACES(JASON_AS) };
@@ -73,9 +79,9 @@ static int P;                             /* the one that is looked at: FACE_OF_
 
 /* ---- the game: a list of pieces, and the two as they are built from it */
 #define GROUPS_N 8
-static const uint32_t OTHER[] = { 0x144E6EE3, 0x492EEE75, 0x07D27AF3, 0x5BA5864B, 0xDA41B1AE };   /* pieces the rows have nothing to do with */
+static const uint32_t OTHER[] = { 0x144E6EE3, 0x492EEE75, 0x5BA5864B, 0xDA41B1AE };   /* pieces the rows have nothing to do with */
 static uint64_t record_at(int k) { return RECORDS + 0x58 * (uint64_t)k; }
-static uint64_t states_at(int k) { return RECORDS + 0x400 + 0x400 * (uint64_t)k; }
+static uint64_t states_at(int k) { return RECORDS + 0x800 + 0x400 * (uint64_t)k; }
 static void list_add(uint32_t number, uint32_t index) {
     uint32_t g = number >> 7 & (GROUPS_N - 1);
     for (;; g = (g + 1) & (GROUPS_N - 1)) for (uint32_t i = 0; i < 16; i++) {
@@ -90,9 +96,23 @@ static uint64_t number_of(int who, int i) {   /* where the test itself put numbe
     const struct face_place *p = &FACES[who].place[i];
     uint64_t s = states_at(first_record(who) + p->piece);
     if (p->kind == FACE_FIELD) return s + 0xB8 * (uint64_t)p->state + p->key;
+    if (p->kind == FACE_TONE_KEY) return s + 0x280;
     return p->kind == FACE_PICTURE ? s + 0x270 : s + 0x330 + 8 * (uint64_t)i;
 }
 static uint64_t number_at(int i) { return number_of(P, i); }
+/* the lower body, as the game's files have it: the skin's class and two more entries. The tone of the one played is what its list says */
+static const uint32_t LOWER[] = { 0x25789079, 0x07D27AF3 }, CLASS[] = { 0xBCD99747, 0x9311440F };
+static uint64_t lower_at(int who) { for (int k = 0;; k++) { assert(k < 13); if (get(record_at(k), 4) == LOWER[who]) return states_at(k) + 0x280; } }
+static uint32_t tone_drawn(int who) {     /* 0 = the entry is still the skin's class, with the game's own number */
+    uint64_t e = lower_at(who); uint32_t key = (uint32_t)get(e, 4), value = (uint32_t)get(get(e + 0x10, 8), 4);
+    assert(key < get(e + 0x18, 4) && get(e + 0x18, 4) < get(e + 0x30, 4) && get(e + 8, 4) == 1);
+    if (key == 0x0E56E910) { assert(value == CLASS[who]); return 0; }
+    assert(key == 0x0D6DE047 && value != CLASS[who]); return value;
+}
+static int tone_half(void) {              /* the key of a tone with the class behind it: no single write may leave that */
+    for (int who = 0; who < FACE_PLAYERS; who++) { uint64_t e = lower_at(who); if (get(e, 4) == 0x0D6DE047 && get(get(e + 0x10, 8), 4) == CLASS[who]) return 1; }
+    return 0;
+}
 static void own_numbers(void) {
     for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0; i < FACES[w].places; i++) put(number_of(w, i), FACES[w].set[0].v[FACES[w].place[i].n], face_size(&FACES[w].place[i]));
 }
@@ -109,16 +129,27 @@ static void read_files(int list) {        /* the game reads its piece file into 
         put(s + 0x30, s + 0x240, 8); put(s + 0x38, 2, 2); put(s + 0x240, 0x11111111, 4); put(s + 0x248, s + 0x240, 8);
         put(s + 0x250, 0x2633887D, 4); put(s + 0x258, s + 0x268, 8);
     }
-    for (int i = 0; i < 5; i++, k++) { put(record_at(k), OTHER[i], 4); list_add(OTHER[i], (uint32_t)k); }
+    for (int i = 0; i < 4; i++, k++) { put(record_at(k), OTHER[i], 4); list_add(OTHER[i], (uint32_t)k); }
     for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0, n[FACE_PIECES] = { 0 }; i < FACES[w].places; i++) if (FACES[w].place[i].kind == FACE_FILE) {
         int h = first_record(w) + FACES[w].place[i].piece;
         uint64_t e = states_at(h) + 0x280 + 0x18 * (uint64_t)++n[FACES[w].place[i].piece];
         put(record_at(h) + 0x30, states_at(h) + 0x280, 8); put(record_at(h) + 0x38, 6, 2);
         put(e, FACES[w].place[i].key, 4); put(e + 8, 1, 4); put(e + 0x10, number_of(w, i), 8);
     }
+    for (int w = 0; w < FACE_PLAYERS; w++) {
+        int h = first_record(w) + 5; uint64_t e = states_at(h) + 0x280; assert(FACES[w].piece[5] == LOWER[w]);
+        put(record_at(h) + 0x30, e, 8); put(record_at(h) + 0x38, 3, 2);
+        put(e + 8, 1, 4); put(e + 0x10, number_of(w, FACES[w].places - 2), 8); put(e + 0x18, 0x2D497CDB, 4); put(e + 0x30, 0x3A57A0FC, 4);
+    }
     own_numbers();
     put(l + 0x10, RECORDS, 8); put(l + 0x18, GROUPS_N, 4); put(l + 0x20, TABLE, 8); put(l + 0x28, 1, 1);
 }
+/* the skin tone each of them wears a piece for, from the game's files; Raul has none and gets the one of his skin's class */
+static const struct { const char *name; uint32_t tone; } TONES[] = {
+    { "Jason", 0 }, { "Cal", 0x30001D26 }, { "Brian", 0xC9575610 }, { "Kent Paul", 0xC9575610 }, { "Raul", 0xF0D8A63D }, { "Donnie", 0x45904F60 },
+    { "Lucia", 0 }, { "Mandy", 0xC9575610 }, { "Vicki", 0xEFA5445E }, { "Andrea", 0xCD7A3A1D },
+};
+static uint32_t tone_of(const char *name) { size_t k = 0; while (strcmp(TONES[k].name, name)) assert(++k < sizeof TONES / sizeof *TONES); return TONES[k].tone; }
 static int g_seen;                        /* whose face the player sees; -1 = parts of two people */
 static void build(void) {             /* a load, a change of clothes */
     assert(!g_stopped);
@@ -128,6 +159,7 @@ static void build(void) {             /* a load, a change of clothes */
         while (i < F->places && get(number_at(i), face_size(&PLACE(i))) == VAL(i, w)) i++;
         if (i == F->places) g_seen = w;
     }
+    if (g_seen >= 0) assert(tone_drawn(P) == tone_of(F->set[g_seen].name));
 }
 static void new_game(void) {
     memset(g_mem, 0, sizeof g_mem);
@@ -188,16 +220,16 @@ int main(void) {
 
     /* the numbers themselves: compared with the piece files of both versions, so a slip of the finger shows here. One sum for each face, by name */
     static const struct { const char *name; uint64_t sum; } SUMS[] = {
-        { "Jason", 0xa592dcae4510ba20ull },
-        { "Cal", 0x02a9af81ab85d1aeull },
-        { "Brian", 0xea86bbeb373e9d33ull },
-        { "Kent Paul", 0xb0124fe146970999ull },
-        { "Raul", 0x247898903534e4a8ull },
-        { "Donnie", 0xa14184105d3a4b2full },
-        { "Lucia", 0xbaa000cb0e44637full },
-        { "Mandy", 0xedf99b6056eeff34ull },
-        { "Vicki", 0xd958d42a68aa5f7bull },
-        { "Andrea", 0x2e02f6b2616663fdull },
+        { "Jason", 0xb32c0e40e1499d04ull },
+        { "Cal", 0xcaf222aaed6caedeull },
+        { "Brian", 0xc126a5ccc38b9c98ull },
+        { "Kent Paul", 0x645e2a3777592316ull },
+        { "Raul", 0xb747168c789cabb2ull },
+        { "Donnie", 0x493c1b8520d79120ull },
+        { "Lucia", 0x58860bdfe2ecf8a7ull },
+        { "Mandy", 0x95b7a41c959569d3ull },
+        { "Vicki", 0x28e67e0b7a634308ull },
+        { "Andrea", 0x295142104201551aull },
     };
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
         uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0;
@@ -257,18 +289,43 @@ int main(void) {
             if (how && VAL(n - 1, w) == VAL(n - 1, 0)) continue;   /* half of the same number is no fault */
             playing(0); g_fail_at = n; g_fail_how = how; assert(row(w) == -1 && row_is() == 0 && !changed() && !g_stopped); assert(!row(w)); build(); assert(g_seen == w);
         }
+        /* the same from one look to another, and at off, which is taken: there the next second does it */
+        for (int how = 0; how < 2; how++) for (int n = 1; n <= F->places; n++) {
+            playing(0); row(w); g_writes = 0; g_fail_at = n; g_fail_how = how;
+            if (!how || VAL(n - 1, w) != VAL(n - 1, o)) { assert(row(o) == -1 && row_is() == w); build(); assert(g_seen == w); }
+            g_fail_at = 0; assert(!row(o)); build(); assert(g_seen == o); assert(!row(0) && !changed());
+            playing(0); row(w); g_writes = 0; g_fail_at = n; g_fail_how = how; assert(!row(0) && row_is() == 0); g_fail_at = 0; second(2); assert(!changed()); build(); assert(!g_seen);
+        }
+        /* every write refused from one on, putting back too: a tone alone out of place is mended in the next second or by the next start, with the row on
+           or off; parts of two faces by the next switch of the row */
+        for (int from = 0; from < 3; from++) for (int n = 1; n <= F->places; n++) for (int next = 0; next < 3; next++) {
+            const int to = from == 2 ? o : from ? 0 : w;
+            playing(0); if (from) row(w);
+            g_writes = 0; g_fail_at = n; g_fail_how = 2; assert(row(to) == (to ? -1 : 0)); g_fail_at = 0;
+            const int parts = to ? n > 1 && n < F->places - 1 : n > 3;
+            if (next) face_new_game();
+            if (next == 2) for (int k = 1; k < F->sets; k++) ON(k) = k == w;
+            if (!parts) { second(2); build(); assert(g_seen == row_is()); }
+            assert(!row(w)); build(); assert(g_seen == w); assert(!row(0) && !changed()); build(); assert(!g_seen);
+        }
         /* a number that is not known, each of them: nothing written, said once, and the row goes back */
         for (int i = 0; i < F->places; i++) {
             playing(0); put(number_at(i), 0x0123456789ABCDEFull, face_size(&PLACE(i))); keep();
-            assert(row(w) == -1 && row_is() == 0 && !changed() && !g_writes && strstr(logged, PLACE(i).what));
-            face_new_game(); ON(w) = 1; second(30); assert(!changed() && notes == 1 && verdict == CHECK_WRONG && strstr(text, PLACE(i).what));
+            const char *what = PLACE(i == F->places - 1 ? i - 1 : i).what;      /* another key: the tone is not found */
+            assert(row(w) == -1 && row_is() == 0 && !changed() && !g_writes && strstr(logged, what));
+            face_new_game(); ON(w) = 1; second(30); assert(!changed() && notes == 1 && verdict == CHECK_WRONG && strstr(text, what));
             /* off is taken all the same, also when the row is switched to another one first: nothing written, and the log says why */
-            assert(row(o) == -1 && row_is() == w); logged[0] = 0; assert(!row(0) && row_is() == 0 && !changed() && !g_writes && strstr(logged, "off, but nothing") && strstr(logged, PLACE(i).what));
+            assert(row(o) == -1 && row_is() == w); logged[0] = 0; assert(!row(0) && row_is() == 0 && !changed() && !g_writes && strstr(logged, "off, but nothing") && strstr(logged, what));
             second(30); assert(!changed() && notes == 1);
             /* Leonida was ended after i of the writes, and the next one starts: it leaves the mix alone, on or off, until the row is switched */
             for (int off = 0; off < 2 && i; off++) {
                 playing(0); keep(); for (int k = 0; k < F->places; k++) put(number_at(k), VAL(k, (k < i) != off ? w : 0), face_size(&PLACE(k)));
                 static uint8_t mixed[sizeof g_mem]; memcpy(mixed, g_mem, sizeof g_mem);
+                if (i >= F->places - 2) {      /* one face, and only the tone is another one's or half of one: mended, on and off */
+                    ON(w) = 1; second(2); build(); assert(g_seen == w && verdict == CHECK_OK);
+                    memcpy(g_mem, mixed, sizeof g_mem); face_new_game(); ON(w) = 0; second(2); assert(!changed());
+                    continue;
+                }
                 ON(w) = 1; second(30); assert(!memcmp(mixed, g_mem, sizeof g_mem) && verdict == CHECK_WRONG && strstr(text, "mix"));
                 face_new_game(); ON(w) = 0; second(30); assert(!memcmp(mixed, g_mem, sizeof g_mem) && !g_writes);
                 /* a write that fails puts the mix back as it was */
@@ -291,7 +348,7 @@ int main(void) {
     }
 
     /* broken lists: nothing written, no endless search */
-    for (int bad = 0; bad < 14; bad++) {
+    for (int bad = 0; bad < 17; bad++) {
         playing(0);
         uint64_t head = record_at(first_record(P)), s = states_at(first_record(P));
         switch (bad) {
@@ -308,6 +365,10 @@ int main(void) {
         case 10: put(s + 0x280 + 0x18 + 8, 2, 4); break;             /* two files where one was */
         case 11: put(head + 0x38, 0xFFFF, 2); break;
         case 13: put(record_at(first_record(P) + 1) + 0xC, P == FACE_OF_JASON ? 2 : 0, 4); break;   /* an eye state is missing */
+        case 14: put(record_at(first_record(P) + 5) + 0x38, 0, 2); break;                 /* the lower body has no entry */
+        case 15: s = states_at(first_record(P) + 5) + 0x298;                              /* it has a tone besides, one that we know */
+            put(s, 0x0D6DE047, 4); put(s + 8, 1, 4); put(s + 0x10, s + 0x58, 8); put(s + 0x58, tone_of(F->set[1].name), 4); break;
+        case 16: put(states_at(first_record(P) + 5) + 0x288, 2, 4); break;               /* two classes */
         case 12: for (uint32_t g = 0; g < GROUPS_N; g++) memset(mem(TABLE + g * 0xD0, 16), 1, 16); break;   /* no free place: the search has to end */
         }
         keep(); g_reads = 0;
