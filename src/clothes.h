@@ -154,7 +154,7 @@ static void nc_tick(void) {
     g_on[i] = g_cfg[i] = 0;
     phys_rw(g_base + NC_S + offsetof(struct ncst, closing), &zero, 4, 1);
     lg("No clothing row: everybody dressed, now off%s", w ? " (settings.txt NOT written)" : "");
-    notify("No clothing off%s", w ? ", but settings.txt was not written (see payload.log)" : "");
+    if (w) notify("No clothing off, but settings.txt was not written (see payload.log)"); else switched("No clothing off");
 }
 /* Every 50 ms: with the row off none of our code sees the buttons, so the log says it. */
 static void nc_pad(void) {

@@ -111,6 +111,7 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 | No Heat Haze | off | No shimmering air over hot roads and in the distance on hot days. Switched live in the tab. | Yes |
 | No Yellow Tint | off | Takes the yellow-green tint out of hot summer days with a clear or hazy sky. Rain, storms, dark clouds, mist and normal sunny weather keep the game's colors. Switched live in the tab. | Yes |
 | Skip intro logos | off | Skips the Rockstar logo movie. | Yes |
+| On / Off Messages | on | The message when you switch something, such as Freecam or a row in the tab. Off: only `payload.log` has it. Problems, updates and what changes from the next game start are always shown. | Not yet |
 | Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. See [Update check](#update-check). | Yes |
 | No criminal profile | off | Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when a save loads, and the next save keeps that for good. A good one can still drop to zero. | Yes |
 | No Relationship Loss | off | Losses no longer lower the relationship of Jason and Lucia. The story and the game's own limits still can. The game still shows its broken heart when a loss is held back. Switched live in the tab. | Yes |

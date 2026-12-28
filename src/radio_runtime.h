@@ -90,7 +90,7 @@ static void radvol_tick(void) {
     g_rv_last = (int)v; radvol_save(v); radio_txt_volume((int)v * 10);
     char c[16]; snprintf(c, sizeof c, "vol %u", v * 10);
     if (g_player) player_cmd(c);                  /* no message: the row shows it, and it is heard */
-    else notify("Radio volume %u%%", v * 10);
+    else switched("Radio volume %u%%", v * 10);
     lg("Radio Volume row: set %u (%u %%)%s", v, v * 10, g_player ? ", sent to the player" : ", no player in this game (radio.txt only)");
 }
 static int rc_rd(uint64_t a, void *v, size_t n) { return proc_rw(g_pid, a, v, n, 0); }

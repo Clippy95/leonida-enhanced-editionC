@@ -76,7 +76,7 @@ DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE
 MARKERS = 60                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most: the room in the game's list
 NEXT = " Applies the next time you start the game."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
-# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48, 57, 59 and 63 are free. Order inside a section: priority, high first.
+# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. 48, 57 and 59 are free. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
      "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz)." + NEXT, "performance", 0x3E8, 2),
@@ -170,6 +170,9 @@ ROWS = [
      "The game's hidden settings and this LEONIDA tab. Off: both are gone from the next game start (Custom Radio on "
      "keeps the tab). To get them back, set Unlock hidden settings=1 in /data/leonida-ee/settings.txt.",
      "system", 0x3DD, 0),
+    (63, "vip_messages", "On / Off Messages",
+     "The message when you switch something: Freecam, a row in this tab. Off: no message, only the log has it. Problems, updates and "
+     "what changes from the next game start are always shown.", "system", 0x3DB, 0),
     (53, "vip_update_check", "Update Check",
      "Tells you after the jailbreak when a newer Leonida is out. It only looks, it installs nothing.", "system", 0x3DC, 0),
     # Not settings: 0 in every new game (src/world_rows.h).
@@ -216,7 +219,7 @@ NEEDS = {
     "vip_custom_radio": "HAS_RADIO gCRG", "vip_radio_vol": "HAS_RADIO gCRG", "vip_menu_music": "gMM gMR",
     "vip_skip_logos": "g5", "vip_close_game_fix": "gX", "vip_rp_vibration": "gRPV", "vip_allow_recording": "gAR",
     "vip_store_notice": "gSN", "vip_hidden_settings": "g_names",
-    "vip_update_check": "",
+    "vip_update_check": "", "vip_messages": "",
 }
 
 

@@ -35,6 +35,7 @@ static void lg(const char *f, ...) {
     vsnprintf(logs + n, sizeof logs - n, f, a); va_end(a); strncat(logs, "\n", sizeof logs - strlen(logs) - 1);
 }
 static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(last_note, sizeof last_note, f, a); va_end(a); }
+#define switched notify
 static uint32_t joaat_l(const char *s) { uint32_t h = 0; for (; *s; s++) { h += (uint8_t)*s; h += h << 10; h ^= h >> 6; } h += h << 3; h ^= h >> 11; return h + (h << 15); }
 static int row_here(uint32_t rva, uint32_t key) { (void)rva; (void)key; return 1; }
 /* vipatch.c / live_code.h, on this block */

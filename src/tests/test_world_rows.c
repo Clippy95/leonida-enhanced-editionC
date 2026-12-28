@@ -41,6 +41,7 @@ static int64_t wf_latest_save(void) { return 0; }
 __attribute__((unused)) static int guest_in_game(void) { return 0; }
 static void lg(const char *f, ...) { (void)f; logs++; }
 static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(last_note, sizeof last_note, f, a); va_end(a); notes++; }
+#define switched notify
 static uint32_t joaat_l(const char *s) { uint32_t h = 0; for (; *s; s++) { h += (uint8_t)*s; h += h << 10; h ^= h >> 6; } h += h << 3; h ^= h >> 11; return h + (h << 15); }
 static int row_here(uint32_t rva, uint32_t key) { (void)rva; (void)key; return 1; }
 static int live_state(const struct pline *l, int n) { assert(l == gWR && n == N_LINES(gWR)); return hook_bad ? -1 : hooked; }

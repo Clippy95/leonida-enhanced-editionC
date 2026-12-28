@@ -53,6 +53,7 @@ static void (*between_reads)(void);                            /* the game side 
 static char said[256]; static int lines;                       /* the log's lines about a press */
 static void lg(const char *f, ...) { char b[256]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); if (strstr(b, "pressed")) { strcpy(said, b); lines++; } }
 static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(last_note, sizeof last_note, f, a); va_end(a); notes++; }
+#define switched notify
 static int live_get(const char *name) { assert(!strcmp(name, "No clothing")); return row; }
 static void (*before_off)(void);                               /* the game side runs just before the row's sites go back */
 static int live_set(const char *name, int v) {

@@ -495,6 +495,7 @@ static int file_set(const char *path, const char *name, int v) {
     return -1;
 }
 static int cfg_set(const char *name, int v) { return file_set(CFG, name, v); }
+#include "switched.h"
 static void tog_tick(void) {
     for (int i = 0; i < NTOG; i++) {
         const struct vtog *t = &TOG[i];
@@ -544,7 +545,7 @@ static void tog_tick(void) {
         lg("%s row: %s%s", t->name, want ? "on" : "off", r ? " (FAILED: bytes not as expected)" : "");
         if (r) notify("%s: not switched fully (see payload.log); starting GTA again clears it", t->name);
         if (!r) {
-            notify("%s %s", t->name, want ? "on" : "off");
+            switched("%s %s", t->name, want ? "on" : "off");
             check_row(t->name, want ? "on" : "off");
             int gi = cfg_index(t->name);                                         /* keep it for the next start too */
             if (gi >= 0) g_on[gi] = want;
@@ -595,7 +596,7 @@ static void uw_tick(void) {
     static const char *UWN[3] = { "off", "21:9", "32:9" };
     lg("Ultrawide row: %s%s", UWN[v], r ? " (FAILED)" : "");
     if (!r) {
-        notify("Ultrawide %s", UWN[v]);
+        switched("Ultrawide %s", UWN[v]);
         check_row("Ultrawide", UWN[v]);
         int i21 = cfg_index("Ultrawide 21:9"), i32 = cfg_index("Ultrawide 32:9");   /* keep it for the next start too */
         if (i21 >= 0) g_on[i21] = v == 1;
@@ -642,7 +643,7 @@ static void fpfov_tick(void) {
     fpfov_save(v);
     check_row("First Person FOV", v ? "changed" : "off");
     fpfov_log("set", v);
-    if (v) notify("First person FOV %u%%", 30 + 5 * v); else notify("First person FOV off (game setting)");
+    if (v) switched("First person FOV %u%%", 30 + 5 * v); else switched("First person FOV off (game setting)");
 }
 /* ---- Offline Store notice (gSN, asm/store_notice.asm): the text of the game's network box after a Store selection.
    /data/leonida-ee/store.txt, UTF-8, one line per line (made with the default below when missing). store_tick writes it to
@@ -898,8 +899,8 @@ static int gyrows_tick(void) {
     }
     if (changed >= 0) {
         gyrows_save();
-        if (GYR_SLIDER(changed)) notify("Gyro sensitivity %c %u.%u", changed == 2 ? 'X' : 'Y', g_gyr[changed] / 10, g_gyr[changed] % 10);
-        else notify("%s %s", GYR_NAME[changed], g_gyr[changed] ? "on" : "off");
+        if (GYR_SLIDER(changed)) switched("Gyro sensitivity %c %u.%u", changed == 2 ? 'X' : 'Y', g_gyr[changed] / 10, g_gyr[changed] % 10);
+        else switched("%s %s", GYR_NAME[changed], g_gyr[changed] ? "on" : "off");
         lg("Gyro aim rows: %s -> %u", GYR_NAME[changed], g_gyr[changed]);
     }
     return 1;
@@ -1076,9 +1077,9 @@ static void cf_tick(void) {
     }
     if (g_cf_note_at && t >= g_cf_note_at) {
         g_cf_note_at = 0;
-        if (!p) notify("Color filter: Off");
+        if (!p) switched("Color filter: Off");
         else if (g_cf_idx[p] < 0) notify("Color filter: %s not available", CF_PRESETS[p].name);
-        else notify("Color filter: %s %u%%", CF_PRESETS[p].name, cf_strength(CF_PRESETS, CF_N, p, s) * 10);
+        else switched("Color filter: %s %u%%", CF_PRESETS[p].name, cf_strength(CF_PRESETS, CF_N, p, s) * 10);
     }
     if (f & CF_UI_SAVE) cf_cfg_save(p, s);
     if (p && CF_PRESETS[p].kind == CF_VARS && g_cf_idx[p] >= 0 && g_cf_loaded != (int)p) {
@@ -1277,6 +1278,7 @@ static const struct orow OROWS[] = {
     { OWNTOG_TITLE_50, OWNTOG_VAL_50, "vip_menu_music", "Menu music",
       { "Menu music off", "Menu music radio" }, OR_MENU, mm_get, mm_set },
     { OWNTOG_TITLE_41, OWNTOG_VAL_41, "vip_hidden_settings", "Unlock hidden settings", { "Unlock hidden settings" }, NULL, NULL, NULL },
+    { OWNTOG_TITLE_63, OWNTOG_VAL_63, "vip_messages", SWITCHED, { SWITCHED }, NULL, sw_get, sw_set },
     { OWNTOG_TITLE_53, OWNTOG_VAL_53, "vip_update_check", "Update check", { "Update check" }, NULL, up_get, up_set },
 };
 #define NOR (int)(sizeof OROWS / sizeof OROWS[0])
@@ -1342,7 +1344,7 @@ static void orow_tick(void) {
         int w = or_store(r, (int)v, r->get != NULL);
         lg("%s row: %s%s%s", r->name, or_val(r, (int)v), r->get ? "" : " from the next game start", w ? " (settings.txt NOT written)" : "");
         if (w) notify("%s %s, but settings.txt was not written (see payload.log)", r->name, or_val(r, (int)v));
-        else if (r->get) notify("%s %s", r->name, or_val(r, (int)v));
+        else if (r->get) switched("%s %s", r->name, or_val(r, (int)v));
         else if (!v && !strcmp(r->cfg[0], "Unlock hidden settings")) {
             int ri = cfg_index("Custom radio");
             notify("LEONIDA tab off from the next game start%s. Unlock hidden settings=1 in settings.txt brings it back.",
@@ -1439,7 +1441,7 @@ static void dm_tick(void) {
     int w = dm_save(v);
     check_row("Dismemberment", v ? "changed" : "off");
     lg("Dismemberment row: %u%%%s", v, w ? " (" DM_FILE " NOT written)" : "");
-    if (v) notify("Dismemberment %u%%", v); else notify("Dismemberment off (the game's own chance)");
+    if (v) switched("Dismemberment %u%%", v); else switched("Dismemberment off (the game's own chance)");
 }
 static void rows_tick(void) {
     tog_tick();
@@ -1611,7 +1613,7 @@ static void fov_tick(void) {
     if (!g_game || !g_cave || (t == g_mem_t && p == g_mem_p)) return;
     int first = !g_mem_t, tch = t != g_mem_t;
     if (!fov_write(t, p)) {
-        if (!first && tch) notify("FOV %d%%", t);   /* fov.txt edit while playing (the FP row notifies itself) */
+        if (!first && tch) switched("FOV %d%%", t);   /* fov.txt edit while playing (the FP row notifies itself) */
         lg("FOV: third person %d%%, first person %d%%", t, p);
     } else { g_mem_t = t; g_mem_p = p; }                           /* failed: do not retry every second */
 }
@@ -1785,7 +1787,7 @@ static int patch_game(uint64_t base, int n) {
             lg("%s: not this launch (%s); title %s, region word 0x%x", g->name, g_uc_off, g_gta_title, w);
             continue;
         }
-        if (!strcmp(g->name, "Update check")) continue;      /* update_check.c: nothing to do in a game */
+        if (!strcmp(g->name, "Update check") || !strcmp(g->name, SWITCHED)) continue;   /* the payload's own: nothing to do in a game */
         if (!g->n) { lg("%s: later, done by the payload once the game has started (data, no code bytes)", g->name); later++; continue; }
         if (in_own(g)) { lg("%s: later, once the game has started (own memory block)", g->name); later++; continue; }
         if (st[i] == S_ORIG) st[i] = group_state(base, g);   /* re-check: an earlier patch may share these bytes */
