@@ -13,14 +13,14 @@
 #pragma GCC diagnostic ignored "-Wunused-variable"
 #include "patches.h"
 #pragma GCC diagnostic pop
-#define BOX 0xE81E100u
+#define BOX 0xE81E200u
 #define HAIR 0x864B03AEu
 #define BEARD 0x44D2709Fu
 #define USUAL 0x44E21C90u
 #define JASON 0x1FFA54DCu
 #define LUCIA 0x144E6EE3u
 struct piece { uint32_t number, a, form, kind, b, c; };
-struct slot { uint64_t hair[4], beard[4]; uint32_t colour, none; };
+struct slot { uint64_t hair[4], beard[4]; uint32_t colour, skin[2], none; };
 struct box { uint32_t sel[2], done, none; struct slot slot[16]; };
 
 static uint8_t *B; static uint64_t asked[2]; static int finds;
@@ -39,7 +39,7 @@ static void *room(int i, size_t n) { return g_edge[i] - n; }
 static uint8_t job[0x400], was_job[sizeof job], res[0x80];
 static struct box *box;
 static uint64_t num(int slot, int i) { return (uint64_t)slot << 32 | 0xA000u | (uint32_t)i; }
-static void slots(void) { memset(box, 0, sizeof *box); for (int s = 1; s <= 16; s++) { for (int i = 0; i < 4; i++) { box->slot[s - 1].hair[i] = num(s, i); box->slot[s - 1].beard[i] = num(s, 4 + i); } box->slot[s - 1].colour = 0xC0000u + (uint32_t)s; } }
+static void slots(void) { memset(box, 0, sizeof *box); for (int s = 1; s <= 16; s++) { for (int i = 0; i < 4; i++) { box->slot[s - 1].hair[i] = num(s, i); box->slot[s - 1].beard[i] = num(s, 4 + i); } box->slot[s - 1].colour = 0xC0000u + (uint32_t)s; for (int i = 0; i < 2; i++) box->slot[s - 1].skin[i] = 0xD0000u + (uint32_t)(i * 256 + s); } }
 /* one result: which slot's numbers it has now (+ 100 = the beard's), 0 = nothing was put in */
 static int run(struct piece *p, uint32_t n, uint32_t at, uint32_t *lines, uint32_t nlines) {
     memset(job, 0xEE, sizeof job); memset(res, 0, sizeof res); finds = 0;
@@ -55,15 +55,37 @@ static int run(struct piece *p, uint32_t n, uint32_t at, uint32_t *lines, uint32
     assert(box->done == done + !!s);
     return s + (k ? 100 : 0);
 }
+/* the second call: the game's function files 15 entries of the record, the third is the picture on the skin. What stands there when it is done */
+#define OWN 0x342187C9u
+static struct { uint32_t room, count; struct { uint32_t key, pad; uint32_t *to; } e[15]; } list; static uint32_t answer[15], before[15];
+static void entries(void *l, uint64_t lead, uint64_t record) { assert(!((uintptr_t)__builtin_frame_address(0) & 15) && l == &list && lead == 0x77 && record == 0x88); for (int i = 0; i < 15; i++) *list.e[i].to = before[i]; finds++;
+    __asm__ volatile("mov $-1,%%rcx; mov %%rcx,%%rdx; mov %%rcx,%%r8; mov %%rcx,%%r9; mov %%rcx,%%r10; mov %%rcx,%%r11" ::: "rcx", "rdx", "r8", "r9", "r10", "r11"); }
+__asm__(".text\nskin: push %rbx; push %rbp; push %r12; push %r13; push %r14; push %r15; push %rcx; push %rcx;\n"      /* site, frame, list, kept */
+        "mov %rdi,%rax; mov %rsi,%rbx; mov %rdx,%rdi; mov $0x77,%esi; mov $0x88,%edx; mov $0x2222,%ebp; mov $0x3333,%r12d; mov $0x4444,%r13d; mov $0x5555,%r14d; mov $0x6666,%r15d; call *%rax;\n"
+        "pop %r9; pop %r9; mov %rbx,(%r9); mov %rbp,8(%r9); mov %r12,16(%r9); mov %r13,24(%r9); mov %r14,32(%r9); mov %r15,40(%r9);\n"
+        "pop %r15; pop %r14; pop %r13; pop %r12; pop %rbp; pop %rbx; ret\n");
+void skin(void *site, void *frame, void *list, uint64_t *kept);
+static uint32_t paint(struct piece *p, uint32_t n, uint32_t kind, uint32_t form) {
+    static const uint32_t KEYS[15] = { 0x3938F375, 0xF7B14EB8, 0x023E5A2F, 0x19467D10, 0x03B751F2, 0xB68B3797, 0xD03B6AF7, 0x81E331B5, 0x1C114E61, 0x4BFD27DD, 0xFCB53480, 0xEFE31ADC, 0x2138FD87, 0x2CD31B46, 0x8617A3CF };
+    memset(job, 0xEE, sizeof job); memset(res, 0xEE, sizeof res); memcpy(job + 0x114, &n, 4); memcpy(job + 0x118, &p, 8); memcpy(res + 0x3C, &form, 4); memcpy(res + 0x54, &kind, 4);
+    uint8_t was[sizeof res]; memcpy(was, res, sizeof was); memcpy(was_job, job, sizeof job);
+    list.room = 32; list.count = 15; for (int i = 0; i < 15; i++) { list.e[i].key = KEYS[i]; list.e[i].to = &answer[i]; before[i] = i == 2 ? OWN : 0x1000u + (uint32_t)i; }
+    void *frame[4] = { job, (void *)0x5, res, (void *)0x6 }; uint32_t done = box->done; finds = 0;
+    skin(B + LH_SKIN, frame, &list, kept);
+    assert(finds == 1 && kept[0] == (uintptr_t)frame && kept[1] == 0x2222 && kept[2] == 0x3333 && kept[3] == 0x4444 && kept[4] == 0x5555 && kept[5] == 0x6666);
+    assert(!memcmp(was, res, sizeof was) && !memcmp(was_job, job, sizeof job) && box->done == done && frame[0] == job && frame[2] == res);
+    for (int i = 0; i < 15; i++) assert(i == 2 || answer[i] == before[i]);
+    return answer[2];
+}
 static struct piece P(uint32_t number, uint32_t kind, uint32_t form) { return (struct piece){ number, 0, form, kind, 0, 0 }; }
 
 int main(void) {
     B = mmap(NULL, 0xE820000, PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS | MAP_NORESERVE, -1, 0); assert(B != MAP_FAILED);
     for (int i = 0; i < 2; i++) { uint8_t *m = mmap(NULL, 0x4000, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); assert(m != MAP_FAILED && !mprotect(m + 0x3000, 0x1000, PROT_NONE)); g_edge[i] = m + 0x3000; }
     for (int i = 0; i < N_LINES(gLH); i++) put(gLH[i].rva, gLH[i].new_, gLH[i].n);
-    assert(gLH[1].rva == LH_SITE && gLH[0].n <= 0x100);
-    B[LH_SITE + 5] = 0xC3;
-    uint8_t to[12] = { 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0 }; void *f = (void *)find; memcpy(to + 2, &f, 8); memcpy(B + LH_FIND, to, 12);
+    assert(gLH[1].rva == LH_SITE && gLH[2].rva == LH_SKIN && gLH[0].n <= 0x200);
+    B[LH_SITE + 5] = B[LH_SKIN + 5] = 0xC3;
+    uint8_t to[12] = { 0x48, 0xB8, 0, 0, 0, 0, 0, 0, 0, 0, 0xFF, 0xE0 }; void *f = (void *)find; memcpy(to + 2, &f, 8); memcpy(B + LH_FIND, to, 12); f = (void *)entries; memcpy(to + 2, &f, 8); memcpy(B + LH_ENTRIES, to, 12);
     box = (struct box *)(B + BOX); slots();
 
     enum { N = 6, CUT = 2, STUBBLE = 3, CLOTHES = 4 };
@@ -78,17 +100,22 @@ int main(void) {
         LINES3(); assert(run(p, N, CUT, c, 6) == want && c[3] == (want ? 0xC0000u + s : 0x111) && run(p, N, STUBBLE, c, 6) == (want ? want + 100 : 0));
         assert(c[0] == 5 && c[1] == 6 && c[2] == HAIR && c[4] == 7 && c[5] == 8);
         p[CUT].form = 0x612D31EA; p[STUBBLE].form = 0x93BE327E; assert(!run(p, N, CUT, c, 6) && !run(p, N, STUBBLE, c, 6));   /* hidden; under a hat */
+        for (int k = 0; k < 2; k++) {              /* the picture on the skin: also for a hidden cut, not for the player's own under a hat */
+            const uint32_t kind = k ? BEARD : HAIR, theirs = want ? 0xD0000u + (uint32_t)(k * 256) + s : OWN;
+            assert(paint(p, N, kind, USUAL) == theirs && paint(p, N, kind, 0x612D31EA) == theirs && paint(p, N, kind, 0x93BE327E) == OWN);
+        }
+        assert(paint(p, N, 0x378AD10C, USUAL) == OWN && paint(p, N, 0, 0) == OWN);
     }
     /* numbers no payload writes, slots nobody has written, no beard */
     FILL(JASON); LINES3();
     static const uint32_t WILD[] = { 17, 0x7FFFFFFF, 0x80000000u, 0xFFFFFFFF };
     for (int i = 0; i < 4; i++) { box->sel[0] = box->sel[1] = WILD[i]; assert(!run(p, N, CUT, c, 6) && c[3] == 0x111); }
-    box->sel[0] = 4; memset(&box->slot[3], 0, sizeof box->slot[3]); uint32_t done = box->done; step(B + LH_SITE, job, &p[CUT], res, 0x99, kept); assert(c[3] == 0x111 && box->done == done + 1);
-    for (int i = 0; i < 0x80; i++) assert(!res[i]);          /* all 0: the game fills it as ever */
+    box->sel[0] = 4; memset(&box->slot[3], 0, sizeof box->slot[3]); assert(!run(p, N, CUT, c, 6) && c[3] == 0x111 && paint(p, N, HAIR, USUAL) == OWN);
     slots(); box->sel[0] = 3;
     /* lists that are not as they should be: the game's own way, and nothing behind their end is read */
     assert(!run(p, 0, CUT, c, 6) && !run(p, 256, CUT, c, 6) && !run(p, 0xFFFFFFFF, CUT, c, 6) && !run(NULL, N, 0, c, 6) && c[3] == 0x111);
     assert(run(p, N, CUT, NULL, 6) == 3 && run(p, N, CUT, c, 0) == 3 && run(p, N, CUT, c, 511) == 3 && run(p, N, CUT, c, 0xFFFFFFFE) == 3 && c[3] == 0x111);
+    assert(paint(p, 0, HAIR, USUAL) == OWN && paint(p, 256, HAIR, USUAL) == OWN && paint(NULL, N, HAIR, USUAL) == OWN); box->slot[2].skin[1] = 0; assert(!paint(p, N, BEARD, USUAL));   /* clean-shaven */
     c[2] = 9; assert(run(p, N, CUT, c, 6) == 3 && c[3] == 0x111 && run(p, N, CUT, c, 5) == 3 && c[5] == 8);
     uint32_t *line = room(1, 510 * 4); memset(line, 0, 510 * 4); line[0] = HAIR; assert(run(p, N, CUT, line, 510) == 3 && line[1] == 0xC0003);
     struct piece *most = room(0, 255 * sizeof *most); memset(most, 0, 255 * sizeof *most); most[254] = P(JASON, 0, USUAL); most[0] = P(5, HAIR, USUAL); assert(run(most, 255, 0, line, 2) == 3);

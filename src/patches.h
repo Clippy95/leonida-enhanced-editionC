@@ -33,6 +33,7 @@ SHAPE(gGY, 6);    /* the constants, the code, the site */
 SHAPE(gSS, 2);    /* the cave, the site */
 SHAPE(gPRN, 9);   /* the cave and its site, the aim cave and its six */
 SHAPE(gRL, 3);    /* the cave, the two sites */
+SHAPE(gLH, 3);    /* the cave, the two sites */
 SHAPE(gMK, 1);
 SHAPE(gSI, 2);    /* the cave, the site */
 SHAPE(gFP, 2);    /* the cave, the site */

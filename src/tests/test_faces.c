@@ -31,15 +31,15 @@ static uint64_t get(uint64_t a, size_t n) { uint64_t v = 0; memcpy(&v, mem(a, n)
 static int g_on[16];
 static long g_play_s;
 static char logged[512], text[192], told[128]; static int verdict, said, notes; static const char *noted;
-static uint8_t g_block[0x490]; static int g_own, g_hook, g_block_fail;       /* the hair's box in the own memory block, its hook */
+static uint8_t g_block[0x510]; static int g_own, g_hook, g_block_fail;       /* the hair's box in the own memory block, its hook */
 static int phys_rw(uint64_t a, void *b, size_t n, int w) {
     uint8_t *p = mem(a, n);
     g_reads++;
     assert(!g_own_gone);                   /* never through the page tables of a game that closed */
-    if (a >= g_base + 0xE81E100 && a + n <= g_base + 0xE81E100 + sizeof g_block) {
+    if (a >= g_base + 0xE81E200 && a + n <= g_base + 0xE81E200 + sizeof g_block) {
         assert(g_own);
         if (g_dead || (w && g_block_fail)) return -1;
-        memcpy(w ? g_block + (a - g_base - 0xE81E100) : b, w ? b : g_block + (a - g_base - 0xE81E100), n);
+        memcpy(w ? g_block + (a - g_base - 0xE81E200) : b, w ? b : g_block + (a - g_base - 0xE81E200), n);
         return 0;
     }
     if (!p || g_dead) return -1;
@@ -60,8 +60,8 @@ static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(to
 enum { CHECK_WRONG, CHECK_OK, CHECK_WAITS };
 static void check_value(const char *n, int ok, const char *f, ...) { noted = n; verdict = ok; va_list a; va_start(a, f); vsnprintf(text, sizeof text, f, a); va_end(a); }
 static int check_late(int *looks, int bad, int most) { *looks = !bad ? 0 : *looks <= most ? *looks + 1 : *looks; return *looks > most; }   /* log_check.h */
-static int live_state(const struct pline *l, int n) { assert(l == gLH && n == 2 && g_own && !g_own_gone); return g_hook; }
-static int live_write(const struct pline *l, int n, int on) { assert(l == gLH && n == 2 && g_own && !g_own_gone); g_hook = on; return 0; }
+static int live_state(const struct pline *l, int n) { assert(l == gLH && n == 3 && g_own && !g_own_gone); return g_hook; }
+static int live_write(const struct pline *l, int n, int on) { assert(l == gLH && n == 3 && g_own && !g_own_gone); g_hook = on; return 0; }
 #include "faces.h"
 static int P;                             /* the one that is looked at: FACE_OF_JASON or FACE_OF_LUCIA */
 #define F (&FACES[P])
@@ -153,7 +153,7 @@ static int hair_is(int who) {
     if (!b->sel[0] && !b->sel[1]) return g_hook ? -1 : 0;
     for (int p = 0; p < FACE_PLAYERS; p++) for (int w = 1; w < FACES[p].sets; w++) {
         const struct lh_slot *t = &b->slot[p * LH_EACH + w - 1]; const uint64_t *v = FACES[p].set[w].v + FACE_HAIR;
-        if (memcmp(t->hair, v, 32) || memcmp(t->beard, v + 4, 32) || t->colour != v[8] || !t->hair[0] || !t->hair[1] || !t->hair[2] || !t->hair[3] || !t->colour || !t->beard[0] != (p == FACE_OF_LUCIA)) return -1;
+        if (memcmp(t->hair, v, 32) || memcmp(t->beard, v + 4, 32) || t->colour != v[8] || t->skin[0] != v[9] || t->skin[1] != v[10] || !t->skin[0] || !t->hair[0] || !t->hair[1] || !t->hair[2] || !t->hair[3] || !t->colour || !t->beard[0] != (p == FACE_OF_LUCIA)) return -1;
     }
     if (g_hook != 1 || b->sel[who] > 16) return -1;
     return b->sel[who] ? (int)b->sel[who] - who * LH_EACH : 0;
@@ -186,16 +186,16 @@ int main(void) {
 
     /* the numbers themselves: compared with the piece files of both versions, so a slip of the finger shows here. One sum for each face, by name */
     static const struct { const char *name; uint64_t sum; } SUMS[] = {
-        { "Jason", 0xd91ba7a64f713220ull },
-        { "Cal", 0x7593ca0ce46eb8faull },
-        { "Brian", 0x11d0c8258eaef145ull },
-        { "Kent Paul", 0x2fa7b1a03bfd0233ull },
-        { "Raul", 0x6f697b5cff26ff1full },
-        { "Donnie", 0x7b60a3aee192c68eull },
-        { "Lucia", 0x2bbc127a265c8bbfull },
-        { "Mandy", 0x583d3af0d2cb74c6ull },
-        { "Vicki", 0xd30027d48dffc278ull },
-        { "Andrea", 0x76edab7c9eb66173ull },
+        { "Jason", 0xa592dcae4510ba20ull },
+        { "Cal", 0x02a9af81ab85d1aeull },
+        { "Brian", 0xea86bbeb373e9d33ull },
+        { "Kent Paul", 0xb0124fe146970999ull },
+        { "Raul", 0x247898903534e4a8ull },
+        { "Donnie", 0xa14184105d3a4b2full },
+        { "Lucia", 0xbaa000cb0e44637full },
+        { "Mandy", 0xedf99b6056eeff34ull },
+        { "Vicki", 0xd958d42a68aa5f7bull },
+        { "Andrea", 0x2e02f6b2616663fdull },
     };
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
         uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0;

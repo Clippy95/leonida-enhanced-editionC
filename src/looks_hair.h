@@ -1,15 +1,16 @@
 /* Jason's Look and Lucia's Look: the other person's own hair, beard and hair colour, the payload's side of asm/looks_hair.asm. Included by faces.h.
    A cut in a save is a piece number many people wear, so its record stays as it is. The hook gives the numbers of the drawing to Jason or Lucia
    alone, when the game dresses them. The save and the clothes keep their own piece numbers: with the row off the next load or change of clothes
-   brings their own hair back. Who has no beard gets none, there is no piece to draw it for. */
+   brings their own hair back. A cut also paints short hair on the skin; that picture goes with it. Who has no beard gets none, there is no piece to
+   draw it for. */
 #ifndef LEONIDA_LOOKS_HAIR_H
 #define LEONIDA_LOOKS_HAIR_H
 
-#define LH_BOX   0xE81E100u
+#define LH_BOX   0xE81E200u
 #define LH_EACH  8                         /* slots for each of the two */
-struct lh_slot { uint64_t hair[4], beard[4]; uint32_t colour, none; };                    /* model, picture, relief, material */
+struct lh_slot { uint64_t hair[4], beard[4]; uint32_t colour, skin[2], none; };           /* model, picture, relief, material; on the skin: hair, beard */
 struct lh_box { uint32_t sel[2], done, none; struct lh_slot slot[2 * LH_EACH]; };         /* asm/looks_hair.asm */
-_Static_assert(sizeof(struct lh_slot) == 0x48 && offsetof(struct lh_box, slot) == 0x10 && sizeof(struct lh_box) == 0x490, "layout of asm/looks_hair.asm");
+_Static_assert(sizeof(struct lh_slot) == 0x50 && offsetof(struct lh_box, slot) == 0x10 && sizeof(struct lh_box) == 0x510, "layout of asm/looks_hair.asm");
 _Static_assert(FACE_N(JASON_SETS) - 1 <= LH_EACH && FACE_N(LUCIA_SETS) - 1 <= LH_EACH, "looks_hair.h: more faces than slots");
 
 static char g_hair_why[96];                /* why the last hair_put could not */
@@ -35,6 +36,8 @@ static int hair_put(int who, int set) {
             memcpy(s->hair, v, sizeof s->hair);
             memcpy(s->beard, v + 4, sizeof s->beard);
             s->colour = (uint32_t)v[8];
+            s->skin[0] = (uint32_t)v[9];
+            s->skin[1] = (uint32_t)v[10];
         }
         if (memcmp(b.slot, w.slot, sizeof w.slot)) {
             if ((b.sel[0] || b.sel[1]) && !hair_same(0, w.sel, sizeof w.sel)) return hair_no("its memory could not be written");
