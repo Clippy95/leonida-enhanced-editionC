@@ -62,7 +62,8 @@ TAB_HEADS = ((PAGE, joaat("vipatch"), "vip_tab", "LEONIDA"), (PLAY, joaat("leoni
 SECTIONS = {name: (joaat("vip_sec_" + name), text, prio, page) for page, sections in (
     (PAGE, (("performance", "Performance", 10), ("picture", "Picture", 8), ("camera", "Camera", 7), ("screen", "Screen", 6),
             ("weather", "Weather", 5), ("driving", "Driving", 3), ("radio", "Radio", 2), ("system", "System", 1))),
-    (PLAY, (("looks", "Looks", 10), ("action", "Action", 9), ("gore", "Gore", 8), ("rules", "Rules", 7), ("money", "Money and Map", 6))),
+    (PLAY, (("looks", "Looks", 10), ("advanced_looks", "Advanced Looks", 9), ("action", "Action", 8), ("gore", "Gore", 7), ("rules", "Rules", 6),
+            ("money", "Money and Map", 5))),
 ) for name, text, prio in sections}
 # The rows with a picture for each of their settings, in the order of rowpic.h RP_ROWS; at most eight. The pictures: src/rowpics/<row without vip_>/<setting>.jpg
 PICTURES = ("vip_color_filter", "vip_jason_look", "vip_lucia_look")
@@ -188,13 +189,14 @@ ROWS = [
      "Gives Lucia that face and hair, with the skin to match. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E0, 5),
     (64, "vip_jason_hair", "Jason's Hair",
      "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie. "
-     "The hair alone, also with Jason's Look off. Seen after a load or a change of clothes.", "looks", 0x3DF, 8),
+     "Only to mix: Jason's Look has its hair already. Also with that off. Seen after a load or a change of clothes.", "advanced_looks", 0x3E8, 8),
     (65, "vip_jason_beard", "Jason's Beard",
      "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie. "
-     "The beard alone, also with Jason's Look off. Kent Paul has none. Seen after a load or a change of clothes.", "looks", 0x3DE, 8),
+     "Only to mix: Jason's Look has its beard already. Also with that off. Kent Paul has none. Seen after a load or a change of clothes.",
+     "advanced_looks", 0x3E7, 8),
     (66, "vip_lucia_hair", "Lucia's Hair",
      "0 = as Lucia's Look says, 1 = her own, 2 = Mandy, 3 = Vicki, 4 = Andrea, 5 = Roxy, 6 = Bae-Luxe. "
-     "The hair alone, also with Lucia's Look off. Seen after a load or a change of clothes.", "looks", 0x3DD, 6),
+     "Only to mix: Lucia's Look has its hair already. Also with that off. Seen after a load or a change of clothes.", "advanced_looks", 0x3E6, 6),
     (61, "vip_more_map_markers", "More Map Markers",
      f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work "
      "again once fewer than 10 are left.", "money", 0x3E1, 0),

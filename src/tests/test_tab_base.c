@@ -96,7 +96,7 @@ int main(void) {
             }
             assert(gone == less && !strcmp(cut, want));
             static const char *const SECTIONS[] = { "Performance", "Picture", "Camera", "Screen", "Weather", "Driving", "Radio", "System",
-                                                 "Looks", "Action", "Gore", "Rules", "Money and Map" };
+                                                 "Looks", "Advanced Looks", "Action", "Gore", "Rules", "Money and Map" };
             for (int i = 0; i < N(SECTIONS); i++) { char s[32]; snprintf(s, sizeof s, ": %s / ", SECTIONS[i]); assert(strstr(cut, s)); }
         }
         g_no_pro = g_no_au = 0; put_all();
