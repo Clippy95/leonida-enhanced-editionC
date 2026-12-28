@@ -78,7 +78,7 @@ dismemberment only has its byte checked: no explosion close to a person was seen
 
 The two settings tabs have a row for every option: LEONIDA 46 rows in eight sections, LEONIDA PLAY 18 in five,
 183 label keys. [layout.py](layout.py) makes the tabs of every
-version from 1.2.0's one, its code included ([tab_list.asm](../asm/tab_list.asm), which puts the tabs in, is new); [tabrows.py](tabrows.py) adds 44 rows to the relocated data, gives the seven Gyro rows one description each and No Motion Blur a new one.
+version from 1.2.0's one, its code included ([tab_list.asm](../asm/tab_list.asm), which puts the tabs in, and [row_field.asm](../asm/row_field.asm) for the rows with a picture beside their text, `PICTURES` in tabrows.py, are new); [tabrows.py](tabrows.py) adds 44 rows to the relocated data, gives the seven Gyro rows one description each and No Motion Blur a new one.
 Weather and Time of Day are own rows ([world_rows.h](../world_rows.h)):
 the two game settings their 1.2.0 versions borrowed stay untouched.
 

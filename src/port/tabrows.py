@@ -11,6 +11,8 @@ game's data:
   one description each instead of a shared one, No Motion Blur a true one and the two filter rows theirs for the new looks (RETEXT, MORE);
 * the new rows' title records (TITLES), row objects (after the labels) and u32 values (slots from 23) are added;
 * a second tab, LEONIDA PLAY, stands beside the first one (TAB_HEADS): a header more for asm/tab_list.asm, and a page number in the rows' records;
+* some rows show a picture beside their text (PICTURES): they answer the game's picture field with a name of ours, through a class each
+  (ROW_CLASSES) whose two functions are asm/row_field.asm;
 * the rows a version leaves out go: record, object, texts. Every row keeps its place for the title record and its value,
   so the defines are the same with and without it, and vipatch.c's row_here() finds nothing there.
 
@@ -30,9 +32,12 @@ TABS = 0xE80F000                  # the headers of our tabs (TAB_HEADS below), r
 CONTEXT = 0xE80F100               # what the game's row-add function gets, 0xC0 bytes
 COUNTER = 0xE80F1C0               # label lookups, for debugging
 VALUES = 0xE80F200                # u32 row values, slot n at VALUES + 4 n (slots 4, 21 and 22 are inert)
+ROW_CLASSES = 0xE80F400           # the classes of the rows with a picture, 0x20 each: three functions, the picture's name
+ROW_FIELD = 0xE825000             # asm/row_field.asm: the first two of those functions, the second 0x10 on
 ROW_LIST = 0xE805C00              # new row list: in the free gap 0xE805BD0..0xE806040
 TAB_END = 0xE810000               # end of the tab's own-block reservation (caves.map, TAB_HI in vipatch.c)
 SLOTS = 128                       # row values there is room for
+PICTURE_NAMES = 0x4C454F00        # asm/row_pic.asm: up to eight names, in no program and no list of the game's
 OLD_LABELS = (0xE806400, 0xE806800, 0xE806C00, 0xE807000, 0xE807400, 0xE807800)
 CHUNK = 1024                      # line size for the label area
 
@@ -59,6 +64,8 @@ SECTIONS = {name: (joaat("vip_sec_" + name), text, prio, page) for page, section
             ("weather", "Weather", 5), ("driving", "Driving", 3), ("radio", "Radio", 2), ("system", "System", 1))),
     (PLAY, (("looks", "Looks", 10), ("action", "Action", 9), ("gore", "Gore", 8), ("rules", "Rules", 7), ("money", "Money and Map", 6))),
 ) for name, text, prio in sections}
+# The rows with a picture for each of their settings, in the order of rowpic.h RP_ROWS; at most eight. The pictures: src/rowpics/<row without vip_>/<setting>.jpg
+PICTURES = ("vip_color_filter", "vip_jason_look", "vip_lucia_look")
 # 1.2.0 rows that move: title hash -> (section, row priority)
 MOVED = {
     0x948A2432: ("radio", 0x3E5),   # Radio Volume, was Experimental
@@ -326,11 +333,16 @@ def title_record(sec, title, desc, order, maxv, options=0):
     return bytearray(struct.pack("<20I", *w))
 
 
-def row_object(at, value, title_at, uint, vtable, row_id):
+def row_class(key):
+    """Where the class of a row's record is, by its key"""
+    return ROW_CLASSES + 0x20 * PICTURES.index(key) if key in PICTURES else ACCESSOR
+
+
+def row_object(at, value, title_at, uint, vtable, key):
     o = bytearray(104)
     struct.pack_into("<QQQQQQ", o, 0, BASE + at + 0x18, 0, BASE + value, vtable, BASE + at + 0x28, BASE + at + 0x58)
-    struct.pack_into("<IBBHH", o, 0x40, row_id, 6 if uint else 0, 0, 1, 0xFFFF)
-    struct.pack_into("<QQ", o, 0x58, BASE + ACCESSOR, BASE + title_at)
+    struct.pack_into("<IBBHH", o, 0x40, joaat(key + "_row"), 6 if uint else 0, 0, 1, 0xFFFF)
+    struct.pack_into("<QQ", o, 0x58, BASE + row_class(key), BASE + title_at)
     return o
 
 
@@ -391,6 +403,18 @@ def extend(data, pointers, old_list, left_out, texts):
         raise ValueError("a moved or retexted 1.2.0 row was not found")
     if {joaat(k) for k in NEEDS} != titles.keys() | {joaat(r[1]) for r in ROWS}:
         raise ValueError("NEEDS does not name exactly the rows there are")
+
+    # the rows with a picture: a class each, and 1.2.0's rows among them point to theirs
+    if len(PICTURES) > 8 or not set(PICTURES) <= NEEDS.keys():
+        raise ValueError("PICTURES: eight rows at most, by the names they have in NEEDS")
+    for i, key in enumerate(PICTURES):
+        at = row_class(key)
+        data[at] = bytearray(struct.pack("<QQQI4x", BASE + ROW_FIELD, BASE + ROW_FIELD + 0x10, mem.q(ACCESSOR + 16), PICTURE_NAMES + i))
+        pointers.update(at + 8 * k for k in range(3))
+        if joaat(key) in titles:
+            field = titles[joaat(key)][0] + 0x58
+            line = next(b for b, d in data.items() if b <= field < b + len(d))
+            struct.pack_into("<Q", data[line], field - line, BASE + at)
 
     # our tabs: 1.2.0's header, and the same with the other one's page number, key and title
     head = bytes(data[HEAD])
@@ -472,7 +496,7 @@ def extend(data, pointers, old_list, left_out, texts):
     obj_at = (LABELS + len(area) + 0x3F) & ~0x3F
     for i, (key, value, rec_at, maxv) in enumerate(objects):
         at = obj_at + 104 * i
-        data[at] = row_object(at, value, rec_at, maxv != 0, game_vt, joaat(key + "_row"))
+        data[at] = row_object(at, value, rec_at, maxv != 0, game_vt, key)
         pointers.update(at + o for o in ROW_POINTERS)
         row_list.append(BASE + at)
     end = obj_at + 104 * len(objects)

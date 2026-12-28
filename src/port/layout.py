@@ -249,8 +249,9 @@ def relocate(source, sites, folder):
     defines += tabrows.extend(data, pointers, move(OLD_LIST, places), left_out, tabrows.TEXTS.get(version, {}))
     check_pointers(data, pointers)
     code = relocate_code(other, version)
-    code[TAB_LIST] = subprocess.run(["nasm", "-f", "bin", *game_addr.nasm(folder), "-o", "/dev/stdout", HERE.parent / "asm/tab_list.asm"],
-                                    check=True, capture_output=True).stdout
+    for at, name in ((TAB_LIST, "tab_list"), (tabrows.ROW_FIELD, "row_field")):
+        code[at] = subprocess.run(["nasm", "-f", "bin", *game_addr.nasm(folder), "-o", "/dev/stdout", HERE.parent / f"asm/{name}.asm"],
+                                  check=True, capture_output=True).stdout
     errors += [f"{name} is not {game(old, version):#x}" for name, old in NAMES.items()
                if not re.search(rf"^#define {name}\s+0x{game(old, version):X}u", text, re.M)]
     for addr, buf in [*data.items(), *code.items()]:

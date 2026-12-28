@@ -942,6 +942,7 @@ static void gy_tick(void) {
 #include "radio_runtime.h"
 #include "bagpic_rgba.h"   /* bagpic/ .rgba, drawn by bagpic/mk_picture.py */
 #include "bagpic.h"
+#include "rowpic.h"
 #endif
 /* Color filter (PR #105, SoftCastleCode): rows 15 / 16 of the LEONIDA tab (runs/owntab TOG_ROWS) */
 #define CFROW_TITLE_0 OWNTOG_TITLE_15
@@ -1688,6 +1689,10 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
             pad_at = now_ms() + 50;
             if (IS_HERE(gCA)) ca_tick();
             nc_pad();
+#if HAS_RADIO
+            if (!g_ca.drive) rowpic_tick();
+            if (g_own_gone) { alive = 0; break; }                  /* it closed while a row's picture was made */
+#endif
             if (g_tab_ready && IS_HERE(gCFS) && now_ms() >= cf_at) { cf_at = now_ms() + 100; cf_tick(); }
             if (!g_stations_ready) continue;
             /* LEONIDA > Radio > Radio Volume row -> player "vol N": every 50 ms, so quick presses come one step at a time (#278) */

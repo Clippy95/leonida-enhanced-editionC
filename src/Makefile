@@ -8,6 +8,7 @@
 #                     in-game cave radioinject/ri.c (host gcc / ld)  -> ri_cave.h
 #                   A version whose data_radio.h says HAS_RADIO 0 gets none of them.
 #                   icon/*.rgba (Custom wheel icon)                           -> obj/ri_icon.h, for all
+#                   rowpics/ (what a setting looks like, beside its row)      -> obj/row_pics.o (row_pics.c), for all
 #                   the update check (update_check.c) with BearSSL, ../third_party/bearssl
 #                   and checks the cave maps (check_caves.py), the assembly (port/check_asm.py) and that nothing depends on
 #                   where the console loads the game (port/check_base.py).
@@ -34,7 +35,7 @@ PLAYER := $(sort $(wildcard radio/player/*.[ch] radio/third_party/*)) radio/game
 # The build's number in the log: the first digits of the SHA-256 over everything it is built from here, the same in any checkout.
 # The image is in it too: another SDK is another build, also for the player.
 IMAGE := ../build/Dockerfile
-BUILD_ID := $(shell { ls *.[ch] *.py caves.map Makefile; find game asm gyro hz120 icon port radio radioinject undress baggie bagpic -type f \
+BUILD_ID := $(shell { ls *.[ch] *.py caves.map Makefile; find game asm gyro hz120 icon port radio radioinject undress baggie bagpic rowpics -type f \
   -not -path '*/__pycache__/*'; echo $(IMAGE); find $(BEARSSL) -name '*.[ch]'; } | LC_ALL=C sort | xargs cat | sha256sum | cut -c1-12)
 
 TEST_ROUTE_route := 1
@@ -52,7 +53,7 @@ PLAYER_ID := $(shell cat $(PLAYER) $(IMAGE) | sha256sum | cut -c1-12)
 
 all: leonida-ee.elf
 
-leonida-ee.elf: obj/main.o obj/player.o obj/quiet.o obj/update_check.o $(BEARSSL_O) $(GAMES:%=obj/%/core.o) obj/checked
+leonida-ee.elf: obj/main.o obj/player.o obj/quiet.o obj/update_check.o obj/row_pics.o $(BEARSSL_O) $(GAMES:%=obj/%/core.o) obj/checked
 	$(CC) $(CFLAGS) -o $@ $(filter %.o,$^)
 
 obj/checked: $(SHARED_H) $(wildcard *.c *.py port/*.py caves.map game/*/* game/*/asm/* asm/* hz120/* gyro/* undress/* baggie/* bagpic/* radioinject/*) $(RADIO_PARTS) obj/vi_radio_elf.h
@@ -101,6 +102,15 @@ obj/bagpic_rgba.h: $(BAGPICS) mk_icon_h.py
 	mkdir -p $(@D)
 	for p in $(BAGPICS); do python3 mk_icon_h.py $$p $@.part BAGPIC_$$(basename $$p .rgba | tr a-z A-Z) >&2 && cat $@.part || exit 1; done > $@.all
 	rm $@.part; mv $@.all $@
+
+# the pictures beside rows in Settings, once for all versions of the game
+ROW_PICS := $(sort $(wildcard rowpics/*/*.jpg))
+obj/row_pics_data.h: $(ROW_PICS) mk_row_pics_h.py port/tabrows.py
+	mkdir -p $(@D)
+	python3 mk_row_pics_h.py $@
+
+obj/row_pics.o: row_pics.c row_pics.h obj/row_pics_data.h radio/third_party/stb_image.h
+	$(CC) $(CFLAGS) -Iobj -c -o $@ row_pics.c
 
 define game_rules
 obj/$(1)/core.o: vipatch.c $(SHARED_H) $(wildcard game/$(1)/*.h) obj/ri_icon.h obj/bagpic_rgba.h $(if $(filter $(1),$(RADIO_GAMES)),$(call radio_parts,$(1)))

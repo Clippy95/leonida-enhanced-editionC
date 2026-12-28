@@ -159,7 +159,7 @@ def check_markers(header):
 
 # Ways into a group's code that are not at the start of one of its lines. None: checked one by one, in check_freecam and check_linked.
 ENTRIES = {"gFC": None, "gNC": None, "gBG": None, "gBP": None, "gW21": (0x26,), "gW32": (0x26,), "gV": (0x0A, 0x1E, 0x51),
-           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,), "gHZ1": (0x29,), "gRL": (0x40,), "gLH": (0x160,), "gPRN": (0x10, 0x170, 0x180, 0x190)}
+           "gMR": (0x80, 0xC0, 0x150), "gSTK": (0x30,), "gHZ1": (0x29,), "gRP": (0x18, 0x70), "gRL": (0x40,), "gLH": (0x160,), "gPRN": (0x10, 0x170, 0x180, 0x190)}
 
 
 def check_sites(folder, header):
@@ -203,6 +203,8 @@ def check_asm(folder, compiled=False):
         ("gFP", [0], "asm/fps_counter"),
         ("gSE", [0], "asm/season"),
         ("g_names", [0xE818850], "asm/tab_list"),
+        ("g_names", [0xE825000], "asm/row_field"),
+        ("gRP", [0], "asm/row_pic"),
         ("gNCP", [0], "asm/profile_clamp_set"),
         ("gNCP", [1], "asm/profile_clamp_load"),
         ("gNCP", [2], "asm/profile_lock"),

@@ -57,6 +57,7 @@ Updating while GTA VI runs with an older Leonida in it: close the game and start
   - **LEONIDA**: frame rate, picture, camera, gyro aim, ultrawide, weather, steering, radio and system.
   - **LEONIDA PLAY**: Jason's Look, Lucia's Look, their hair and beard alone, No Clothing, Freecam, Prone, gore, No Workout, No Relationship Loss,
     No Criminal Profile, Uncensored, Cash Steps, Cash Keypad and More Map Markers.
+- Color Filter, Jason's Look and Lucia's Look show a picture of the chosen setting beside their text. It changes with the setting.
 - Rows that work live switch at once; the others say that they apply at the next game start. Your choices are saved in
   `/data/leonida-ee/`, so there is no need to edit any file. One exception: with Unlock Hidden Settings off both tabs are gone from
   the next start, and `Unlock hidden settings=1` in settings.txt (or Custom radio on) brings them back.
