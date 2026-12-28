@@ -1,11 +1,11 @@
-; Prone row, second part (vipatch.c prone.h): aiming and shooting while he lies, with a pistol, an SMG or a long gun.
+; Prone row, second part (vipatch.c prone.h): aiming and shooting while he lies, with a pistol or a machine pistol.
 ; The game has the pose, the sweep and the clips for it. Three things of its own stand in the way, and each is a call that is led here:
 ;   LIFT   its stance function asks PA_ASK "may he stay down although he aims", hears no and makes him crouch
 ;   USE    its "may he use his weapon" asks the same thing, hears no and refuses while he lies
-;   CLIPS  the question to the aim clips: lying with a long gun is filed under the way of aiming with the sights only, with an SMG nowhere
+;   CLIPS  the question to the aim clips: the one for aiming with the sights is not made for the pose on his side
 ;   SWEEPS the question to the body poses: lying with a pistol is filed under shooting without aim only, on his side. The clips for aiming
 ;          are made for that pose. Shooting without aim is filed for the pistol only
-; LIFT and USE make the call and turn a no into a yes for the player with one of the three kinds of gun, never in first person and never with a
+; LIFT and USE make the call and turn a no into a yes for the player with a gun of that class, never in first person and never with a
 ; scope: there he crouches as the game wants it, as with everything else he can hold. LIFT only while he aims or shoots, and not when jump is
 ; pressed: the game does not stand him up while he aims, so its crouch is his way up.
 ; CLIPS and SWEEPS ask with the game's own keys first and with other ones when those find nothing, only for the player. Who he is (key 3) is
@@ -14,7 +14,8 @@
 ; frame, at the same place in both versions.
 ; All of them are calls: every register but rax, rbx, rbp and r12 to r15 is free behind them, and the vector registers and flags too.
 ; What must stay as it is stays. PA_STANCE and PA_AIM change rax, rcx and rdi only and use no stack.
-; Another class, 0x562EF476 (the Vom Feuer VF5), has no pose, no clips and no reload for lying in the game's tables: he crouches with it.
+; Every other gun gets him up to a crouch when he aims or shoots, as the game wants it. Rifles have a pose and clips for lying too (seen on the
+; console): they shoot, but his left hand stands in the air, the arm gets stretched to the left, and far to the right no shot comes.
 ; That these three things stand in the way was found by ProneRestored-VI (ItsReaperGirl, GPL-3.0); none of its code is here.
 ; nasm -f bin -o prone_aim.bin prone_aim.asm
 BITS 64
@@ -27,9 +28,7 @@ DEFAULT REL
 %define WHY    0x0C               ; u32 why LIFT let him be lifted the last time: 1 first person, 2 scope, 3 nothing in his hands, else what he holds
 %define OWN    0x10               ; u32 questions answered with the game's own keys
 %define WHO    0x14               ; u32 key 3 of the last question
-%define LONG   0x2CA88393         ; key 1, what he holds
-%define SHORT  0x74D02303
-%define SMG    0xE13822EB
+%define SHORT  0x74D02303         ; key 1, what he holds: pistols and machine pistols
 %define SWAP   0x438ACF8C         ; he takes a weapon out or puts it away: which one is known when he is done
 %define AIM    0xB01E2F36         ; key 2, what he does with it
 %define SIGHTS 0x1F007C10
@@ -123,7 +122,7 @@ may:    push    rdi
         mov     ecx, [r8 + 0xE0]
         cmp     ecx, SWAP
         je      .yes
-        call    gun
+        cmp     ecx, SHORT
         jne     .why
 .yes:   mov     eax, 1
         test    esi, esi
@@ -135,13 +134,6 @@ may:    push    rdi
         mov     [R(S + WHY)], ecx
 .no:    xor     eax, eax
         ret
-
-gun:    cmp     ecx, LONG               ; ZF: ecx is one of the three
-        je      .is
-        cmp     ecx, SHORT
-        je      .is
-        cmp     ecx, SMG
-.is:    ret
 
         align   16, int3
 sweeps: mov     rax, [rbp - 0x168]
@@ -163,8 +155,7 @@ ask:    test    rax, rax
         jb      .game
         cmp     dword [KEY(6)], PRONE
         jne     .game
-        mov     ecx, [KEY(1)]
-        call    gun
+        cmp     dword [KEY(1)], SHORT
         jne     .game
         mov     eax, [KEY(2)]
         cmp     eax, AIM
@@ -184,8 +175,6 @@ ask:    test    rax, rax
         mov     [R(S + WHO)], r8d
         test    edx, edx
         jnz     .own
-        cmp     ecx, SHORT
-        jne     .own
         cmp     eax, SIGHTS
         je      .other                  ; the game's clip for that is not made for the pose on his side
 .own:   vmovups ymm0, [rsp + 0x70]      ; the 32 bytes of arguments, once more for this call
@@ -203,16 +192,10 @@ ask:    test    rax, rax
         mov     [rsp + 0x4C], eax
         mov     dword [KEY(3)], PLAYER
         mov     dword [KEY(7)], NORMAL
-        cmp     dword [KEY(1)], SHORT
-        jne     .long
         mov     dword [KEY(15)], NORMAL
         mov     ecx, AIM
         mov     edx, SHOOT
-        jmp     .does
-.long:  mov     dword [KEY(1)], LONG
-        mov     ecx, SIGHTS
-        mov     edx, AIM
-.does:  cmp     dword [rsp + 0x48], 0
+        cmp     dword [rsp + 0x48], 0
         cmovne  ecx, edx
         mov     [KEY(2)], ecx
         call    R(PA_WALK)

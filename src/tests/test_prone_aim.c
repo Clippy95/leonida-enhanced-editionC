@@ -75,12 +75,12 @@ static void *done[3] = { &acts[0], &acts[1], &acts[2] };
 static struct { uint8_t to_count[0xE94]; uint32_t count; void **list; } prompts = { .count = 0, .list = done };
 #define VIEWS_AT (views + (uint64_t)(0x7FFF & 0x00572bd4) * 0x110)
 static void first_person(int is) { U32(view + 0x98) = is ? 2 : 1; }
-/* he lies, long gun in his hands, L2 held, third person */
+/* he lies, pistol in his hands, L2 held, third person */
 static void fresh(void) {
     memset(&BOX, 0, sizeof(struct pr_aim)); asks = says = 0;
     PTR(at(SI_PROMPTS)) = &prompts; prompts.count = 2;
     PTR(at(PLAYER_PED)) = ped; U32(ped + 0x9C) = him;
-    U32(stance + 0x14) = U32(stance + 0x18) = 2; PTR(stance + 0x1EB0) = hands; U32(hands + 0xE0) = LONG;
+    U32(stance + 0x14) = U32(stance + 0x18) = 2; PTR(stance + 0x1EB0) = hands; U32(hands + 0xE0) = SHORT;
     getter(PA_STANCE, stance); getter(PA_AIM, aim); PTR(aim + 0x1078) = how; U32(how + 0xCB0) = 0x800000; U32(how + 0xC58) = 2;
     U32(at(FOV_REG_CNT)) = 0x8000; PTR(at(FOV_REG_TBL)) = views; memset(VIEWS_AT, 0, 0x110);
     U32(VIEWS_AT + 0x10 + 0x30) = 0x2b95ea5e; PTR(VIEWS_AT + 0x18 + 0x30) = view; first_person(0);
@@ -94,11 +94,13 @@ static void both(int v, uint32_t why) {
 }
 
 static void may_he(void) {
-    static const int guns[] = { LONG, SHORT, SMG, SWAP };
-    for (int i = 0; i < 4; i++) { fresh(); U32(hands + 0xE0) = (uint32_t)guns[i]; both(1, 0); first_person(1); both(0, 1); first_person(0); U32(how + 0xC58) = 4; both(0, 2); }
-    /* what he holds is something else, or nothing */
-    static const uint32_t others[] = { (uint32_t)HEAVY, 0x3B8F078A, 0x84744457, 0, 0xFFFFFFFF };
-    for (int i = 0; i < 5; i++) { fresh(); U32(hands + 0xE0) = others[i]; both(0, others[i]); }
+    static const int guns[] = { SHORT, SWAP };
+    for (int i = 0; i < 2; i++) { fresh(); U32(hands + 0xE0) = (uint32_t)guns[i]; both(1, 0); first_person(1); both(0, 1); first_person(0); U32(how + 0xC58) = 4; both(0, 2); }
+    /* what he holds is something else, or nothing. A rifle too: with L2, with R2 alone and with both he crouches and may not use it lying, as in 3.2.0 */
+    static const uint32_t others[] = { LONG, (uint32_t)SMG, 0x562EF476, (uint32_t)HEAVY, 0x3B8F078A, 0x84744457, 0, 0xFFFFFFFF };
+    for (int i = 0; i < 8; i++) { fresh(); U32(hands + 0xE0) = others[i]; both(0, others[i]); }
+    static const uint32_t press[] = { 0x800000, 0x40000, 0x840000 };
+    for (int i = 0; i < 3; i++) { fresh(); U32(hands + 0xE0) = LONG; U32(how + 0xCB0) = press[i]; both(0, LONG); }
     fresh(); PTR(stance + 0x1EB0) = NULL; both(0, 3);
     /* red dot and iron sights in third person */
     fresh(); U32(how + 0xC58) = 3; both(1, 0);
@@ -147,10 +149,9 @@ static void questions(void) {
             q.k[1] = (uint32_t)cls[c]; q.k[2] = (uint32_t)does[d]; q.k[3] = (uint32_t)who[w]; q.k[6] = (uint32_t)lie[l]; q.k[7] = (uint32_t)hurt[h];
             struct keys was = q, other = q;
             asks_for(ped_is == 0 ? (void *)ped : ped_is == 1 ? (void *)npc : NULL);
-            int mine = c < 3 && d < 3 && !l && counts[n] >= 16 && !ped_is, at_once = mine && s < 2 && cls[c] == SHORT && does[d] == SIGHTS;
+            int mine = cls[c] == SHORT && d < 3 && !l && counts[n] >= 16 && !ped_is, at_once = mine && s < 2 && does[d] == SIGHTS;
             other.k[3] = PLAYER; other.k[7] = (uint32_t)NORMAL;
-            if (cls[c] == SHORT) { other.k[15] = (uint32_t)NORMAL; other.k[2] = (uint32_t)(s < 2 ? AIM : SHOOT); }
-            else { other.k[1] = LONG; other.k[2] = (uint32_t)(s < 2 ? SIGHTS : AIM); }
+            other.k[15] = (uint32_t)NORMAL; other.k[2] = (uint32_t)(s < 2 ? AIM : SHOOT);
             for (int i = 0; i < 4; i++) sent.a[i] = 0x1111111111111111u * (uint32_t)(i + 1) + (uint32_t)c;
             answers[0] = found == 1 ? 0x12345678ABCDull : 0; answers[1] = found == 2 ? 0x9988776655ull : 0; walks = 0;
             BOX = (struct pr_aim){ 0 };
@@ -162,7 +163,7 @@ static void questions(void) {
             else if (found == 1) assert(walks == 1 && r == answers[0] && BOX.own == 1 && !BOX.asked && !BOX.empty);
             else assert(walks == 2 && r == answers[1] && !memcmp(&heard[1], &other, sizeof q) && !BOX.own && BOX.asked == (found == 2) && BOX.empty == !found);
         }
-    assert(ours == 4 * 3 * 3 * 4 * 2 * 2 * 3 && theirs > 20000);
+    assert(ours == 4 * 3 * 4 * 2 * 2 * 3 && theirs > 20000);
 }
 
 /* the tables of the game's files, 0 = nothing. Who he is does not matter there: the game goes from his name to PLAYER. The pose and the clips
@@ -177,15 +178,15 @@ static uint64_t table(int sweeps, const struct keys *q) {
 }
 static int asks_sweeps;
 static uint64_t game_tables(void *tree, struct keys *q, struct args a) { (void)tree; (void)a; ALIGNED(); uint64_t r = table(asks_sweeps, q); SPOIL(); return r; }
-/* every gun and every way to aim or shoot: he gets a pose, and clips that are made for it. With the row off a pistol that aims has no pose: 3.3.0-rc2 */
+/* every way to aim or shoot with a pistol: he gets a pose, and clips that are made for it. With the row off a pistol that aims has no pose: 3.3.0-rc2 */
 static void poses(void) {
-    static const int cls[] = { LONG, SHORT, SMG }, does[] = { AIM, SIGHTS, SHOOT };
+    static const int does[] = { AIM, SIGHTS, SHOOT };
     to_c(PA_WALK, (void (*)(void))game_tables);
-    for (int c = 0; c < 3; c++) for (int d = 0; d < 3; d++) for (int hurt = 0; hurt < 2; hurt++) for (int again = 0; again < 2; again++) {
-        struct keys q = { 18, 18, { [1] = (uint32_t)cls[c], [2] = (uint32_t)does[d], [3] = JASON, [6] = PRONE, [7] = (uint32_t)(hurt ? INJURED : NORMAL), [15] = (uint32_t)(hurt ? INJURED : NORMAL) } };
+    for (int d = 0; d < 3; d++) for (int hurt = 0; hurt < 2; hurt++) for (int again = 0; again < 2; again++) {
+        struct keys q = { 18, 18, { [1] = SHORT, [2] = (uint32_t)does[d], [3] = JASON, [6] = PRONE, [7] = (uint32_t)(hurt ? INJURED : NORMAL), [15] = (uint32_t)(hurt ? INJURED : NORMAL) } };
         asks_sweeps = 1; uint64_t pose = call_from(again ? PA_SWEEPS2 : PA_SWEEPS, 0x7777, (uint64_t)(uintptr_t)&q);
         asks_sweeps = 0; uint64_t clip = call_from(again ? PA_CLIPS2 : PA_CLIPS, 0x7777, (uint64_t)(uintptr_t)&q);
-        assert(pose && clip && pose / 10 == clip / 10 && pose == (cls[c] == SHORT ? SIDE_POSE : FLAT_POSE));
+        assert(pose && clip && pose / 10 == clip / 10 && pose == SIDE_POSE);
     }
     to_c(PA_WALK, (void (*)(void))walk);
 }
