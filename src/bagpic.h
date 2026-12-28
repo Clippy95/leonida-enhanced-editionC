@@ -123,7 +123,7 @@ static const char *bp_record(struct bp_state *s, int i, int on, uint64_t db, uin
 }
 static void bp_make(const struct bp_state *s) {    /* the next step of the next picture */
     while (!g_bp.failed && g_bp.which < BP_N) {
-        int i = g_bp.which, had = s->item[i].texture != 0, r = pic_make(s, i, BP_OURS[i].name, BP_OURS[i].rgba);
+        int i = g_bp.which, had = s->item[i].texture != 0, r = pic_make(s, i, BP_OURS[i].name, BP_OURS[i].rgba, PIC_SIDE, PIC_SIDE);
         if (r > 0) g_bp.which++;
         g_bp.failed = r < 0;
         if (!had) break;

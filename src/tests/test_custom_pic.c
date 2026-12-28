@@ -73,10 +73,10 @@ static int rc_wr(uint64_t a, const void *p, size_t n) {          /* a texture's 
 static int gone_at_write;
 #define live_write(g, n, on) ((void)(g), gone_at_write ? (gone_at_write = 0, gone = 1, -1) : (live = 1, 0))
 static uint64_t ic_tm(void) { return the_manager; }
-static int ic_fill_with(const char *w, uint64_t im, const uint8_t *px) { (void)w; assert(im && !AT(im, 0x10, u64)); memcpy(pixels[(im - (u64)image) / sizeof image[0]], px, 65536); return 0; }
+static int ic_fill_with(const char *w, uint64_t im, const uint8_t *px, int x, int y) { (void)w; assert(x == 128 && y == 128 && im && !AT(im, 0x10, u64)); memcpy(pixels[(im - (u64)image) / sizeof image[0]], px, 65536); return 0; }
 static int other_texture;
-static uint64_t ic_check_tex_of(const char *w, uint64_t im, uint64_t t) { (void)w; return t && AT(im, 0x10, u64) == t ? (u64)gpu[(t - (u64)ui) / sizeof ui[0] + (unsigned)other_texture] : 0; }
-static int tex_dims_ok(uint64_t t, int want) { return t && want; }
+static uint64_t ic_check_tex_of(const char *w, uint64_t im, uint64_t t, int x, int y) { (void)w; assert(x == 128 && y == 128); return t && AT(im, 0x10, u64) == t ? (u64)gpu[(t - (u64)ui) / sizeof ui[0] + (unsigned)other_texture] : 0; }
+static int tex_dims_ok(uint64_t t, int w, int h) { return t && w == 128 && h == 128; }
 static const uint8_t *fic_pixels(int k) { return cover[k >= 0 && k < g_fic_n ? k : FOLDERS]; }
 #include "../own_pic.h"
 #include "../custom_pic.h"
@@ -131,7 +131,7 @@ int main(void) {
     }
     /* an item's picture is made at the same time, begun before or after: one after the other, each its own, and whoever looks helps both on */
     static const unsigned char bag[65536] = { 3, 1, 4 }; struct bp_state s;
-#define ITEM(i) (memcpy(&s, &S, sizeof s), pic_make(&s, i, "bag", bag))
+#define ITEM(i) (memcpy(&s, &S, sizeof s), pic_make(&s, i, "bag", bag, 128, 128))
     for (int start = 0; start < ALL; start++) for (int stops = 0; stops < 2; stops++) {
         game(); int r = 0; assert(!pic_code()); if (stops) ITEM(0);
         for (i = 0; i < 40; i++) { drawn(); if (i >= start && !(i % 3)) ri_picture(); the_time += 250; if (i < start || !stops) { r = ITEM(0); assert(r <= 0 || S.item[0].texture); } }
@@ -161,9 +161,9 @@ int main(void) {
     game(); looks(ALL); static struct state kept; kept = S; memset(&S, 0, sizeof S); looks(8); assert(!S.req && writes == 2); S = kept; looks(4); assert(right(1) && images == 1);
     /* the game closes while the code goes in: nothing is told or written, and the next game is a new one */
     game(); gone_at_write = 1; look(); assert(gone && !writes && !g_cu && !strstr(logged, "could not")); game(); looks(ALL); assert(right(1));
-    game(); pic_code(); memcpy(&s, &S, sizeof s); write_fails = 1; closes = 1; assert(!pic_make(&s, 0, "bag", bag) && gone && !g_pic.failed);
+    game(); pic_code(); memcpy(&s, &S, sizeof s); write_fails = 1; closes = 1; assert(!pic_make(&s, 0, "bag", bag, 128, 128) && gone && !g_pic.failed);
     /* a write that fails is tried again: the station's key, ours, the line */
     for (i = 1; i < 4; i++) { game(); looks(3); assert(S.item[CUSTOM].texture && !S.custom && line(0)); write_fails = i; look(); assert(!write_fails && line(0) && !g_cu); look(); assert(right(1) && writes == 2); }
-    game(); write_fails = 6; look(); assert(!write_fails && line(all[AT_CUSTOM].key) && !g_cu); looks(ALL); assert(right(1));
+    game(); write_fails = 7; look(); assert(!write_fails && line(all[AT_CUSTOM].key) && !g_cu); looks(ALL); assert(right(1));
     puts("ok");
 }

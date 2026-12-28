@@ -1,5 +1,5 @@
-/* Our own pictures in the game's UI: the payload's side of bagpic/bagpic.c, shared by Custom's picture in the radio wheel (radio_runtime.h) and those of the
-   items (bagpic.h). Its code goes in once a game, for whoever needs it first; then the pictures are made, one after another. Included by radio_runtime.h,
+/* Our own pictures in the game's UI: the payload's side of bagpic/bagpic.c, shared by Custom's picture in the radio wheel (radio_runtime.h), those of the
+   items (bagpic.h) and those beside the rows in Settings (rowpic.h). Its code goes in once a game, for whoever needs it first; then the pictures are made, one after another. Included by radio_runtime.h,
    whose functions it uses for the textures. */
 #ifndef LEONIDA_OWN_PIC_H
 #define LEONIDA_OWN_PIC_H
@@ -7,11 +7,13 @@
 
 #define BP_MARK(i) (0x1000ull << (i))              /* picture i's own bit: the game's list of files does not look at bits 12 to 22 of a key */
 #define BP_S    0xE81A000u
-enum { BP_N = 3, PIC_CUSTOM = BP_N, PIC_N };    /* the items' (bagpic.h BP_OURS), Custom's */
+#define PIC_SIDE 128                               /* the items' and Custom's are squares of it */
+enum { BP_N = 3, PIC_CUSTOM = BP_N, PIC_ROWS, PIC_N = PIC_ROWS + 8 };   /* the items' (bagpic.h BP_OURS), Custom's, the rows' (rowpic.h) */
 struct bp_shown {                                  /* bagpic/bagpic.c struct shown */
     uint64_t image, ui, texture;
-    uint32_t asked, handed, refused, a;
-    uint64_t game[2], b;                           /* only the payload's: the game's own keys of the item's pictures, by BP_SIZES */
+    uint32_t asked, handed, refused, size;
+    uint64_t game[2];                              /* only the payload's. An item's: the game's own keys of its pictures, by BP_SIZES. A row's: where its pixels are */
+    uint32_t on, a;                                /* a row's: rowpic.h RP_... */
 };
 struct bp_state {                                  /* bagpic/bagpic.c struct state */
     uint32_t req, done;
@@ -20,10 +22,10 @@ struct bp_state {                                  /* bagpic/bagpic.c struct sta
     uint64_t custom, station, free[2];
     struct bp_shown item[PIC_N];
 };
-_Static_assert(offsetof(struct bp_state, item) == 0x40 && sizeof(struct bp_shown) == 0x40 && sizeof(struct bp_state) == 0x140, "bagpic.c struct state");
+_Static_assert(offsetof(struct bp_state, item) == 0x40 && sizeof(struct bp_shown) == 0x40 && sizeof(struct bp_state) == 0x340, "bagpic.c struct state");
 static struct {                                    /* the game this belongs to */
     pid_t pid; int in, which, step;                /* step: of the picture that is being made, 0 = none is */
-    const char *not, *name; const uint8_t *rgba;   /* not: why its code is not in */
+    const char *not, *name; const uint8_t *rgba; int w, h;   /* not: why its code is not in */
     unsigned failed;                               /* a bit for each picture */
 } g_pic;
 
@@ -46,33 +48,33 @@ static const char *pic_code(void) {
 static int pic_step(const struct bp_state *s) {
     static const uint32_t none = 0, make = 1, texture = 3;
     const struct bp_shown *t = &s->item[g_pic.which];
-    uint32_t which = (uint32_t)g_pic.which; uint16_t owners; uint64_t manager, tex;
+    uint32_t which = (uint32_t)g_pic.which, size = (uint32_t)(g_pic.h << 16 | g_pic.w); uint16_t owners; uint64_t manager, tex;
     switch (g_pic.step) {
     case 0:
         if (!(manager = ic_tm())) return 0;        /* the game's UI is not up yet */
         /* req first: ended half way, the next Leonida finds nothing asked, not something that never gets done */
-        if (BP_PUT(req, none) || BP_PUT(manager, manager) || BP_PUT(which, which) || BP_PUT(done, none) || BP_PUT(req, make)) return -1;
+        if (BP_PUT(req, none) || BP_PUT(manager, manager) || BP_PUT_OF(which, size, size) || BP_PUT(which, which) || BP_PUT(done, none) || BP_PUT(req, make)) return -1;
         return 1;
     case 1:
         if (!s->done) return 0;
-        return s->done == 1 && !ic_fill_with(g_pic.name, t->image, g_pic.rgba) && !BP_PUT(req, texture) ? 1 : -1;
+        return s->done == 1 && !ic_fill_with(g_pic.name, t->image, g_pic.rgba, g_pic.w, g_pic.h) && !BP_PUT(req, texture) ? 1 : -1;
     case 2:
         if (s->done != 3) return 0;
-        if (!(tex = ic_check_tex_of(g_pic.name, t->image, t->ui)) || rc_rd(tex + 0x46, &owners, 2)) return -1;
+        if (!(tex = ic_check_tex_of(g_pic.name, t->image, t->ui, g_pic.w, g_pic.h)) || rc_rd(tex + 0x46, &owners, 2)) return -1;
         owners++;
         return rc_wr(tex + 0x46, &owners, 2) || BP_PUT_OF(which, texture, tex) ? -1 : 1;
     }
     return 0;
 }
-/* The next step of picture i, or of the one that is being made: whoever calls helps it on. s: the state as just read; rgba: 128x128, and it stays.
+/* The next step of picture i, or of the one that is being made: whoever calls helps it on. s: the state as just read; rgba: w x h, and it stays.
    1 = picture i is ready, 0 = not yet, -1 = the game made none. A Leonida before this one may have done some of it. */
-static int pic_make(const struct bp_state *s, int i, const char *name, const uint8_t *rgba) {
+static int pic_make(const struct bp_state *s, int i, const char *name, const uint8_t *rgba, int w, int h) {
     if (s->item[i].texture) return 1;
     if (g_pic.failed >> i & 1) return -1;
     if (!g_pic.step) {
         /* the Leonida before this one asked: the game is at it just now, or has not taken it yet and would make it for picture i */
         if (s->req == 2 ? !s->done : s->req == 4 ? s->done != 3 : s->req && s->which != (uint32_t)i) return 0;
-        g_pic.which = i; g_pic.name = name; g_pic.rgba = rgba;
+        g_pic.which = i; g_pic.name = name; g_pic.rgba = rgba; g_pic.w = w; g_pic.h = h;
         if (s->req && s->which == (uint32_t)i) g_pic.step = s->req >= 3 ? 2 : 1;
     }
     int r = pic_step(s), mine = g_pic.which == i;

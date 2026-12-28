@@ -607,10 +607,10 @@ static void ri_stay(void) {
    the Makefile) or a playlist's cover; /data/leonida-ee/radio/icon-bgra.txt swaps R and B for a test. Its texture is made with the game's UI texture
    manager [[RI_HAL_A] + 0x9E80] (RI_HAL_B as fallback): [image+0x10] = texture, [[texture+0x60]] = grcTexture (128x128). */
 #include "ri_icon.h"
-static int tex_dims_ok(uint64_t t, int want128) {
+static int tex_dims_ok(uint64_t t, int w, int h) {
     uint16_t wh[2] = {0};
     if (t < 0x100000000ull || (t & 7) || rc_rd(t + 0x38, wh, 4)) return 0;
-    return want128 ? wh[0] == 0x80 && wh[1] == 0x80 : wh[0] >= 1 && wh[0] <= 4096 && wh[1] >= 1 && wh[1] <= 4096;
+    return wh[0] == w && wh[1] == h;
 }
 static uint64_t ic_tm(void) {                 /* the UI texture manager (checked by its vtable) */
     static const uint32_t hals[2] = { RI_HAL_A, RI_HAL_B };
@@ -621,11 +621,11 @@ static uint64_t ic_tm(void) {                 /* the UI texture manager (checked
     }
     return 0;
 }
-/* validator: image +0x10 == tex, tex vtable 0xA341D40, [[tex+0x60]] = grcTexture 128x128 */
-static uint64_t ic_check_tex_of(const char *who, uint64_t img, uint64_t tex) {
+/* validator: image +0x10 == tex, tex vtable 0xA341D40, [[tex+0x60]] = grcTexture of that size */
+static uint64_t ic_check_tex_of(const char *who, uint64_t img, uint64_t tex, int w, int h) {
     uint64_t link = 0, vt = 0, p60 = 0, g = 0;
     if (!tex || rc_rd(img + 0x10, &link, 8) || link != tex || rc_rd(tex, &vt, 8) || vt != g_base + RI_TEX_VT ||
-        rc_rd(tex + 0x60, &p60, 8) || !p60 || rc_rd(p60, &g, 8) || !tex_dims_ok(g, 1)) {
+        rc_rd(tex + 0x60, &p60, 8) || !p60 || rc_rd(p60, &g, 8) || !tex_dims_ok(g, w, h)) {
         lg("%s: texture check failed (image %llx link %llx tex %llx vt %llx grc %llx)", who,
            (unsigned long long)img, (unsigned long long)link, (unsigned long long)tex, (unsigned long long)(vt ? vt - g_base : 0),
            (unsigned long long)g);
@@ -684,26 +684,27 @@ static const uint8_t *fic_pixels(int k) {     /* folder k's cover, else the VI i
     }
     return RI_ICON_RGBA;
 }
-/* 128 rows of RGBA into an image the game made; 0 = done */
-static int ic_fill_with(const char *who, uint64_t img, const uint8_t *src) {
+/* h rows of RGBA into an image the game made; 0 = done */
+static int ic_fill_with(const char *who, uint64_t img, const uint8_t *src, int w, int h) {
+    static uint8_t row[2048];
+    const size_t n = (size_t)w * 4;
     struct { uint32_t w, h; uint64_t pitch, size, data; } d = {0};
     uint64_t dp = 0, link = 0;
     if (!img || rc_rd(img + 0x38, &dp, 8) || !dp || rc_rd(dp, &d, sizeof d)) { lg("%s: image %llx unreadable: not used", who, (unsigned long long)img); return -1; }
-    if (d.w != 0x80 || d.h != 0x80 || d.pitch < 0x200 || d.pitch > 0x2000 || d.size < d.pitch * 128 || !d.data) {
+    if (n > sizeof row || d.w != (uint32_t)w || d.h != (uint32_t)h || d.pitch < n || d.pitch > 0x2000 || d.size < d.pitch * (uint64_t)h || !d.data) {
         lg("%s: image %llx is %ux%u pitch %llu size %llu data %llx: not used", who, (unsigned long long)img, d.w, d.h,
            (unsigned long long)d.pitch, (unsigned long long)d.size, (unsigned long long)d.data); return -1;
     }
     if (rc_rd(img + 0x10, &link, 8) || link) { lg("%s: image %llx already has a texture %llx: not used", who, (unsigned long long)img, (unsigned long long)link); return -1; }
     int bgra = !access(RADIO_DIR "/icon-bgra.txt", F_OK);
-    static uint8_t row[512];
-    for (int r = 0; r < 128; r++) {               /* pixels BEFORE the texture is made from them */
-        memcpy(row, src + r * 512, 512);
-        if (bgra) for (int x = 0; x < 512; x += 4) { uint8_t t = row[x]; row[x] = row[x + 2]; row[x + 2] = t; }
+    for (int r = 0; r < h; r++) {               /* pixels BEFORE the texture is made from them */
+        memcpy(row, src + (size_t)r * n, n);
+        if (bgra) for (size_t x = 0; x < n; x += 4) { uint8_t t = row[x]; row[x] = row[x + 2]; row[x + 2] = t; }
         /* phys_rw, not kernel_proc_copyin: when the last row crosses into a new page, copyin zeroed the heap header
            right after the buffer and the game's allocator crashed later (console 2026-12-09) */
-        if (phys_rw(d.data + (uint64_t)r * d.pitch, row, 512, 1)) { lg("%s: pixel write failed at row %d", who, r); return -1; }
+        if (phys_rw(d.data + (uint64_t)r * d.pitch, row, n, 1)) { lg("%s: pixel write failed at row %d", who, r); return -1; }
     }
-    lg("%s: our 128x128 picture in image %llx (data %llx pitch %llu%s)", who, (unsigned long long)img,
+    lg("%s: our %dx%d picture in image %llx (data %llx pitch %llu%s)", who, w, h, (unsigned long long)img,
        (unsigned long long)d.data, (unsigned long long)d.pitch, bgra ? ", BGRA" : "");
     return 0;
 }

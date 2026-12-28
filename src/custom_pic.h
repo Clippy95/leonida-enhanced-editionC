@@ -31,7 +31,7 @@ static int cu_table(uint64_t *at, uint64_t *key, uint64_t *other) {
 }
 static int cu_alive(const struct bp_shown *t) {   /* our texture is still our image's, and somebody holds it */
     uint16_t owners;
-    return t->texture && ic_check_tex_of("Custom's picture", t->image, t->ui) == t->texture && !rc_rd(t->texture + 0x46, &owners, 2) && owners >= 2;
+    return t->texture && ic_check_tex_of("Custom's picture", t->image, t->ui, PIC_SIDE, PIC_SIDE) == t->texture && !rc_rd(t->texture + 0x46, &owners, 2) && owners >= 2;
 }
 /* folder switch: copy the folder's 128x128 RGBA into OUR shown picture's pixel memory. Console 2026-12-04 (peeka /
    pokea): grcTexture +0x18 = pixel memory, linear RGBA, pitch 512, 64 KB, identical to the uploaded rows; a write shows
@@ -42,7 +42,7 @@ static void ip_folder_changed(void) {
     uint64_t g = s.item[PIC_CUSTOM].texture, mem = 0;
     /* console 2026-12-04: the pixel memory is not always 4 KB aligned (1061e2ac00), so instead of guessing from the
        address, check its CONTENT: first and last row must be exactly the pixels we put in (folder g_ip_px) */
-    if (!tex_dims_ok(g, 1) || rc_rd(g + 0x18, &mem, 8) || mem < 0x100000000ull || (mem & 0xFF)) {
+    if (!tex_dims_ok(g, PIC_SIDE, PIC_SIDE) || rc_rd(g + 0x18, &mem, 8) || mem < 0x100000000ull || (mem & 0xFF)) {
         lg("Radio folders: picture memory not found (%llx): icon stays", (unsigned long long)mem); return;
     }
     int bgra = !access(RADIO_DIR "/icon-bgra.txt", F_OK);
@@ -81,7 +81,7 @@ static const char *cu_ready(struct bp_state *s, uint64_t other, int *ok) {
             memcpy(px, fic_pixels(g_fold), sizeof px);
             g_ip_px = s->req && s->which == PIC_CUSTOM ? -1 : g_fold;   /* half made by a Leonida before this one: its pixels may be in */
         }
-        if (pic_make(s, PIC_CUSTOM, "Custom's picture", px) >= 0) return "not made yet";   /* made: seen at the next look */
+        if (pic_make(s, PIC_CUSTOM, "Custom's picture", px, PIC_SIDE, PIC_SIDE) >= 0) return "not made yet";   /* made: seen at the next look */
         *ok = CHECK_WRONG;
         return "the game made no texture for it";
     }

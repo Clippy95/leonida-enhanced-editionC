@@ -88,8 +88,8 @@ static int gone_at_write;
 #define live_write(g, n, on) ((void)(g), gone_at_write ? (gone_at_write = 0, gone = 1, -1) : (live = 1, 0))
 static uint64_t the_manager;
 static uint64_t ic_tm(void) { return the_manager; }
-static int ic_fill_with(const char *w, uint64_t im, const uint8_t *px) { int i = who(w); assert(im == (u64)image[i] && px == PIXELS[i] && textures == i && filled == i); filled++; return 0; }
-static uint64_t ic_check_tex_of(const char *w, uint64_t im, uint64_t t) { int i = who(w); return im == (u64)image[i] && t == (u64)ui[i] && bad_texture != i + 1 ? (u64)gpu[i] : 0; }
+static int ic_fill_with(const char *w, uint64_t im, const uint8_t *px, int x, int y) { int i = who(w); assert(x == 128 && y == 128 && im == (u64)image[i] && px == PIXELS[i] && textures == i && filled == i); filled++; return 0; }
+static uint64_t ic_check_tex_of(const char *w, uint64_t im, uint64_t t, int x, int y) { int i = who(w); assert(x == 128 && y == 128); return im == (u64)image[i] && t == (u64)ui[i] && bad_texture != i + 1 ? (u64)gpu[i] : 0; }
 static int uc_wanted(void) { return wanted; }
 static int cfg_index(const char *n) { assert(!strcmp(n, "Uncensored")); return 1; }
 #include "../own_pic.h"
@@ -178,8 +178,8 @@ int main(void) {
     for (int asked = 1; asked < 4; asked += 2) {
         game(); second(); if (asked == 3) second();
         assert(S.req == (u32)asked && S.which == 0); NEXT_LEONIDA(); g_pic.pid = g_pid; struct state was = S;
-        for (i = 0; i < 3; i++) assert(!pic_make((const struct bp_state *)&S, 1, NAMES[1], PIXELS[1]) && !g_pic.step && !memcmp(&was, &S, sizeof S));
-        work(); assert(S.req == (u32)asked + 1); assert(!pic_make((const struct bp_state *)&S, 1, NAMES[1], PIXELS[1]) && g_pic.step == 1 && S.which == 1 && S.req == 1);   /* taken: now */
+        for (i = 0; i < 3; i++) assert(!pic_make((const struct bp_state *)&S, 1, NAMES[1], PIXELS[1], 128, 128) && !g_pic.step && !memcmp(&was, &S, sizeof S));
+        work(); assert(S.req == (u32)asked + 1); assert(!pic_make((const struct bp_state *)&S, 1, NAMES[1], PIXELS[1], 128, 128) && g_pic.step == 1 && S.which == 1 && S.req == 1);   /* taken: now */
     }
     /* a Leonida ended, or a write failed, at any point of a new request: the next one makes all of them */
     for (int nth = 1; nth <= 6; nth++) {
