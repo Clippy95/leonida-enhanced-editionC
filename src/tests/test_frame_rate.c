@@ -76,7 +76,7 @@ static int group_state(uint64_t base, const struct pgroup *g) {
 #include "live_code.h"
 static int apply_group(uint64_t base, const struct pgroup *g) { (void)base; return lines_write(g->l, g->n, 1); }
 #include "cave_guard.h"
-static int g_late;
+static int g_late, g_found_running;
 static int64_t gta_age_ms(void) { return clock_ms; }
 static int in_own(const struct pgroup *g) { (void)g; return 0; }
 static void uc_look(void) {}
@@ -320,8 +320,13 @@ int main(void) {
     /* the same without our 120 Hz in the game: our own rate is there, not another mod's */
     for (int before = 40; before <= 60; before += 20) {
         fresh(); lines_write(before == 60 ? g0 : g40, before == 60 ? N_LINES(g0) : N_LINES(g40), 1); game_settings();
-        late = 1; leonida(100 - before, 1); seconds(3); s = speed(&p);
+        late = g_found_running = 1; leonida(100 - before, 1); g_found_running = 0; seconds(3); s = speed(&p);
         assert(g_hz_off == HZ_LATE && !has("another mod") && !strstr(note, "Another mod"));
+    }
+    /* the very same bytes in a game that has just started with Leonida there: they can only be another mod's */
+    for (int before = 40; before <= 60; before += 20) {
+        fresh(); lines_write(before == 60 ? g0 : g40, before == 60 ? N_LINES(g0) : N_LINES(g40), 1); leonida(100 - before, 1); game_opens_screen();
+        assert(output == 60 && notes == 1 && strstr(note, "Another mod sets the frame rate"));
     }
     /* a game 3.0.0 left too fast: the game's own 30 at 120 Hz, or 40 FPS that did not go in */
     for (int now = 30; now <= 60; now += now == 30 ? 10 : 20) for (int hz = 0; hz < 2; hz++) {

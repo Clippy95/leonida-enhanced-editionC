@@ -44,7 +44,7 @@ static int rate_theirs(int slot_taken) {
     uint32_t stat = 0;
     if (i < 0 || g_hz_off == HZ_THEIRS) return i >= 0;
     int o = cfg_index(GROUPS[i].l == g0 ? "40 FPS" : "60 FPS");
-    if (o >= 0 && group_state(g_base, &GROUPS[o]) == S_DONE) return 0;   /* the other choice of our row, from before Leonida was loaded again */
+    if (g_found_running && o >= 0 && group_state(g_base, &GROUPS[o]) == S_DONE) return 0;   /* the other choice of our row, from before Leonida was loaded again */
     if (!code_foreign(g_base, &GROUPS[i]) && !(slot_taken && half_in(GROUPS[i].l, GROUPS[i].n))) return 0;
     if (phys_rw(g_base + HZ_GOT, &slot, 8, 0)) return 0;
     if (slot == ours) {
