@@ -24,10 +24,13 @@ BASE = 0x400000
 PAGE = 0xF2C8EDFE                 # the LEONIDA tab's page word in every title record
 ACCESSOR = 0xE806070              # vtable the game asks a row's metadata through (1.2.0 record)
 LABELS = 0xE806400                # label area start (the lookup cave reads the list here)
-TITLES = 0xE80B000                # new title records, 80 bytes each, behind the labels and the row objects. Behind them is what 01.002.001 has at 0xE80BE00
+TITLES = 0xE80D000                # new title records, 80 bytes each, behind the labels and the row objects
+CONTEXT = 0xE80F100               # what the game's row-add function gets, 0xC0 bytes
+COUNTER = 0xE80F1C0               # label lookups, for debugging
+VALUES = 0xE80F200                # u32 row values, slot n at VALUES + 4 n (slots 4, 21 and 22 are inert)
 ROW_LIST = 0xE805C00              # new row list: in the free gap 0xE805BD0..0xE806040
-TAB_END = 0xE80C000               # end of the tab's own-block reservation (caves.map, TAB_HI in vipatch.c)
-SLOTS = 64                        # row values there is room for
+TAB_END = 0xE810000               # end of the tab's own-block reservation (caves.map, TAB_HI in vipatch.c)
+SLOTS = 128                       # row values there is room for
 OLD_LABELS = (0xE806400, 0xE806800, 0xE806C00, 0xE807000, 0xE807400, 0xE807800)
 CHUNK = 1024                      # line size for the label area
 
@@ -82,7 +85,7 @@ DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE
 MARKERS = 60                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most: the room in the game's list
 NEXT = " Applies from the next game start."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
-# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. None is free. Order inside a section: priority, high first.
+# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. Free: 64 to 127. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
      "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz). Without a PS5 Pro, 40 FPS only holds at 1080p." + NEXT, "performance", 0x3E8, 2),
@@ -316,10 +319,10 @@ def row_object(at, value, title_at, uint, vtable, row_id):
 ROW_POINTERS = (0, 0x10, 0x18, 0x20, 0x28, 0x58, 0x60)   # of a row object, as row_object() writes them
 
 
-def extend(data, pointers, values, old_list, left_out, texts):
+def extend(data, pointers, old_list, left_out, texts):
     """Apply the 2.0.0 rows to the relocated v1.2.0 tab records in place. pointers: the addresses of the 8-byte pointers in
-    them, kept in step. values: the row values' place, old_list: the 1.2.0 row list's, left_out: keys of the rows this
-    version does not have, texts: its own descriptions.
+    them, kept in step. old_list: the 1.2.0 row list's place, left_out: keys of the rows this version does not have, texts:
+    its own descriptions.
     Returns the new defines as (prefix, hex) pairs in layout.py's DEFINE form."""
     if not left_out <= NEEDS.keys():
         raise ValueError(f"no such row: {', '.join(sorted(left_out - NEEDS.keys()))}")
@@ -404,7 +407,7 @@ def extend(data, pointers, values, old_list, left_out, texts):
             raise ValueError(f"row id of {key} is taken")
         known_ids.add(rid)
         rec_at = TITLES + 80 * n
-        value = values + 4 * slot
+        value = VALUES + 4 * slot
         defines.append((f"#define OWNTOG_TITLE_{slot} ", f"{rec_at + 0x10:X}"))
         defines.append((f"#define OWNTOG_VAL_{slot} ", f"{value:X}"))
         if key in left_out:
@@ -447,9 +450,9 @@ def extend(data, pointers, values, old_list, left_out, texts):
     if end > TITLES:
         raise ValueError(f"no label space left: labels and row objects end at {end:#x}, the title records start at "
                          f"{TITLES:#x}. Shorten descriptions or move TITLES up")
-    if TITLES + 80 * len(ROWS) > TAB_END or ROW_LIST + 8 * (len(row_list) + 1) > 0xE806040:
+    if TITLES + 80 * len(ROWS) > CONTEXT or VALUES + 4 * SLOTS > TAB_END or ROW_LIST + 8 * (len(row_list) + 1) > 0xE806040:
         raise ValueError(f"tab data does not fit (titles to {TITLES + 80 * len(ROWS):#x}, list to "
-                         f"{ROW_LIST + 8 * (len(row_list) + 1):#x}, limits {TAB_END:#x}, 0xe806040)")
+                         f"{ROW_LIST + 8 * (len(row_list) + 1):#x}, limits {CONTEXT:#x}, 0xe806040)")
 
     for a in OLD_LABELS + (old_list,):
         drop(a)

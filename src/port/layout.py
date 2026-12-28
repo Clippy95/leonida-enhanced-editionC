@@ -42,17 +42,9 @@ class Places(NamedTuple):
     """Where the parts of the tab that are not at one place in every version go."""
     tail: int      # what is added to a place in the bss tail (row objects of 1.2.0)
     inert: int     # row objects 21 and 22, which nothing lists any more
-    values: int    # u32 row values, slot n at values + 4 n (slots 4, 21 and 22 are inert)
-    context: int   # what the game's row-add function gets, 0xC0 B
-    counter: int   # label lookups, for debugging
 
 
-# On 01.002.001 the last three are in the own block, behind the title records: gta6-carnames keeps texts in the bss tail around 1.2.0's 23 values
-# and its context, and there are more values now.
-PLACES = {
-    "01.003.001": Places(-0xE4000, 0xE6E1F00, 0xE6E3D00, 0xE6E3200, 0xE6E3010),
-    "01.002.001": Places(0, 0xE7C5600, 0xE80BF00, 0xE80BE00, 0xE80BEC0),
-}
+PLACES = {"01.003.001": Places(-0xE4000, 0xE6E1F00), "01.002.001": Places(0, 0xE7C5600)}
 # What the tab uses of the game: 01.002.001 -> 01.003.001. Only these were checked. A scan of a different build can have
 # identical old RVAs and still resolve to unrelated globals.
 GAME = {
@@ -97,8 +89,8 @@ def move(rva, places):
             (0x9EC8EC0, 0x9ECC000, 0xE804EC0),
             # The tab's code, in the eboot's text tail in 1.2.0, is in the own block, where no other mod writes.
             (0x8F6954C, 0x8F6957D, 0xE818940), (0x8F6B880, 0x8F6B992, 0xE818800),
-            (0xE7C5600, 0xE7C56D0, places.inert), (0xE7C7D00, 0xE7C7D5C, places.values),
-            (0xE7C7200, OLD_LIST, places.context), (0xE7C7010, 0xE7C7014, places.counter),
+            (0xE7C5600, 0xE7C56D0, places.inert), (0xE7C7D00, 0xE7C7D5C, tabrows.VALUES),
+            (0xE7C7200, OLD_LIST, tabrows.CONTEXT), (0xE7C7010, 0xE7C7014, tabrows.COUNTER),
             (0xE7C6000, 0xE7C8000, 0xE7C6000 + places.tail)):
         if lo <= rva < hi:
             return to + rva - lo
@@ -248,7 +240,7 @@ def relocate(source, sites, folder):
         raise ValueError("expected the v1.2.0 title and value defines")
     data = {move(addr, places): buf for addr, buf in data.items()}
     left_out = set(re.findall(r"^#define NO_ROW_(\w+) 1\b", text, re.M))
-    defines += tabrows.extend(data, pointers, places.values, move(OLD_LIST, places), left_out, tabrows.TEXTS.get(version, {}))
+    defines += tabrows.extend(data, pointers, move(OLD_LIST, places), left_out, tabrows.TEXTS.get(version, {}))
     check_pointers(data, pointers)
     code = relocate_code(other, version)
     for addr, buf in [*data.items(), *code.items()]:
@@ -256,11 +248,11 @@ def relocate(source, sites, folder):
             uses.append((addr, len(buf), OWNER, f"record {addr:#x}"))
     for prefix, value in defines:
         uses.append((int(value, 16), 4, OWNER, prefix.strip()))
-    uses.append((places.counter, 4, OWNER, "label lookup counter"))
-    uses.append((places.context, 0xC0, OWNER, "row-add context"))
+    uses.append((tabrows.COUNTER, 4, OWNER, "label lookup counter"))
+    uses.append((tabrows.CONTEXT, 0xC0, OWNER, "row-add context"))
     spans = sorted((a, n, what) for a, n, _, what in uses if not what.startswith(("pointer", "#define OWNTOG_TITLE")))
     errors += [f"{b[2]} at {b[0]:#x} runs into {a[2]}" for a, b in zip(spans, spans[1:])
-               if a[0] + a[1] > b[0] and {a[2], b[2]} != {"row-add context", f"record {places.context:#x}"}]
+               if a[0] + a[1] > b[0] and {a[2], b[2]} != {"row-add context", f"record {tabrows.CONTEXT:#x}"}]
     errors.extend(check(reservations, uses))
     if errors:
         raise ValueError("\n".join(errors))
