@@ -44,11 +44,13 @@ static int line_look(uint64_t base, const struct pline *group, const struct plin
 
 /* ---- before the first write: every place of every option, on or off. Only for a version we cannot run ourselves.
    Returns 0 = go on, -1 and LOOK_OLDER = write nothing. An option whose place is not as expected is left out one by one later (as always);
-   more than LOOK_ODD of them (options that share a place count once) means this is not the game we know, or another mod or an older Leonida is in it. */
-#define LOOK_ODD 2
+   more than LOOK_ODD of them (options that share a place count once) means this is not the game we know, or an older Leonida is in it.
+   The three windows of build.h have proved the version before, so a mod that sets frame rate, resolution, FOV, motion blur and dark edges
+   (ViceTuner does) is no reason to leave the rest out. */
+#define LOOK_ODD 6
 #define LOOK_OLDER (-2)        /* 1.2.0 patched this game */
 #define LOOK_WAIT_MS 3000      /* the code is loaded within 200 ms of the start (our logs); the Close game fix has to be in by 6 s */
-#define LOOK_FEW_MS 300        /* one or two that stay odd are another mod's: the 120 Hz hook must be in before the game opens its screen (1 to 2 s) */
+#define LOOK_FEW_MS 300        /* a few that stay odd are another mod's: the 120 Hz hook must be in before the game opens its screen (1 to 2 s) */
 struct look { int places, game, ours, taken, other, unread, odd; };
 static void look_pass(uint64_t base, struct look *k, int say) {
     static uint8_t cur[2048];
