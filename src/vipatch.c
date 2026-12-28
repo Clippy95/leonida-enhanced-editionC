@@ -1711,11 +1711,12 @@ static int patch_game(uint64_t base, int n) {
     int ok = 0, already = 0, skipped = 0, later = 0;
     struct code_wait w;
     if (code_wait(base, n, &w)) return -1;
+    const int next = rate_next();
     for (int i = 0; i < n; i++) {
         const struct pgroup *g = &GROUPS[i];
         if (!g_on[i]) continue;
         if (proc_cr3(g_pid) != g_cr3) return -1;
-        if (i == rate_chosen() && g_hz_off == HZ_THEIRS) continue;   /* said by rate_theirs */
+        if (i == rate_chosen() && (next || g_hz_off == HZ_THEIRS)) continue;   /* said by rate_next, rate_theirs */
         if (i == w.close) {               /* Close game fix, written in the wait above */
             if (w.close_rc) { skipped++; continue; }
             ok++;
@@ -1740,7 +1741,7 @@ static int patch_game(uint64_t base, int n) {
             if (!g_hz_off) ok++;
             else {
                 lg("%s: not this launch (%s)", g->name, g_hz_off);
-                if (g_hz_off == HZ_LATE) late_note("no 120 Hz");
+                if (g_hz_off == HZ_LATE && !next) late_note("no 120 Hz");
             }
             continue;
         }
@@ -1782,7 +1783,7 @@ static int patch_game(uint64_t base, int n) {
             lg("%s: SKIPPED (its place in memory is not free)", g->name); skipped++; continue;
         }
         if (proc_cr3(g_pid) != g_cr3) return -1;
-        if (apply_group(base, g)) { skipped++; continue; }
+        if (g->l == g0 ? rate_apply(g) : apply_group(base, g)) { skipped++; continue; }
         lg("%s: applied", g->name); ok++;
         if (g->l == gNB) {                     /* No Bloom alone needs No lens flare's force lines (shared) */
             struct pgroup f = { "", 0, NB_FORCE_LINES, NB_FORCE };

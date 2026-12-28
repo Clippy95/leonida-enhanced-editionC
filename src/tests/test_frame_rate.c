@@ -29,6 +29,7 @@ static uint8_t *image;
 static uint64_t g_base = 0x400000, g_cr3 = 1, cr3_now = 1;
 static pid_t g_pid = 1;
 static int g_on[64], stopped, no_stop, notes, writes;
+static int moving;                                              /* writes into the code of the frame rate while the game's threads run */
 static uint32_t write_fails, unread;                           /* a place where that goes wrong */
 static int64_t clock_ms;
 static char logged[1 << 16], note[1024];
@@ -51,7 +52,7 @@ static int hexb(const char *h, uint8_t *o, int max) {
 static int phys_rw(uint64_t va, void *b, size_t n, int wr) {
     uint32_t rva = (uint32_t)(va - g_base);
     if (rva == unread || (wr && rva == write_fails)) return -1;
-    if (wr) { writes++; memcpy(image + rva, b, n); } else memcpy(b, image + rva, n);
+    if (wr) { writes++; for (int k = 1; k < N_LINES(g40); k++) moving += !stopped && rva == g40[k].rva; memcpy(image + rva, b, n); } else memcpy(b, image + rva, n);
     return 0;
 }
 static uint32_t kept_at_stop;                                  /* the game's last step before it stands still: the first screen is kept */
@@ -77,6 +78,8 @@ static int group_state(uint64_t base, const struct pgroup *g) {
 static int apply_group(uint64_t base, const struct pgroup *g) { (void)base; return lines_write(g->l, g->n, 1); }
 #include "cave_guard.h"
 static int g_late, g_found_running;
+#define OWN_MARK  0xE83F200u
+#define OWN_MAGIC 0x4b4f4b434f4c424full
 static int64_t gta_age_ms(void) { return clock_ms; }
 static int in_own(const struct pgroup *g) { (void)g; return 0; }
 static void uc_look(void) {}
@@ -132,18 +135,20 @@ static void leonida(int rate, int hz) {
         if (late) g_hz_off = HZ_LATE;
         else if (!rate_theirs(slot != SLOT)) { lines_write(gHZ, N_LINES(gHZ), 1); if (lines_state(gHZ1, N_LINES(gHZ1)) == S_ORIG) lines_write(gHZ1, N_LINES(gHZ1), 1); put(HZ_S, slot, 8); phys_rw(g_base + HZ_GOT, &cave, 8, 1); }
     }
+    else if (hz_wanted()) { uint32_t st; memcpy(&st, image + HZ_S + 24, 4); if (st > 1) g_hz_off = "the display does not take 120 Hz"; }   /* hz_install, the hook is in already */
     g_hz_hook = hz_installed();
     if (!g_hz_off && !g_hz_hook) g_hz_off = "screen hook unavailable";
     struct code_wait w; waited = clock_ms;
     if (code_wait(g_base, N_GROUPS, &w)) return;
     waited = clock_ms - waited;
     if (g_hz_off == HZ_THEIRS) return;
+    if (rate_next()) return;
     int i = rate_chosen(), st = i < 0 ? S_DONE : group_state(g_base, &GROUPS[i]);
     if (st == S_MIXED && half_in(GROUPS[i].l, GROUPS[i].n)) st = S_ORIG;
     if (st != S_ORIG) return;
     if (i == i40) {
         if (g_hz_off) fps40_left_out(g_hz_off); else g_40_wait = 1;
-    } else if (!apply_group(g_base, &GROUPS[i])) {
+    } else if (!rate_apply(&GROUPS[i])) {
         uint32_t us = 1000000 / 60;
         if (frame_data_ok()) phys_rw(g_base + FRAME_US, &us, 4, 1);
     }
@@ -152,7 +157,7 @@ static void seconds(int n) { while (n--) { clock_ms += 1000; hz_guard(); hz_tick
 static void fresh(void) {
     static const struct { const struct pline *l; int n; } ALL[] = { { ROW_LINES(g0) }, { ROW_LINES(g40) }, { ROW_LINES(gHZ) }, { ROW_LINES(gHZK) }, { ROW_LINES(gHZ1) } };
     for (int i = 0; i < 5; i++) for (int k = 0; k < ALL[i].n; k++) hexb(ALL[i].l[k].orig, AT(ALL[i].l[k]), (int)ALL[i].l[k].n);
-    put(HZ_GOT, SLOT, 8); memset(image + HZ_S, 0, 0x30);
+    put(HZ_GOT, SLOT, 8); memset(image + HZ_S, 0, 0x30); put(OWN_MARK, 0, 8);
     put(FRAME_US, 1000, 4); image[FRAMELOCK] = 0xFF;            /* the start values, both versions */
     write_fails = unread = 0; comes_in = NULL; no_stop = late = 0; display = 1; output = 60; game_rate = 30;
 }
@@ -323,6 +328,30 @@ int main(void) {
         late = g_found_running = 1; leonida(100 - before, 1); g_found_running = 0; seconds(3); s = speed(&p);
         assert(g_hz_off == HZ_LATE && !has("another mod") && !strstr(note, "Another mod"));
     }
+    /* Leonida loaded again into a game that has been running, by whatever it shows that it was there (own block, screen hook, the other rate): a rate
+       that was changed since is not written, one message says when it comes. The same rate, or 30 now: nothing is said */
+#define NEXT "Frame Rate changes with the next start of GTA VI"
+    for (int before = 30; before <= 60; before += before == 30 ? 10 : 20) for (int now = 30; now <= 60; now += now == 30 ? 10 : 20) for (int hz = 0; hz < 2; hz++) for (int mark = 0; mark < 2; mark++) {
+        if (!mark && (before == 30 || (before == 40 && !hz))) continue;   /* nothing of Leonida's to see: a first load */
+        fresh(); play(before, hz, &p); if (mark) put(OWN_MARK, OWN_MAGIC, 8);
+        float shown; speed(&shown); static uint8_t was[8][8]; for (int k = 0; k < N_LINES(g40); k++) memcpy(was[k], AT(g40[k]), g40[k].n);
+        late = g_found_running = 1; int waits = now != 30 && now != before && (now == 60 || hz || before == 60);
+        leonida(now, hz); g_found_running = 0; seconds(5); s = speed(&p);
+        for (int k = 0; k < N_LINES(g40); k++) assert(!memcmp(was[k], AT(g40[k]), g40[k].n));
+        assert(near(s, 1) && near(p, shown) && !strstr(note, "could not go in") && !has("another mod"));
+        if (waits) assert(has("Leonida was in it before: nothing is written") && (!strcmp(note, NEXT) || !strcmp(note, "120 Hz on")) && notes == 1 + (output == 120));
+        else assert(!has("Leonida was in it before"));
+        game_settings(); seconds(1); s = speed(&p); assert(near(s, 1) && near(p, shown));
+    }
+    /* the first load into a running game puts 60 FPS in, with the game's threads standing still; when they cannot be stopped nothing is written */
+    fresh(); late = g_found_running = 1; moving = 0; s = play(60, 1, &p); assert(near(s, 1) && near(p, 60) && !moving && !has("Leonida was in it before") && g_hz_off == HZ_LATE);
+    leonida(60, 1); seconds(3); assert(!notes);                 /* and again: it is in */
+    fresh(); late = no_stop = 1; s = play(60, 1, &p); assert(near(s, 1) && near(p, 30) && has("could not be stopped") && lines_state(g0, N_LINES(g0)) == S_ORIG);
+    /* 40 FPS on a TV that does not take 120 Hz: the next start does not change that, so the message stays the one with the reason */
+    fresh(); display = 0; play(40, 1, &p); put(OWN_MARK, OWN_MAGIC, 8); late = 1; leonida(40, 1); seconds(3); assert(has("40 FPS: left out") && !has("Leonida was in it before"));
+    /* another mod's rate in it: its message */
+    fresh(); put(OWN_MARK, OWN_MAGIC, 8); chosen = g0; chosen_n = N_LINES(g0); chosen_in = 0; foreign_at = 3; other_mod(); late = 1; leonida(60, 1); seconds(3);
+    assert(notes == 1 && strstr(note, "Another mod sets the frame rate") && !has("Leonida was in it before")); g_found_running = 0;
     /* the very same bytes in a game that has just started with Leonida there: they can only be another mod's */
     for (int before = 40; before <= 60; before += 20) {
         fresh(); lines_write(before == 60 ? g0 : g40, before == 60 ? N_LINES(g0) : N_LINES(g40), 1); leonida(100 - before, 1); game_opens_screen();
