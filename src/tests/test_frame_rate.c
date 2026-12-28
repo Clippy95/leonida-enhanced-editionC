@@ -224,7 +224,13 @@ int main(void) {
         fresh(); display = way; AT(g40[4])[0] ^= 0x55; s = play(60, !way, &p); assert(near(s, 1) && output == 60 && !notes);
     }
 
-    /* 120 Hz that comes on after Leonida gave it up: the TV refuses the first time the game opens its screen */
+    /* the TV refuses the first time the game opens its screen and takes 120 Hz at the second, 4 s later: as if it had taken it at once */
+    for (int rate = 40; rate <= 60; rate += 20) {
+        fresh(); display = 0; leonida(rate, 1); game_opens_screen(); seconds(4); assert(!notes && output == 60);
+        display = 1; game_opens_screen(); seconds(2); game_settings(); seconds(60); s = speed(&p);
+        assert(output == 120 && near(s, 1) && near(p, (float)rate) && notes == 1 && !strcmp(note, "120 Hz on"));
+    }
+    /* 120 Hz that comes on after Leonida gave it up */
     for (int rate = 40; rate <= 60; rate += 20) {
         fresh(); display = 0; s = play(rate, 1, &p); display = 1; game_opens_screen(); assert(output == 120);
         seconds(1); s = speed(&p); assert(near(s, 1) && notes == (rate == 40));

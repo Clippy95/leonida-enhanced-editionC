@@ -16,6 +16,7 @@ static int g_rate_told;        /* the player knows that 60 or 40 FPS is not in, 
 static int g_steps;            /* how often SPEED_STEP was made small on its own in this game */
 static int g_fast;             /* seconds in a row the game's clock was too fast; FAST_SECONDS = it is for sure, and stays that way in this game */
 #define FAST_SECONDS 10
+#define HZ_ASKS_MS 10000        /* the game opens its screen twice, the second time 1 to 4 s after the first */
 
 static int rate_chosen(void) {                         /* the group that goes in, -1 = the game's own 30 FPS */
     int g60 = cfg_index("60 FPS"), g40 = cfg_index("40 FPS");
@@ -161,7 +162,9 @@ static void hz_tick(void) {
     }
     uint32_t r[4] = { 0, 0, 0, 0 };                                 /* stat, r1, r2, handle */
     if (phys_rw(g_base + HZ_S + 24, r, 16, 0)) return;
-    if (!r[0]) { if (now_ms() - g_hz_t0 > 60000) { lg("120 Hz: Open never ran"); hz_failed("the game did not open its screen through the hook"); } return; }
+    int64_t looked = now_ms() - g_hz_t0;
+    if (!r[0]) { if (looked > 60000) { lg("120 Hz: Open never ran"); hz_failed("the game did not open its screen through the hook"); } return; }
+    if (r[0] != 1 && looked < HZ_ASKS_MS) return;                   /* refused at the first opening: the second one asks again */
     lg("120 Hz: handle 0x%x IsOutputSupported = 0x%x ConfigureOutput = 0x%x", r[3], r[1], r[2]);
     g_hz_state = 2;
     if (r[0] != 1) { lg("120 Hz: not supported by this display, staying at 60 Hz"); hz_failed("the display does not take 120 Hz"); return; }
