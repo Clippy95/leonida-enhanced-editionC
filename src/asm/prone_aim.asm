@@ -14,6 +14,7 @@
 ; frame, at the same place in both versions.
 ; All of them are calls: every register but rax, rbx, rbp and r12 to r15 is free behind them, and the vector registers and flags too.
 ; What must stay as it is stays. PA_STANCE and PA_AIM change rax, rcx and rdi only and use no stack.
+; Another class, 0x562EF476 (the Vom Feuer VF5), has no pose, no clips and no reload for lying in the game's tables: he crouches with it.
 ; That these three things stand in the way was found by ProneRestored-VI (ItsReaperGirl, GPL-3.0); none of its code is here.
 ; nasm -f bin -o prone_aim.bin prone_aim.asm
 BITS 64
