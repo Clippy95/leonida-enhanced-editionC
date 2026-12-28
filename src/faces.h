@@ -54,7 +54,7 @@ static const struct face {
 };
 _Static_assert(FACE_N(LUCIA_PIECES) <= FACE_PIECES && FACE_N(LUCIA_PLACES) <= FACE_PLACES && FACE_N(JASON_PLACES) <= FACE_PLACES, "faces.h: more places than there is room for");
 struct face_seen { int set; uint64_t at[FACE_PLACES], now[FACE_PLACES]; };   /* whose numbers stand there (sets = of more than one), where, and the numbers */
-static struct { int off, told; } g_face[FACE_PLAYERS];   /* this game: off and nothing of ours in it; a fault was said */
+static struct { int off, told, looks; } g_face[FACE_PLAYERS];   /* this game: off and nothing of ours in it; a fault was said; bad looks in a row */
 static char g_face_why[160];               /* why the last look found no known set */
 
 static uint32_t face_size(const struct face_place *p) { return p->kind == FACE_FILE ? 4 : 8; }
@@ -173,9 +173,10 @@ static void face_check(int who) {
     int want = face_get(who);
     if (want < 0 || (!want && g_face[who].off)) return;
     int r = face_put(f, want, 0);
+    int late = check_late(&g_face[who].looks, r < 0 && g_play_s >= FACE_PLAY_S, 3);
     if (!want) { g_face[who].off = r >= 0 || g_play_s >= FACE_PLAY_S; return; }
     if (r >= 0) { check_value(f->cfg[want], CHECK_OK, "all %d numbers are those of %s", f->places, f->set[want].name); return; }
-    if (g_play_s < FACE_PLAY_S) return;
+    if (!late) return;                                     /* the list is away for a moment while the game reads its files or closes */
     check_value(f->cfg[want], CHECK_WRONG, "not in: %s", g_face_why);
     if (g_face[who].told) return;
     g_face[who].told = 1;

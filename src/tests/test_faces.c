@@ -52,6 +52,7 @@ static void lg(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(logged
 static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(told, sizeof told, f, a); va_end(a); notes++; }
 enum { CHECK_WRONG, CHECK_OK, CHECK_WAITS };
 static void check_value(const char *n, int ok, const char *f, ...) { noted = n; verdict = ok; va_list a; va_start(a, f); vsnprintf(text, sizeof text, f, a); va_end(a); }
+static int check_late(int *looks, int bad, int most) { *looks = !bad ? 0 : *looks <= most ? *looks + 1 : *looks; return *looks > most; }   /* log_check.h */
 #include "faces.h"
 static int P;                             /* the one that is looked at: FACE_OF_JASON or FACE_OF_LUCIA */
 #define F (&FACES[P])
@@ -243,6 +244,9 @@ int main(void) {
         /* the second list; a list that is gone for a moment */
         playing(1); assert(!row(w)); build(); assert(g_seen == w);
         put(LISTS + 0x30 + 0x28, 0, 1); g_writes = 0; second(1); assert(!g_writes); put(LISTS + 0x30 + 0x28, 1, 1); second(1); assert(verdict == CHECK_OK);
+        /* away for three looks: nothing is said, longer: once */
+        put(LISTS + 0x30 + 0x28, 0, 1); second(3); assert(!notes && verdict == CHECK_OK); second(9); assert(notes == 1 && verdict == CHECK_WRONG);
+        put(LISTS + 0x30 + 0x28, 1, 1); second(1); assert(verdict == CHECK_OK && notes == 1);
         /* in the main menu, before the list is there: the row keeps the choice */
         new_game(); assert(!row(w)); read_files(0); second(1); build(); assert(g_seen == w);
     }
