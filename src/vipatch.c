@@ -954,7 +954,7 @@ static void gy_tick(void) {
 #define CFCFG DIR_ "/colorfilter.txt"
 static struct cf_state g_cf; static struct cf_ui g_cfu; static int32_t g_cf_idx[CF_N];
 static int g_cf_ready, g_cf_n_last, g_cf_err, g_cf_tries, g_cf_miss; static int64_t g_cf_try, g_cf_note_at;
-static int32_t g_cf_host; static uint64_t g_cf_hobj; static int g_cf_loaded;   /* own presets: host modifier, preset on it */
+static int32_t g_cf_host; static uint64_t g_cf_hobj; static int g_cf_loaded;   /* own presets: host modifier, preset on it (and how many of its values) */
 static int cf_prd(void *c, uint64_t va, void *b, size_t n) { (void)c; return phys_rw(va, b, n, 0); }
 static int cf_pwr(void *c, uint64_t va, const void *b, size_t n) { (void)c; return phys_rw(va, (void *)b, n, 1); }
 /* Issue #206: in cutscenes the game turns the override slot on at 1.0 without touching the index and off
@@ -1062,9 +1062,10 @@ static void cf_tick(void) {
         else switched("Color filter: %s %u%%", CF_PRESETS[p].name, cf_strength(CF_PRESETS, CF_N, p, s) * 10);
     }
     if (f & CF_UI_SAVE) cf_cfg_save(p, s);
-    if (p && CF_PRESETS[p].kind == CF_VARS && g_cf_idx[p] >= 0 && g_cf_loaded != (int)p) {
-        if (cf_host_set(&m, g_cf_host, g_cf_hobj, CF_PRESETS[p].vars, CF_PRESETS[p].nvars)) { lg("Color filter: host not writable"); return; }
-        g_cf_loaded = (int)p;
+    int nb = cfg_index("No Bloom"), vars = cf_nvars(&CF_PRESETS[p], nb >= 0 && g_on[nb]), load = (int)p << 8 | vars;
+    if (p && CF_PRESETS[p].kind == CF_VARS && g_cf_idx[p] >= 0 && g_cf_loaded != load) {
+        if (cf_host_set(&m, g_cf_host, g_cf_hobj, CF_PRESETS[p].vars, (uint32_t)vars)) { lg("Color filter: host not writable"); return; }
+        g_cf_loaded = load;
     }
     float want_s = (float)cf_strength(CF_PRESETS, CF_N, p, s) / 10.0f;
     int ev = cf_step(&m, &g_cf, p ? g_cf_idx[p] : -1, want_s);

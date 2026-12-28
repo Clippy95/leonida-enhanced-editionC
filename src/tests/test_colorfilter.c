@@ -90,6 +90,10 @@ static void check_looks(void) {
         float light = 0.21f * r + 0.72f * g + 0.07f * blue;
         assert(i < 12 || (light > 0.9f && light < 1.1f));
         for (int k = 0; k < p->nvars; k++) for (int j = 0; j < k; j++) assert(p->vars[k].var != p->vars[j].var);
+        /* with No Bloom on no look brings glow of its own, and the rest of it stays; with it off everything goes in */
+        int glow = 0, glow_nb = 0, all = cf_nvars(p, 0), nb = cf_nvars(p, 1);
+        for (int k = 0; k < p->nvars; k++) { glow += p->vars[k].var == CF_BLOOM; glow_nb += k < nb && p->vars[k].var == CF_BLOOM; }
+        assert(all == p->nvars && !glow_nb && nb == all - glow && glow == (i == 18));
     }
 }
 

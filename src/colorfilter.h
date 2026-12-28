@@ -25,6 +25,9 @@ _Static_assert(sizeof(struct cf_prm) == 12 && CF_HOST_MAX * sizeof(struct cf_prm
                "colour preset parameter layout");
 struct cf_preset { const char *name; uint8_t kind; uint32_t hash; uint8_t def_strength; const struct cf_prm *vars; uint8_t nvars; };
 
+/* How many of an own look's values go in. A look's own glow is the last value of its list, and No Bloom is stronger: it leaves that one out. */
+static int cf_nvars(const struct cf_preset *p, int no_bloom) { return p->nvars - (no_bloom && p->nvars && p->vars[p->nvars - 1].var == CF_BLOOM); }
+
 /* rd / wr return 0 when the whole range was read / written */
 struct cf_mem {
     int (*rd)(void *ctx, uint64_t va, void *buf, size_t n);
