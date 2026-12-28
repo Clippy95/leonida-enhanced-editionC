@@ -162,12 +162,13 @@ static void fps_tick(void) {
     int64_t t = now_ms();
     if (g_fps.have) {
         uint32_t d = f - g_fps.last, ms = (uint32_t)(t - g_fps.at);
-        if (!d || d > 1000 || !ms) { g_fps.still++; speed_seen(0, 1); }   /* paused, loading, or the counter started again */
+        if (!d || d > 1000 || !ms) { g_fps.still++; speed_seen(0, 1); rate_second(0, 1); }   /* paused, loading, or the counter started again */
         else {
             uint32_t tenths = d * 10000 / ms;
             g_fps.frames += d; g_fps.ms += ms;
             if (!g_fps.least || tenths < g_fps.least) g_fps.least = tenths;
             speed_second(now[0], ms);
+            rate_second(d, ms);
         }
     }
     g_speed.last = now[0];

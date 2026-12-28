@@ -6,7 +6,7 @@
 #ifndef LEONIDA_FRAME_RATE_H
 #define LEONIDA_FRAME_RATE_H
 
-static int g_hz_state; static int64_t g_hz_t0; static uint32_t g_hz_nre;
+static int g_hz_state; static int64_t g_hz_t0; static uint32_t g_hz_seen[6];
 static const char *g_hz_off;   /* why 120 Hz cannot come on in this launch; NULL = it can (or not known yet) */
 static const char HZ_LATE[] = "the payload started after GTA";   /* g_hz_off when the late load itself is the reason */
 static const char HZ_30[] = "neither 60 nor 40 FPS is on, and the game's own 30 FPS stays at 60 Hz";
@@ -16,6 +16,7 @@ static int g_rate_told;        /* the player knows that 60 or 40 FPS is not in, 
 static int g_steps;            /* how often SPEED_STEP was made small on its own in this game */
 static int g_fast;             /* seconds in a row the game's clock was too fast; FAST_SECONDS = it is for sure, and stays that way in this game */
 #define FAST_SECONDS 10
+static struct { int seconds, windows, lock, said, lines; uint32_t least; long pictures, ms; } g_shown;   /* rate_second */
 #define HZ_ASKS_MS 10000        /* the game opens its screen twice, the second time 1 to 4 s after the first */
 
 static int rate_chosen(void) {                         /* the group that goes in, -1 = the game's own 30 FPS */
@@ -26,6 +27,7 @@ static int hz_wanted(void) { int gi = cfg_index("120 Hz"); return gi >= 0 && g_o
 static void rate_new_game(uint64_t base) {             /* before the hook goes in */
     uint64_t slot = 0;
     g_hz_off = NULL; g_hz_hook = g_40_wait = g_rate_told = g_steps = g_fast = 0;
+    memset(&g_shown, 0, sizeof g_shown);
     if (!hz_wanted()) g_hz_off = "120 Hz is off in settings.txt";
     /* a game that an earlier run put the hook in has 120 Hz already, whatever is chosen now */
     else if (rate_chosen() < 0 && (phys_rw(base + HZ_GOT, &slot, 8, 0) || slot != base + HZ_CAVE)) g_hz_off = HZ_30;
@@ -139,33 +141,27 @@ static void hz_failed(const char *why) {
     fps40_left_out(why);
     notify("120 Hz did not come on (%s): 40 FPS left out, the game runs at 30", why);
 }
+/* For the log: what the console said at each opening of the screen, once per answer. The second opening asks nothing when it gets the
+   screen of the first (hzkeep.asm), so that the output changes once. */
+static void hz_answer(const uint32_t *r) {
+    if (!memcmp(g_hz_seen, r, sizeof g_hz_seen)) return;
+    memcpy(g_hz_seen, r, sizeof g_hz_seen);
+    lg("120 Hz: screen opened %u time(s)%s; asked for 120 Hz on handle 0x%x: IsOutputSupported = 0x%x ConfigureOutput = 0x%x, %s", r[4],
+       r[5] == ~0u ? ", the second time it got the first screen: one change of the output" : r[5] ? ", the first screen stays open" : "", r[3], r[1], r[2],
+       r[0] == 1 ? "accepted" : (int32_t)r[1] <= 0 ? "the console says this screen does not take it" : "refused");
+}
 static void hz_tick(void) {
     if (!hz_wanted() || g_hz_state > 2) return;
     if (g_hz_off) { g_hz_state = 3; return; }   /* decided at game start (late load, or an earlier run's result) */
-    if (g_hz_state == 2) {
-        /* For the log: how often the game opened the screen, the result after the last open, and whether the second open got the
-           screen of the first (hzkeep.asm), so that the output changed once. */
-        uint32_t r[4] = { 0, 0, 0, 0 }, open[2] = { 0, 0 };         /* stat, r1, r2, handle; opens, the first screen's handle */
-        if (phys_rw(g_base + HZ_S + 24, r, 16, 0) || phys_rw(g_base + HZ_S + 0x28, open, 8, 0)) return;
-        uint32_t nopen = open[0];
-        check_value("120 Hz", r[0] == 1, "screen opened %u time(s), result 0x%x", nopen, r[2]);
-        if (nopen != g_hz_nre) {
-            g_hz_nre = nopen;
-            lg("120 Hz: screen opened %u time(s)%s; last handle 0x%x IsOutputSupported = 0x%x ConfigureOutput = 0x%x", nopen,
-               open[1] == ~0u ? ", the second time it got the first screen: one change of the output" : open[1] ? ", the first screen stays open" : "", r[3], r[1], r[2]);
-        }
-        return;
-    }
-    if (!hz_installed()) { hz_failed("screen hook missing or changed"); return; }
-    if (g_hz_state == 0) {
-        g_hz_state = 1; g_hz_t0 = now_ms(); return;
-    }
-    uint32_t r[4] = { 0, 0, 0, 0 };                                 /* stat, r1, r2, handle */
-    if (phys_rw(g_base + HZ_S + 24, r, 16, 0)) return;
+    if (g_hz_state < 2 && !hz_installed()) { hz_failed("screen hook missing or changed"); return; }
+    if (g_hz_state == 0) { g_hz_state = 1; g_hz_t0 = now_ms(); memset(g_hz_seen, 0, sizeof g_hz_seen); return; }
+    uint32_t r[6];                                                  /* stat, r1, r2, handle, openings, the first screen's handle */
+    if (phys_rw(g_base + HZ_S + 24, r, sizeof r, 0)) return;
+    if (r[0]) hz_answer(r);
+    if (g_hz_state == 2) { check_value("120 Hz", r[0] == 1, "screen opened %u time(s), result 0x%x", r[4], r[2]); return; }
     int64_t looked = now_ms() - g_hz_t0;
     if (!r[0]) { if (looked > 60000) { lg("120 Hz: Open never ran"); hz_failed("the game did not open its screen through the hook"); } return; }
     if (r[0] != 1 && looked < HZ_ASKS_MS) return;                   /* refused at the first opening: the second one asks again */
-    lg("120 Hz: handle 0x%x IsOutputSupported = 0x%x ConfigureOutput = 0x%x", r[3], r[1], r[2]);
     g_hz_state = 2;
     if (r[0] != 1) { lg("120 Hz: not supported by this display, staying at 60 Hz"); hz_failed("the display does not take 120 Hz"); return; }
     /* 40 FPS goes in now, with its lock of 3 vblanks = 40 at 120 Hz (as with PS Patch System 120 Hz forced); 60 FPS
@@ -204,6 +200,41 @@ static int speed_seen(uint32_t game_ms, uint32_t ms) {
 static int hz_on(void) {                               /* the game's screen was opened at 120 Hz through our hook */
     uint32_t stat = 0;
     return g_hz_hook && !phys_rw(g_base + HZ_S + 24, &stat, 4, 0) && stat == 1;
+}
+/* What the screen really does, for the log. A picture stays for `lock` refreshes or more, so pictures x lock over ten seconds is at most
+   the rate of the output: more than 64 is no 60 Hz. The even 60 of a game that waits for the screen looks like one. Anything else tells
+   nothing. Called for every second of play (look.h), with 0 pictures for one that does not count. Said 20 to 30 s into the play (before
+   that the game catches up after its load), and again when it is another. */
+#define SHOWN_SECONDS 10
+#define SHOWN_LINES   5
+static const char *rate_why(int i, int hz, uint32_t tenths) {
+    if (group_state(g_base, &GROUPS[i]) != S_DONE) return GROUPS[i].l == g40 && g_hz_off ? "left out, it needs 120 Hz" : "not in";
+    if (GROUPS[i].l != g40) return "in";
+    if (hz == 60) return "in, but the screen is not at 120 Hz";
+    return tenths >= 385 ? "in" : "in, but the console does not make 40 here";
+}
+static void rate_second(uint32_t pictures, uint32_t ms) {
+    uint8_t lock = 0;
+    if (!pictures || phys_rw(g_base + FRAMELOCK, &lock, 1, 0) || !lock || lock > 4) { g_shown.seconds = 0; return; }
+    if (lock != g_shown.lock) { g_shown.lock = lock; g_shown.seconds = 0; }
+    if (!g_shown.seconds++) { g_shown.pictures = g_shown.ms = 0; g_shown.least = ~0u; }
+    uint32_t tenths = pictures * 10000 / ms;
+    g_shown.pictures += pictures; g_shown.ms += ms;
+    if (tenths < g_shown.least) g_shown.least = tenths;
+    if (g_shown.seconds < SHOWN_SECONDS) return;
+    g_shown.seconds = 0;
+    if (g_shown.windows++ < 2) return;
+    tenths = (uint32_t)(g_shown.pictures * 10000 / g_shown.ms);
+    uint32_t rate = tenths * lock;
+    int hz = rate > 640 ? 120 : rate >= 590 && rate <= 606 && (g_shown.least + 11) * lock >= 600 ? 60 : 0, i = rate_chosen();
+    if (g_shown.lines && (!hz || hz == g_shown.said)) return;
+    if (++g_shown.lines > SHOWN_LINES) return;
+    g_shown.said = hz;
+    int r1080 = cfg_index("1080p"), r720 = cfg_index("720p");
+    lg("Screen: %s (%u.%u pictures a second, %d refreshes each); 120 Hz: %s; Frame Rate %s: %s; Resolution %s",
+       hz == 120 ? "at 120 Hz" : hz ? "as at 60 Hz" : "rate not known, too few pictures to tell", tenths / 10, tenths % 10, lock,
+       g_hz_off ? g_hz_off : hz_on() ? "accepted" : "no answer", i < 0 ? "30 FPS" : GROUPS[i].name, i < 0 ? "the game's own" : rate_why(i, hz, tenths),
+       r1080 >= 0 && g_on[r1080] ? "1080p" : r720 >= 0 && g_on[r720] ? "720p" : "1440p");
 }
 static void rate_tick(void) {                          /* once a second, after hz_tick */
     if (g_40_wait) return;                             /* 40 FPS brings the small step with it */
