@@ -109,10 +109,7 @@ ORG CAVE
         mov     ecx, esi
         sub     ecx, [r8 + LAST]
         cmp     ecx, NEAR
-        jbe     .learn
-        mov     [r8 + FIRST], esi       ; the late one
-        and     dword [r8 + FROM], 0
-        ret
+        ja      .game                   ; the late one
 .learn: mov     ecx, esi
         sub     ecx, [r8 + WHEN]
         cmp     ecx, NEAR
