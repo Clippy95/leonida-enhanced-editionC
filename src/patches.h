@@ -73,6 +73,8 @@ static const struct pgroup GROUPS[] = {
   {"No criminal profile", 0, LINES(gNCP)},
   {"No relationship loss", 0, LINES(gRL)},
   {"No workout", 0, PAYLOAD_DATA(HAS_WORLD)},
+  {"Lucia as Mandy", 0, PAYLOAD_DATA(HAS_WORLD)},
+  {"Lucia as Vicky", 0, PAYLOAD_DATA(HAS_WORLD)},
   {"More map markers", 0, LINES(gMK)},
   {"First person sights", 0, LINES(gSI)},
   {"Offline Store notice", 0, LINES(gSN)},
