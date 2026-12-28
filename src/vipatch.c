@@ -1702,7 +1702,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
     radio_game_closed();
 }
 
-#define FOREIGN_MS 1000   /* the code of a game that has just started is in after 0.3 s at most (seen on our console) */
+#include "code_wait.h"
 static int patch_game(uint64_t base, int n) {
     g_tab_ready = g_stations_ready = 0;
     g_own = g_own_pending = 0; g_own_tries = g_own_mapped = g_own_claimed = g_own_gone = 0; g_own_last_n = -1;
@@ -1714,56 +1714,22 @@ static int patch_game(uint64_t base, int n) {
     names_site_reset(base);                             /* also with Custom radio off: an earlier run may have left its jump */
 
     int ok = 0, already = 0, skipped = 0, later = 0;
-    int st[64], xi = -1, xr = 0;   /* Close game fix: its group index once written in the wait below, apply result */
-    int64_t xage = 0;              /* and the game's age then */
-    /* wait until the code is loaded: every group either original or already patched (max 60 s). In a game that was
-       already running its code is loaded, so a mixed group will stay mixed: 2 s, then on (it is skipped below).
-       The Close game fix is written inside this wait, the moment its byte reads original: it must be in before the
-       game's save test mount (about 8 s after launch; console test 1, CE-108255-1 at Close Game), so no other group,
-       mixed or not yet loaded, may hold it up.
-       When all that is left are groups another mod changed (code_foreign), the others do not wait for them longer than FOREIGN_MS. */
-    int64_t w0 = now_ms(), mixed_since = -1, foreign_since = -1;
-    uint32_t taken[64] = {0};      /* a cave with another mod's code: it will not change, so nothing waits for it */
-    while (now_ms() - w0 < 60000) {
-        if (proc_cr3(g_pid) != g_cr3) return -1;
-        uc_look();                                             /* too late is said now, not after the wait */
-        int fail = 0, mixed = 0, foreign = 0;
-        for (int i = 0; i < n; i++) {
-            if (!g_on[i] || !GROUPS[i].n || GROUPS[i].l == gHZ || GROUPS[i].l == gUC || in_own(&GROUPS[i])) continue;
-            st[i] = group_state(base, &GROUPS[i]);
-            if (GROUPS[i].l == gX && st[i] == S_ORIG && xi < 0) {
-                if (proc_cr3(g_pid) != g_cr3) return -1;
-                xi = i; xr = apply_group(base, &GROUPS[i]); xage = gta_age_ms();
-                if (!xr) { st[i] = S_DONE; lg("%s: applied, first (%lld ms after GTA started)", GROUPS[i].name, (long long)xage); }
-            }
-            if (st[i] == S_MIXED) taken[i] = cave_foreign(base, &GROUPS[i]);
-            fail |= st[i] == S_FAIL;
-            if (st[i] == S_MIXED && !taken[i]) { mixed++; foreign += code_foreign(base, &GROUPS[i]); }
-        }
-        if (!fail && !mixed) break;
-        if (fail || foreign < mixed) foreign_since = -1;
-        else if (foreign_since < 0) foreign_since = now_ms();
-        else if (now_ms() - foreign_since >= FOREIGN_MS) break;
-        if (fail || !mixed) mixed_since = -1;
-        else if (mixed_since < 0) mixed_since = now_ms();
-        else if (g_late && now_ms() - mixed_since >= 2000) break;
-        usleep(20000);
-    }
-    if (now_ms() - w0 >= 2000) lg("waited %lld ms for the game's code", (long long)(now_ms() - w0));
+    struct code_wait w;
+    if (code_wait(base, n, &w)) return -1;
     for (int i = 0; i < n; i++) {
         const struct pgroup *g = &GROUPS[i];
         if (!g_on[i]) continue;
         if (proc_cr3(g_pid) != g_cr3) return -1;
-        if (i == xi) {                    /* Close game fix, written in the wait above */
-            if (xr) { skipped++; continue; }
+        if (i == w.close) {               /* Close game fix, written in the wait above */
+            if (w.close_rc) { skipped++; continue; }
             ok++;
-            if (xage >= GTA_SAVE_MOUNT_MS) {   /* console test 1, launch B: CE-108255-1 at Close Game */
+            if (w.close_age >= GTA_SAVE_MOUNT_MS) {   /* console test 1, launch B: CE-108255-1 at Close Game */
                 lg("%s: came late. The game mounts its save test slot about 8 s after it starts; mounted before this byte"
                    " changed, the slot's update stays open and blocks the suspend at Close Game (SYSTEM_SUSPEND_BLOCK_TIMEOUT,"
                    " CE-108255-1).%s The next GTA start is covered.", g->name, uc_lost() ? "" : " Save before closing.");
                 /* with Uncensored lost the player is asked to close now: saving first would take the items out of the save */
                 if (!uc_lost() && g_found_running) late_note("Close Game may crash (save first)");
-                else if (!uc_lost()) notify("the Close game fix came %lld s after GTA started: Close Game may end in CE-108255-1, save first", (long long)(xage / 1000));
+                else if (!uc_lost()) notify("the Close game fix came %lld s after GTA started: Close Game may end in CE-108255-1, save first", (long long)(w.close_age / 1000));
             }
             continue;
         }
@@ -1790,25 +1756,28 @@ static int patch_game(uint64_t base, int n) {
         if (!strcmp(g->name, "Update check") || !strcmp(g->name, SWITCHED)) continue;   /* the payload's own: nothing to do in a game */
         if (!g->n) { lg("%s: later, done by the payload once the game has started (data, no code bytes)", g->name); later++; continue; }
         if (in_own(g)) { lg("%s: later, once the game has started (own memory block)", g->name); later++; continue; }
-        if (st[i] == S_ORIG) st[i] = group_state(base, g);   /* re-check: an earlier patch may share these bytes */
-        if (st[i] == S_MIXED && live_state(g->l, g->n) == 0) st[i] = S_ORIG;   /* a LEONIDA row switched it off: caves stay */
-        if (st[i] == S_DONE) { lg("%s: already in place", g->name); already++; continue; }
-        if (g->l == g40 && st[i] == S_ORIG) {   /* only once 120 Hz is on (fps40_in) */
+        if (w.st[i] == S_ORIG) w.st[i] = group_state(base, g);   /* re-check: an earlier patch may share these bytes */
+        if (w.st[i] == S_MIXED && half_in(g->l, g->n)) {   /* another mod writes some of the same bytes, or a LEONIDA row switched it off (caves stay) */
+            if (live_state(g->l, g->n)) lg("%s: some of its bytes are in already, the others follow", g->name);
+            w.st[i] = S_ORIG;
+        }
+        if (w.st[i] == S_DONE) { lg("%s: already in place", g->name); already++; continue; }
+        if (g->l == g40 && w.st[i] == S_ORIG) {   /* only once 120 Hz is on (fps40_in) */
             if (!g_hz_off) { lg("%s: later, once 120 Hz is on (at 60 Hz it would run at 20 FPS)", g->name); g_40_wait = 1; later++; continue; }
             fps40_left_out(g_hz_off);
             if (g_hz_off == HZ_LATE) late_note("no 40 FPS");
             else notify("40 FPS left out: it needs 120 Hz (%s). The game runs at 30.", g_hz_off);
             continue;
         }
-        if (st[i] == S_MIXED && taken[i]) {
-            lg("%s: SKIPPED (another mod's code is in its place, rva %x)", g->name, taken[i]);
+        if (w.st[i] == S_MIXED && w.taken[i]) {
+            lg("%s: SKIPPED (another mod's code is in its place, rva %x)", g->name, w.taken[i]);
             taken_note(g->name);
             skipped++; continue;
         }
-        if (st[i] != S_ORIG) {
-            if (st[i] == S_MIXED && group_state(base, g) == S_MIXED && g_odd_rva)
+        if (w.st[i] != S_ORIG) {
+            if (w.st[i] == S_MIXED && group_state(base, g) == S_MIXED && g_odd_rva)
                 lg("%s: SKIPPED (bytes are not " GAME_VERSION " originals, state 2: rva %x is neither original nor ours)", g->name, g_odd_rva);
-            else lg("%s: SKIPPED (bytes are not " GAME_VERSION " originals, state %d)", g->name, st[i]);
+            else lg("%s: SKIPPED (bytes are not " GAME_VERSION " originals, state %d)", g->name, w.st[i]);
             skipped++; continue;
         }
         if (HAS_DATA_LOOK && g->l == gV && lines_state(&gV[0], 1) == S_ORIG && !bss_free(FOV_S, 0xC)) {

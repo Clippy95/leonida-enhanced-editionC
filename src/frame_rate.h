@@ -78,15 +78,19 @@ static void fps40_left_out(const char *why) {
     lg("40 FPS: left out this launch (120 Hz is not on: %s); at 60 Hz it would run at 20 FPS, so the game keeps its"
        " own 30", why);
 }
+static int rate_state(const struct pgroup *g) {         /* half in (another mod at the same rate has some of the bytes): written whole, as patch_game does */
+    int st = group_state(g_base, g);
+    return st == S_MIXED && half_in(g->l, g->n) ? S_ORIG : st;
+}
 static void fps40_in(void) {
     if (!g_40_wait) return;
     g_40_wait = 0;
     const struct pgroup *g = &GROUPS[cfg_index("40 FPS")];
     const char *why = "the game could not be stopped to write it";
-    int st = group_state(g_base, g), r = -1;
+    int st = rate_state(g), r = -1;
     if (st == S_ORIG && !kill(g_pid, SIGSTOP)) {   /* code changes with the game's threads stopped, as hz_install */
         usleep(10000);                              /* a moment for every thread to reach the stop */
-        st = proc_cr3(g_pid) == g_cr3 ? group_state(g_base, g) : S_FAIL;
+        st = proc_cr3(g_pid) == g_cr3 ? rate_state(g) : S_FAIL;
         if (st == S_ORIG && !frame_data_ok()) why = "its frame time is not as expected";
         else if (st == S_ORIG && (r = apply_group(g_base, g))) why = "a write FAILED";
         else if (st == S_ORIG) {

@@ -165,6 +165,15 @@ int main(void) {
         places++;
     }
     assert(places > 40);
+    /* half in: some lines ours, the others the game's (half_in); with anything else in one of them it is not */
+    for (int i = 0; i < N; i++) for (int k = 0; k < GROUPS[i].n && GROUPS[i].n > 1; k++) {
+        const struct pline *l = GROUPS[i].l; int n = GROUPS[i].n;
+        fresh(); assert(!half_in(l, n)); line_put(&l[k], 1); assert(half_in(l, n));
+        uint8_t *other = image + l[(k + 1) % n].rva, was = *other;
+        do (*other)++; while (half_in(l, n) && *other != was);
+        assert(*other != was);
+        put(i); assert(!half_in(l, n)); line_put(&l[k], 0); assert(half_in(l, n));
+    }
     puts("Cave guard tests passed");
     return 0;
 }

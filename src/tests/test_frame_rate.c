@@ -1,5 +1,5 @@
 /* needs: gHZ gHZ1 gHZK g0 g40 */
-/* 60 and 40 FPS, 120 Hz and the speed of the game (frame_rate.h) on a simulated game. The game here does what the real one's code does
+/* 60 and 40 FPS, 120 Hz and the speed of the game (frame_rate.h), and the wait for the game's code (code_wait.h), on a simulated game. The game here does what the real one's code does
    with the places Leonida writes: its settings give the frame time, the lock and the smallest step of the clock, its pacing
    makes a number of refreshes per picture of them, and its clock counts a picture as at least that step. */
 #define _DEFAULT_SOURCE
@@ -23,6 +23,7 @@
 #define HAS_DATA_LOOK 0
 #endif
 
+#define N_GROUPS (int)(sizeof GROUPS / sizeof GROUPS[0])
 enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };
 static uint8_t *image;
 static uint64_t g_base = 0x400000, g_cr3 = 1, cr3_now = 1;
@@ -54,7 +55,8 @@ static int phys_rw(uint64_t va, void *b, size_t n, int wr) {
 }
 static uint32_t kept_at_stop;                                  /* the game's last step before it stands still: the first screen is kept */
 static int fake_kill(pid_t pid, int sig) { (void)pid; if (sig == SIGSTOP && no_stop) return -1; stopped = sig == SIGSTOP; if (stopped && kept_at_stop) memcpy(image + HZ_S + 0x2C, &kept_at_stop, 4); return 0; }
-static int fake_usleep(unsigned us) { (void)us; return 0; }
+static void (*comes_in)(void); static int64_t comes_at;        /* something that happens in the game while Leonida waits */
+static int fake_usleep(unsigned us) { clock_ms += us / 1000; if (comes_in && clock_ms >= comes_at) { comes_in(); comes_in = NULL; } return 0; }
 #define kill fake_kill
 #define usleep fake_usleep
 #pragma GCC diagnostic push
@@ -72,7 +74,13 @@ static int group_state(uint64_t base, const struct pgroup *g) {
 }
 #include "live_code.h"
 static int apply_group(uint64_t base, const struct pgroup *g) { (void)base; return lines_write(g->l, g->n, 1); }
+#include "cave_guard.h"
+static int g_late;
+static int64_t gta_age_ms(void) { return clock_ms; }
+static int in_own(const struct pgroup *g) { (void)g; return 0; }
+static void uc_look(void) {}
 #include "frame_rate.h"
+#include "code_wait.h"
 #pragma GCC diagnostic pop
 
 /* ---- the game */
@@ -109,7 +117,9 @@ static float speed(float *pictures) {
 static int near(float a, float b) { return a - b < 0.02f && b - a < 0.02f; }
 
 /* ---- one start of it with Leonida, as play_game and patch_game do it */
-static int i60, i40, i120, late;
+static int i60, i40, i120;
+#define late g_late
+static int64_t waited;                                         /* for the game's code */
 static void old_run(void) { logged[0] = note[0] = 0; notes = writes = 0; g_hz_state = 0; }
 static void leonida(int rate, int hz) {
     old_run();
@@ -122,12 +132,17 @@ static void leonida(int rate, int hz) {
     }
     g_hz_hook = hz_installed();
     if (!g_hz_off && !g_hz_hook) g_hz_off = "screen hook unavailable";
-    if (g_on[i60] && group_state(g_base, &GROUPS[i60]) == S_ORIG && !apply_group(g_base, &GROUPS[i60])) {
+    struct code_wait w; waited = clock_ms;
+    if (code_wait(g_base, N_GROUPS, &w)) return;
+    waited = clock_ms - waited;
+    int i = rate_chosen(), st = i < 0 ? S_DONE : group_state(g_base, &GROUPS[i]);
+    if (st == S_MIXED && half_in(GROUPS[i].l, GROUPS[i].n)) st = S_ORIG;
+    if (st != S_ORIG) return;
+    if (i == i40) {
+        if (g_hz_off) fps40_left_out(g_hz_off); else g_40_wait = 1;
+    } else if (!apply_group(g_base, &GROUPS[i])) {
         uint32_t us = 1000000 / 60;
         if (frame_data_ok()) phys_rw(g_base + FRAME_US, &us, 4, 1);
-    }
-    if (g_on[i40] && group_state(g_base, &GROUPS[i40]) == S_ORIG) {
-        if (g_hz_off) fps40_left_out(g_hz_off); else g_40_wait = 1;
     }
 }
 static void seconds(int n) { while (n--) { clock_ms += 1000; hz_guard(); hz_tick(); rate_tick(); assert(!stopped); } }
@@ -136,7 +151,7 @@ static void fresh(void) {
     for (int i = 0; i < 5; i++) for (int k = 0; k < ALL[i].n; k++) hexb(ALL[i].l[k].orig, AT(ALL[i].l[k]), (int)ALL[i].l[k].n);
     put(HZ_GOT, 0x88033da30ull, 8); memset(image + HZ_S, 0, 0x30);
     put(FRAME_US, 1000, 4); image[FRAMELOCK] = 0xFF;            /* the start values, both versions */
-    write_fails = unread = 0; no_stop = late = 0; display = 1; output = 60; game_rate = 30;
+    write_fails = unread = 0; comes_in = NULL; no_stop = late = 0; display = 1; output = 60; game_rate = 30;
 }
 /* start, screen, 120 Hz known to Leonida while the start value is still there (as seen on 01.002.001), settings read, a minute */
 static float play(int rate, int hz, float *pictures) {
@@ -148,6 +163,8 @@ static float play(int rate, int hz, float *pictures) {
     return speed(pictures);
 }
 static int has(const char *s) { return strstr(logged, s) != NULL; }
+static const struct pline *chosen; static int chosen_n; static unsigned chosen_in;
+static void code_loads(void) { for (int k = 0; k < chosen_n; k++) hexb(chosen_in >> k & 1 ? chosen[k].new_ : chosen[k].orig, AT(chosen[k]), (int)chosen[k].n); }
 #undef assert
 #define assert(x) ((x) ? (void)0 : (fprintf(stderr, "%d: %s\nspeed %.2f, %.0f pictures, note \"%s\"\n%s\n", __LINE__, #x, (double)s, (double)p, note, logged), abort()))
 
@@ -187,10 +204,26 @@ int main(void) {
     assert(near(s, 1) && has("40 FPS: SKIPPED (its frame time is not as expected)") && strstr(note, "40 FPS could not go in. The speed"));
 #endif
 
+    /* another mod at the same rate has written some of the same bytes: a second later all of them are in, and it runs as with Leonida alone */
+    for (int rate = 40; rate <= 60; rate += 20) {
+        chosen = rate == 60 ? g0 : g40; chosen_n = rate == 60 ? N_LINES(g0) : N_LINES(g40);
+        for (chosen_in = 1; chosen_in < (1u << chosen_n) - 1; chosen_in++) {
+            fresh(); code_loads(); s = play(rate, 1, &p);
+            assert(waited >= FOREIGN_MS && waited < FOREIGN_MS + 100);
+            assert(near(s, 1) && near(p, (float)rate) && lines_state(chosen, chosen_n) == S_DONE && notes == 1 && !strcmp(note, "120 Hz on"));
+        }
+        /* code that is not in yet is waited for, whatever is there already */
+        for (chosen_in = 0; chosen_in < 2; chosen_in++) for (int64_t ms = 200; ms <= 3000; ms += 1400) {
+            fresh(); code_loads(); for (int k = 1; k < chosen_n; k++) memset(AT(chosen[k]), 0, chosen[k].n);
+            comes_in = code_loads; comes_at = clock_ms + ms; s = play(rate, 1, &p);
+            assert(!comes_in && waited >= ms && waited < ms + FOREIGN_MS + 100 && near(s, 1) && near(p, (float)rate) && notes == 1);
+        }
+    }
+
     /* the chosen one cannot go in although 120 Hz is on */
     for (int rate = 40; rate <= 60; rate += 20) {
         const struct pline *l = rate == 60 ? g0 : g40; int n = rate == 60 ? N_LINES(g0) : N_LINES(g40);
-        char want[64]; snprintf(want, sizeof want, "%d FPS could not go in. The speed of the game stays right.", rate);
+        char want[80]; snprintf(want, sizeof want, "%d FPS could not go in. The speed of the game stays right.", rate);
         for (int k = 0; k < n; k++) for (int how = 0; how < 2; how++) {
             fresh();
             if (how) write_fails = l[k].rva;                   /* a write that fails */

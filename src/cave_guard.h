@@ -49,6 +49,16 @@ static int code_foreign(uint64_t base, const struct pgroup *g) {
     }
     return 0;
 }
+/* Some lines are in, the others are still the game's, and nothing else is there: writing the group makes it whole. */
+static int half_in(const struct pline *l, int n) {
+    int done = 0;
+    for (int i = 0; i < n; i++) {
+        int s = lines_state(&l[i], 1);
+        if (s != S_DONE && s != S_ORIG) return 0;
+        done += s == S_DONE;
+    }
+    return done && done < n;
+}
 /* A site whose bytes jump or call into the text tail. Every one can go back while the game runs: a thread still in the
    cave comes back behind the site, or behind a 5-byte call that was a 5-byte call before (checked by
    port/check_live.py). A site where that does not hold must not lead into the text tail: its code goes in the own
