@@ -194,6 +194,7 @@ def check_asm(folder, compiled=False):
         ("gV", [1], "asm/fov_fp"),
         ("gFC", [0], "asm/freecam"),
         ("gWR", [0], "asm/weather_req"),
+        ("gLH", [0], "asm/looks_hair"),
         ("gYT", [0], "asm/yellow_tint"),
         ("gPRN", [0], "asm/prone"),
         ("gPRN", [2], "asm/prone_aim"),
