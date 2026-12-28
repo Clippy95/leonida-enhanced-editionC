@@ -1,5 +1,11 @@
 #include <assert.h>
-#include "colorfilter.h"
+#include <stdlib.h>
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-variable"
+#pragma GCC diagnostic ignored "-Wunused-function"
+#include "colorlooks.h"
+#include "patches.h"
+#pragma GCC diagnostic pop
 
 /* Small synthetic game tables. Only the ranges used by the filter exist. */
 static uint8_t tables[0x30], slot[9], objects[0x200], params[256];
@@ -38,6 +44,7 @@ static void put(uint64_t a, uint64_t v) { assert(!wr(NULL, a, &v, 8)); }
 static void check_fields(const char *path) {
     static const struct { uint32_t id, hash; } fields[] = {
         {CF_SATURATION, 0x66c4fcf2}, {CF_TINT_R, 0x74ca0a02}, {CF_TINT_G, 0x78d211b2}, {CF_TINT_B, 0x8ab3b575},
+        {CF_SHIFT_R, 0xeb31d648}, {CF_SHIFT_G, 0x933ea663}, {CF_SHIFT_B, 0xd086a0f6},
         {CF_PHOTO_GRADE, 0xa67d2b83}, {CF_PHOTO_SATURATION, 0x616ca4b3}, {CF_PHOTO_CONTRAST, 0x9614c2d5},
     };
     static const struct { uint32_t tail, table, count; } versions[] = {{0x8EC92CC, 0x9da7920, 1412}, {0x8F692DC, 0x9e48870, 1407}};
@@ -52,11 +59,39 @@ static void check_fields(const char *path) {
         for (uint32_t i = 0; i < versions[v].count; i++) hits += def[i][1] == fields[k].hash;
         assert(hits == 1 && fields[k].id < versions[v].count && def[fields[k].id][0] == fields[k].id && def[fields[k].id][1] == fields[k].hash);
     }
-    puts("All seven colour field numbers match the game's definitions");
+    puts("All ten colour field numbers match the game's definitions");
+}
+
+/* The looks: a saved number keeps its look, the row in the tab offers and names exactly these, and every list fits the host. */
+static void check_looks(void) {
+    static const char *const SAVED[] = { "Off", "Vice Neon", "Miami Pink", "Mexico Filter", "Golden Hour", "Synthwave", "Noir", "Old Film", "Night Vision", "Bleach",
+        "Cold Blue", "Matrix", "Vivid", "Deep Black", "Teal and Orange", "Faded 80s", "Sepia", "Clear Day" };
+    static uint8_t tab[0x10000], b[2048];
+    uint32_t most = 0;
+    assert(CF_N == (int)(sizeof SAVED / sizeof *SAVED));
+    for (size_t i = 0; i < sizeof g_names / sizeof g_names[0]; i++) {
+        const struct pline *l = &g_names[i];
+        if (l->rva < 0xE800000 || l->rva + l->n > 0xE810000) continue;
+        for (uint32_t k = 0; k < l->n; k++) { char h[3] = { l->new_[2 * k], l->new_[2 * k + 1], 0 }; b[k] = (uint8_t)strtoul(h, NULL, 16); }
+        memcpy(tab + (l->rva - 0xE800000), b, l->n);
+    }
+    memcpy(&most, tab + (OWNTOG_TITLE_15 - 0xE800000) + 28, 4);
+    assert(most == (uint32_t)CF_N - 1);
+    const char *text = NULL;
+    for (size_t k = 0; k + 16 < sizeof tab; k++) if (!memcmp(tab + k, "0 Off, 1 Vice", 13)) { assert(!text); text = (const char *)tab + k; }
+    assert(text);
+    for (int i = 0; i < CF_N; i++) {
+        const struct cf_preset *p = &CF_PRESETS[i];
+        char name[64]; snprintf(name, sizeof name, "%d %s", i, p->name);
+        assert(!strcmp(p->name, SAVED[i]) && strstr(text, name) && p->def_strength <= 10);
+        assert((p->kind == CF_VARS) == (p->nvars > 0) && (p->kind == CF_VARS || !i) == !p->hash && p->nvars <= CF_HOST_MAX);
+        for (int k = 0; k < p->nvars; k++) for (int j = 0; j < k; j++) assert(p->vars[k].var != p->vars[j].var);
+    }
 }
 
 int main(int argc, char **argv) {
     if (argc > 1) check_fields(argv[1]);
+    check_looks();
     const struct cf_mem m = {rd, wr, NULL, 0};
     const struct cf_prm tint = {CF_TINT_R, 0.4f, 0.8f};
     const struct cf_preset presets[] = {

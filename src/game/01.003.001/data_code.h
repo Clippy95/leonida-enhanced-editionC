@@ -26,6 +26,7 @@
 enum {
     CF_SATURATION = 659,
     CF_TINT_R = 684, CF_TINT_G = 685, CF_TINT_B = 686,
+    CF_SHIFT_R = 688, CF_SHIFT_G = 689, CF_SHIFT_B = 690,
     CF_PHOTO_GRADE = 989, CF_PHOTO_SATURATION = 1008, CF_PHOTO_CONTRAST = 1012
 };
 #define GAME_SETTINGS      0xE68BC40u   /* u64 -> object, +8 the settings the menu edits */

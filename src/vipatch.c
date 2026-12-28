@@ -948,28 +948,7 @@ static void gy_tick(void) {
 #define CFROW_VAL_0   OWNTOG_VAL_15
 #define CFROW_TITLE_1 OWNTOG_TITLE_16
 #define CFROW_VAL_1   OWNTOG_VAL_16
-/* Color filter presets: row value = index, 0 = Off. hash = joaat of the game's timecycle modifier name */
-/* own presets (CF_VARS, colorfilter.h): {var, value, value B} lists put on the host modifier */
-#define CF_NV(a) (uint8_t)(sizeof a / sizeof a[0])
-static const struct cf_prm CF_V_MEXICO[] = { {CF_TINT_R, 1.0f, 0}, {CF_TINT_G, 0.6f, 0}, {CF_TINT_B, 0.2f, 0}, {CF_SATURATION, 0.8f, 0} };
-static const struct cf_prm CF_V_BLEACH[] = { {CF_PHOTO_GRADE, 1.0f, 1.0f}, {CF_PHOTO_SATURATION, 0.4f, 0}, {CF_PHOTO_CONTRAST, 1.4f, 0} };
-static const struct cf_prm CF_V_COLD[] = { {CF_TINT_R, 0.5f, 0}, {CF_TINT_G, 0.75f, 0}, {CF_TINT_B, 1.0f, 0}, {CF_SATURATION, 0.8f, 0} };
-static const struct cf_prm CF_V_MATRIX[] = { {CF_TINT_R, 0.6f, 0}, {CF_TINT_G, 1.0f, 0}, {CF_TINT_B, 0.6f, 0}, {CF_PHOTO_GRADE, 1.0f, 1.0f}, {CF_PHOTO_CONTRAST, 1.2f, 0} };
-static const struct cf_preset CF_PRESETS[] = {
-  { "Off", CF_GAME, 0, 0, NULL, 0 },
-  { "Vice Neon", CF_GAME, 0x31ff0742u, 10, NULL, 0 },
-  { "Miami Pink", CF_GAME, 0x1ed22753u, 8, NULL, 0 },
-  { "Mexico Filter", CF_VARS, 0, 10, CF_V_MEXICO, CF_NV(CF_V_MEXICO) },
-  { "Golden Hour", CF_GAME, 0xbe2a1262u, 10, NULL, 0 },
-  { "Synthwave", CF_GAME, 0x4c573bf2u, 10, NULL, 0 },
-  { "Noir", CF_GAME, 0x4d59e4ecu, 10, NULL, 0 },
-  { "Old Film", CF_GAME, 0x01057e68u, 10, NULL, 0 },
-  { "Night Vision", CF_GAME, 0xcbb5568au, 10, NULL, 0 },
-  { "Bleach", CF_VARS, 0, 10, CF_V_BLEACH, CF_NV(CF_V_BLEACH) },
-  { "Cold Blue", CF_VARS, 0, 10, CF_V_COLD, CF_NV(CF_V_COLD) },
-  { "Matrix", CF_VARS, 0, 10, CF_V_MATRIX, CF_NV(CF_V_MATRIX) },
-};
-#define CF_N (int)(sizeof CF_PRESETS / sizeof CF_PRESETS[0])
+#include "colorlooks.h"
 /* ---- Color filter rows (LEONIDA tab, payload only): one of the game's own timecycle modifiers as a live color look,
    through the per-frame override slot. Steps aside while the game holds the slot (colorfilter.h). */
 #define CFCFG DIR_ "/colorfilter.txt"
