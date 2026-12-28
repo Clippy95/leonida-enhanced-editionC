@@ -50,7 +50,8 @@ static int cfg_set(const char *name, int v) { stored = v; return cfg_index(name)
 static char last_note[512];
 static unsigned char mem[0x800];
 static void (*between_reads)(void);                            /* the game side runs between two reads of the payload */
-static void lg(const char *f, ...) { (void)f; }
+static char said[256]; static int lines;                       /* the log's lines about a press */
+static void lg(const char *f, ...) { char b[256]; va_list a; va_start(a, f); vsnprintf(b, sizeof b, f, a); va_end(a); if (strstr(b, "pressed")) { strcpy(said, b); lines++; } }
 static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(last_note, sizeof last_note, f, a); va_end(a); notes++; }
 static int live_get(const char *name) { assert(!strcmp(name, "No clothing")); return row; }
 static void (*before_off)(void);                               /* the game side runs just before the row's sites go back */
@@ -60,7 +61,10 @@ static int live_set(const char *name, int v) {
     row = v;
     return 0;
 }
+#define PAD0_HELD 0x5000u
+static uint32_t held;
 static int phys_rw(uint64_t a, void *p, size_t n, int wr) {
+    if (a == g_base + PAD0_HELD) { assert(n == 4 && !wr); memcpy(p, &held, 4); return 0; }
     uint64_t off = a - g_base - 0xE813000u;
     assert(off < sizeof mem && n <= sizeof mem - off);
     if (game_down) return -1;
@@ -69,6 +73,9 @@ static int phys_rw(uint64_t a, void *p, size_t n, int wr) {
     return 0;
 }
 static void check_ran(const char *name, uint32_t count) { (void)name; (void)count; }
+enum { CHECK_OK = 1 };
+static char value[96];
+static void check_value(const char *name, int ok, const char *f, ...) { (void)name; assert(ok == CHECK_OK); va_list a; va_start(a, f); vsnprintf(value, sizeof value, f, a); va_end(a); }
 #include NC_SOURCE
 
 #define G ((struct ncst *)mem)
@@ -275,11 +282,27 @@ static void ticking(void) {
     nc_tick();
     assert(row == 0);
 }
+/* the log says why a press did nothing: once for each reason in a row, with the row off too */
+static void a_press_for_nothing(void) {
+    row = 1; new_game(); nc_tick(); lines = 0;
+    for (uint32_t why = 1; why < sizeof NC_WHY / sizeof NC_WHY[0]; why++) {
+        G->why = why; nc_tick(); nc_tick();
+        assert(lines == (int)why && strstr(said, NC_WHY[why]));
+    }
+    G->why = 0; G->pressed = 3; nc_tick(); assert(lines == 5 && !strcmp(value, "R3 + D-pad Up taken 3 times"));
+    G->why = 2; nc_tick(); assert(lines == 6);
+    held = 0x1400; nc_pad(); assert(lines == 6);               /* the row is on: the game side says it */
+    row = 0; held = 0x400; nc_pad(); held = 0x1000; nc_pad(); assert(lines == 6);
+    held = 0x9400; nc_pad(); nc_pad(); assert(lines == 7 && strstr(said, "the row is off"));
+    row = 1; nc_tick(); row = -1; nc_pad(); assert(lines == 8 && strstr(said, "not in the game"));
+    held = 0;
+}
 
 int main(void) {
     fill();
     writing();
     ticking();
+    a_press_for_nothing();
     reading();
     puts("clothes.txt: round trip, garbage, oversized, cut off, failed writes, torn lists, row off");
     return 0;

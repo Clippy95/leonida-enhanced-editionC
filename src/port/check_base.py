@@ -33,6 +33,7 @@ KNOWN = {
     0x00572BD4: "the hash of a name (fov_fp.asm)", 0x06210773: "an item's number, the Vitality Manifestick (stick_ask.asm)",
     0x05E47CA6: "undress.c's list of names, read as code", 0x0DBA8E88: "the same list, across two names",
 }
+NOP8 = 0x841F0F                  # the compiler's nop of 8 bytes between two functions, read as a number
 GROUP = re.compile(r"struct pline (\w+)\[\] = \{(.*?)\n\};", re.S)
 HEX = re.compile(r'\b(\w+_HEX)(?:\[\] =)? "([0-9a-f]+)"')
 BYTES = re.compile(r"uint8_t (\w+)\[\d*\] = \{([^}]*)\}")
@@ -107,7 +108,7 @@ def check(folder):
                     moved += 1
                     if group != "g_names" or not BASE <= value < BASE + OWN[1]:
                         errs.append(f"{group}: {at + o:#x} is in g_names_ptrs, but {value:#x} is no address")
-                elif BASE <= value < BASE + OWN[1] and at + o not in keys:
+                elif BASE <= value < BASE + OWN[1] and value != NOP8 and at + o not in keys:
                     errs.append(f"{group}: {at + o:#x} holds {value:#x}: an address that is not in g_names_ptrs")
         code += [(group, at, data) for at, data in joined(r for r in rows if group != "g_names" or r[0] not in tables)]
     if moved != len(listed):

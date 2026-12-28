@@ -35,6 +35,7 @@ static int wsr_set(int v) { (void)v; return -1; }
 #endif
 #if !HAS_CLOTHES
 static void nc_new_game(void) {}
+static void nc_pad(void) {}
 static void nc_tick(void) {}
 static int ncr_get(void) { return -1; }
 static int ncr_set(int v) { (void)v; return -1; }

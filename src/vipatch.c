@@ -1682,6 +1682,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
             if (g_ca.drive && now_ms() < pad_at) continue;         /* the 50 ms ticks keep their own clock */
             pad_at = now_ms() + 50;
             if (IS_HERE(gCA)) ca_tick();
+            nc_pad();
             if (g_tab_ready && IS_HERE(gCFS) && now_ms() >= cf_at) { cf_at = now_ms() + 100; cf_tick(); }
             if (!g_stations_ready) continue;
             /* LEONIDA > Radio > Radio Volume row -> player "vol N": every 50 ms, so quick presses come one step at a time (#278) */
