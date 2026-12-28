@@ -189,9 +189,20 @@ int main(void) {
         assert(!gmr_set(0) && !gmr_get()); g_play_s = 5; gym_tick();
         for (int w = 0; w < 2; w++) put64(g_rec[w] + 0x70, list[w]);
         g_play_s = 10; gym_tick(); for (int w = 0; w < 2; w++) for (uint32_t k = 0; k < GYM_BOTH; k++) assert(end_of(w, k) == g_now + 72 * HOUR);
-        for (int w = 0; w < 2; w++) timer_set(w, 0, g_now + GYM_FAR);        /* once: after that off only reads */
-        g_play_s = 15; keep(); gym_tick(); assert(!changed());
+        g_play_s = 15; keep(); gym_tick(); assert(!changed());               /* and then off only reads */
     }
+    /* off in one game, before a save was loaded; the next game loads that save, made with the row on: its timers go back, and the game's own loss is there again.
+       The same for another such save in the same game. What is left of the year does not matter, and the game's longest own window stays. */
+    for (int left = 330; left > 30; left -= 100) {
+        new_game(); for (int w = 0; w < 2; w++) for (uint32_t k = 0; k < GYM_BOTH; k++) timer_set(w, k, g_now + left * GYM_DAY);
+        for (int save = 0; save < 2; save++) {
+            timer_set(save, 1, g_now + 200 * GYM_DAY); timer_set(save, 3, g_now + 16 * HOUR); g_play_s = 5; gym_tick();
+            for (int w = 0; w < 2; w++) for (uint32_t k = 0; k < GYM_BOTH; k++) assert(end_of(w, k) == g_now + 72 * HOUR);
+            assert(end_of(save, 3) == g_now + 16 * HOUR);
+        }
+        play(4); assert(get32(skill(0, GYM_CARDIO) + SESSIONS) == 0);
+    }
+    new_game(); timer_set(0, 0, g_now + 120 * HOUR); keep(); gym_tick(); assert(!changed());
     /* what is not as we know it is not touched, on or off, and the log says so */
     for (int bad = 0; bad < 13; bad++) {
         new_game();

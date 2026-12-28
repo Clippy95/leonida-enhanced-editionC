@@ -3,7 +3,8 @@
    the one of strength or cardio has run out, a training session is lost, and below zero sessions a level. It then sets the timer anew, 48 to 120
    hours ahead. Here the end is moved a year ahead instead: scripts skip hours and days at once, and the script looks only after the skip.
    Only a timer that is in the list is moved. The script takes it out when a level is reached and puts it back after the cooldown. Levels, sessions
-   and all other timers stay the game's. Off: the two get 72 hours from now, so nothing of the row stays. */
+   and all other timers stay the game's. Off: any timer that far ahead gets 72 hours from now, whenever one is seen, so that a save made with the row on
+   and loaded later loses the pause too. */
 #ifndef LEONIDA_WORKOUT_H
 #define LEONIDA_WORKOUT_H
 
@@ -26,7 +27,7 @@ struct gym {
     uint64_t at[GYM_BOTH];                               /* the timer in the game, 0 = not in the list */
     int32_t end[GYM_BOTH];
 };
-static struct { int known[2]; struct gym last[2]; int back[2]; } g_gym;   /* this game: for the log; the row went off, and this one's timers wait for it */
+static struct { int known[2]; struct gym last[2]; } g_gym;   /* this game, for the log */
 
 static int gym_ptr(uint64_t at, uint64_t *p) { return phys_rw(at, p, 8, 0) || *p < 0x10000 || *p >> 47 ? -1 : 0; }
 /* A script object by its reference: the pool in bits 0 to 3, the slot in bits 4 to 19. The top byte of a slot counts its users. */
@@ -97,17 +98,12 @@ static int gym_move(int who, int on) {
     return r;
 }
 static int gmr_get(void) { int i = cfg_index("No workout"); return i < 0 ? -1 : g_on[i]; }
-/* The switch is taken in any case. A record that cannot be read now (no save loaded, one of the two not in the story yet) follows in gym_tick, each
-   on its own: on as long as the row is on, off once (g_gym.back). */
+/* The switch is taken in any case. A record that cannot be read now (no save loaded, one of the two not in the story yet) follows in gym_tick. */
 static int gmr_set(int v) {
     int i = cfg_index("No workout"), bad = 0;
     if (i < 0) return -1;
     g_on[i] = v;
-    for (int who = 0; who < 2; who++) {
-        int r = gym_move(who, v);
-        bad += r != 0;
-        g_gym.back[who] = !v && (r || !g_play_s);
-    }
+    for (int who = 0; who < 2; who++) bad += gym_move(who, v) != 0;
     if (bad) lg("No Workout row: the training of %s cannot be read now: looked at again in the game", bad == 2 ? "both" : "one of them");
     return 0;
 }
@@ -116,7 +112,7 @@ static const char *gym_left(const struct gym *g, int k, int32_t now, char *b, si
     if (g->at[k]) snprintf(b, n, "%d h left", (g->end[k] - now) / GYM_HOUR); else snprintf(b, n, "no timer");
     return b;
 }
-/* Every few seconds in the game. With the row off it only reads, but for timers that still wait to go back: what they lost or gained is in the log either way. */
+/* Every few seconds in the game. What they lost or gained is in the log with the row off too. */
 static void gym_tick(void) {
     int32_t now;
     int on = gmr_get() == 1, bad = 0, held = 0;
@@ -124,8 +120,7 @@ static void gym_tick(void) {
     for (int who = 0; who < 2; who++) {
         struct gym g, *l = &g_gym.last[who];
         char s[24], c[24];
-        if (!on && g_gym.back[who] && !gym_move(who, 0)) g_gym.back[who] = 0;
-        if ((on && gym_move(who, 1)) || gym_now(&now) || gym_read(who, &g)) { bad++; continue; }
+        if (gym_move(who, on) || gym_now(&now) || gym_read(who, &g)) { bad++; continue; }
         if (!g_gym.known[who] || memcmp(g.level, l->level, sizeof g.level) || memcmp(g.sessions, l->sessions, sizeof g.sessions))
             lg("Training: %s strength level %d, session %d, %s; cardio level %d, session %d, %s", GYM_WHO[who].name,
                g.level[GYM_STRENGTH] + 1, g.sessions[GYM_STRENGTH], gym_left(&g, GYM_STRENGTH, now, s, sizeof s),
