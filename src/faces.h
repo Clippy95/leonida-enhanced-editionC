@@ -1,7 +1,7 @@
 /* Jason's Look and Lucia's Look rows: each is drawn with the face of another grown-up character of the story. Data only. Included by vipatch.c.
    The game keeps lists of body pieces. A record says what a piece number draws: model, skin picture, head file. All these people share one body
    model, skeleton and way to walk, so a few numbers in the records of Jason's or Lucia's own pieces give the other head, eyes, brows, lashes and
-   first hair. They stay themselves for the story and in a save, which holds piece numbers only. The skin of the body stays theirs too: with Vicky's
+   first hair. They stay themselves for the story and in a save, which holds piece numbers only. The skin of the body stays theirs too: with Vicki's
    there was a hard edge at the neck. Lucia has two head pieces with the same head, one for a set of clothes of its own. Jason's second one is left
    out, because another person has it too, and so is his beard. His brows and lashes are shared with a few people, who change with him.
    The game reads a record when it builds somebody: at a load and at a change of clothes. Nothing is written unless all numbers are known. */

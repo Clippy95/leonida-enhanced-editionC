@@ -166,7 +166,7 @@ ROWS = [
      "0 = Off, 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie. Gives Jason that face. He stays Jason in the story and in your save. "
      "You see it after a load or a change of clothes.", "world", 0x3DE, 5),
     (57, "vip_lucia_look", "Lucia's Look",
-     "0 = Off, 1 = Mandy, 2 = Vicky, 3 = Andrea. Gives Lucia that face. She stays Lucia in the story and in your save. "
+     "0 = Off, 1 = Mandy, 2 = Vicki, 3 = Andrea. Gives Lucia that face. She stays Lucia in the story and in your save. "
      "You see it after a load or a change of clothes.", "world", 0x3DD, 3),
     (61, "vip_more_map_markers", "More Map Markers",
      f"Up to {MARKERS} markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work "

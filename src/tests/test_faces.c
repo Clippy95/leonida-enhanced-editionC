@@ -172,7 +172,7 @@ int main(void) {
         { "Donnie", 0xb6f15e34a80edfd4ull },
         { "Lucia", 0xbef5d82a6b3fbadfull },
         { "Mandy", 0xdaa5d4a32f9fc3deull },
-        { "Vicky", 0xa83477db47316f89ull },
+        { "Vicki", 0xa83477db47316f89ull },
         { "Andrea", 0x3853a3b37bb259ddull },
     };
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
