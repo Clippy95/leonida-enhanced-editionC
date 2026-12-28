@@ -30,7 +30,7 @@
 enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };
 static uint8_t *image, heap[HEAP_SIZE];
 static uint64_t g_base = BASE, g_cr3 = 1;
-static int g_on[64], g_cfg[64], g_own = 1, g_own_pending, g_40_wait, read_ms, notes, g_found_running, unread;
+static int g_on[N_GROUPS], g_cfg[N_GROUPS], g_own = 1, g_own_pending, g_40_wait, read_ms, notes, g_found_running, unread;
 static const char *g_hz_off, *g_uc_off;
 static int rate = -1, at120;                                    /* frame_rate.h: the group chosen, 120 Hz on */
 static int rate_chosen(void) { return rate; }
@@ -251,7 +251,7 @@ int main(void) {
     FRESH(); put(mb, 1); g_on[mb] = 0; check_all(); assert(NO_FAULT() && has("CHECK No Motion Blur: wanted off, 1 of 1 still in from before"));
     g_on[mb] = 1; look_tick(); g_on[mb] = 0; logged[0] = 0; check_all(); assert(has("CHECK No Motion Blur: wanted off, WRONG"));   /* this run had it on */
     FRESH(); image[gMB[0].rva] ^= 0x5A; check_all(); assert(NO_FAULT() && has("No Motion Blur: wanted off, and 1 of 1 places hold neither"));
-    FRESH(); g_guard_told = 1ull << nv; check_all(); assert(NO_FAULT() && has("CHECK No Vignette: off, another mod wrote")); g_guard_told = 0;
+    FRESH(); g_guard_told[nv] = 1; check_all(); assert(NO_FAULT() && has("CHECK No Vignette: off, another mod wrote")); g_guard_told[nv] = 0;
     FRESH(); g_on[tab_at] = 1; check_left("Unlock hidden settings", "another tab"); check_all();
     assert(NO_FAULT() && has("CHECK Unlock hidden settings: wanted on, left out (another tab)"));
     logged[0] = 0; put(tab_at, 1); check_all(); assert(NO_FAULT() && !has("another tab"));

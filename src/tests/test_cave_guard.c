@@ -23,7 +23,7 @@
 enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };
 static uint8_t *image;
 static uint64_t g_base;
-static int g_on[64], stopped, stops, notes;
+static int g_on[N_GROUPS], stopped, stops, notes;
 static char last_note[512], last_log[512];
 static void lg(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(last_log, sizeof last_log, f, a); va_end(a); }
 static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(last_note, sizeof last_note, f, a); va_end(a); notes++; }
@@ -71,7 +71,7 @@ static void fresh(void) {
     for (int i = 0; i < N; i++) for (int k = 0; k < GROUPS[i].n; k++) line_put(&GROUPS[i].l[k], 0);
     memset(g_on, 0, sizeof g_on);
     memset(image + TEXT_TAIL_LO, 0, TEXT_TAIL_HI - TEXT_TAIL_LO);
-    stops = notes = 0; g_guard_told = 0;
+    stops = notes = 0; memset(g_guard_told, 0, sizeof g_guard_told);
 }
 static void put(int gi) { g_on[gi] = 1; for (int k = 0; k < GROUPS[gi].n; k++) line_put(&GROUPS[gi].l[k], 1); }
 

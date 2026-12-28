@@ -18,7 +18,6 @@
 #include "colorfilter.h"
 #include "patches.h"
 #include "this_build.h"
-#define N_GROUPS (int)(sizeof GROUPS / sizeof GROUPS[0])
 #define OWN_RVA   0xE800000u
 #define OWN_MARK  0xE83F200u
 #define OWN_MAGIC 0x4b4f4b434f4c424full

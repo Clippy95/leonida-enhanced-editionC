@@ -44,10 +44,9 @@
    screen, mount saves) has happened */
 static int g_late;
 /* ------------------------------------------------------------ config: /data/leonida-ee/settings.txt */
-static int g_on[64];                 /* the settings this game was patched with */
-static int g_cfg[64];                /* what settings.txt holds, i.e. the next game start (LEONIDA rows keep it) */
+static int g_on[N_GROUPS];               /* the settings this game was patched with */
+static int g_cfg[N_GROUPS];              /* what settings.txt holds, i.e. the next game start (LEONIDA rows keep it) */
 static int64_t g_cfg_mtime = -1, g_cfg_size = -1;   /* settings.txt's mtime and size when g_cfg was last read (cfg_follow) */
-_Static_assert(sizeof GROUPS / sizeof GROUPS[0] <= 64, "g_on, seen and st hold 64 groups");
 /* one settings.txt line: the group index and its value; -1 = no setting, -2 = a dropped VI-Patch feature, -3 = unknown
    (*k then names it) */
 static int cfg_line(char *b, int n, int *val, const char **k) {
@@ -93,7 +92,7 @@ static void load_config(int n) {
         lg("no config: wrote defaults to " CFG);
         return;
     }
-    char b[256]; int seen[64] = {0}, lastnl = 1;
+    char b[256]; int seen[N_GROUPS] = {0}, lastnl = 1;
     while (fgets(b, sizeof b, f)) {
         size_t bl = strlen(b); lastnl = bl && b[bl - 1] == '\n';
         const char *k; int v = 0, i = cfg_line(b, n, &v, &k);
@@ -1626,7 +1625,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
     mk_new_game();
     ca_reset();
     look_new_game();
-    g_guard_told = 0;
+    memset(g_guard_told, 0, sizeof g_guard_told);
     for (;;) {
         int64_t t0 = now_ms();
         if (find_gta() != g_pid || proc_cr3(g_pid) != g_cr3) break;

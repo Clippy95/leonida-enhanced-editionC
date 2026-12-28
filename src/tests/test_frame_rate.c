@@ -23,12 +23,11 @@
 #define HAS_DATA_LOOK 0
 #endif
 
-#define N_GROUPS (int)(sizeof GROUPS / sizeof GROUPS[0])
 enum { S_ORIG, S_DONE, S_MIXED, S_FAIL };
 static uint8_t *image;
 static uint64_t g_base = 0x400000, g_cr3 = 1, cr3_now = 1;
 static pid_t g_pid = 1;
-static int g_on[64], stopped, no_stop, notes, writes;
+static int g_on[N_GROUPS], stopped, no_stop, notes, writes;
 static uint32_t write_fails, unread;                           /* a place where that goes wrong */
 static int64_t clock_ms;
 static char logged[1 << 16], note[1024];
@@ -84,7 +83,7 @@ static int in_own(const struct pgroup *g) { (void)g; return 0; }
 static void uc_look(void) {}
 #include "frame_rate.h"
 #include "code_wait.h"
-static int g_cfg[64], g_only_tab;
+static int g_cfg[N_GROUPS], g_only_tab;
 static const struct { const char *name; int cfg; } TOG[] = { { "Skip intro logos", 1 } };                     /* the rows as in vipatch.c */
 static const struct { const char *cfg[2]; int (*get)(void); } OROWS[] = { { { "60 FPS", "40 FPS" }, NULL }, { { "120 Hz" }, NULL } };
 #define NTOG 1

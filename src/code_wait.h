@@ -4,8 +4,8 @@
 
 #define FOREIGN_MS 1000   /* the code of a game that has just started is in after 0.3 s at most (seen on our console) */
 struct code_wait {
-    int st[64];                    /* the state of every option that is on */
-    uint32_t taken[64];            /* a cave with another mod's code: it will not change, so nothing waits for it */
+    int st[N_GROUPS];              /* the state of every option that is on */
+    uint32_t taken[N_GROUPS];      /* a cave with another mod's code: it will not change, so nothing waits for it */
     int close, close_rc;           /* Close game fix: its group index once written in here, apply result */
     int64_t close_age;             /* and the game's age then */
 };

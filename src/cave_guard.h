@@ -82,7 +82,7 @@ static void taken_tell(void) {
     g_taken[0] = 0;
 }
 
-static unsigned long long g_guard_told;   /* groups the player was told about this game (one bit per GROUPS index) */
+static uint8_t g_guard_told[N_GROUPS];     /* the player was told about this option in this game */
 static void guard_group(int gi) {
     const struct pgroup *g = &GROUPS[gi];
     uint32_t lost = 0;
@@ -101,8 +101,8 @@ static void guard_group(int gi) {
     if (!failed && g->l == gNB && nb_force(0)) lg("No Bloom: its shared lines could not be taken out");
     int on = g_on[gi];
     if (!failed) g_on[gi] = 0;
-    if (g_guard_told >> gi & 1) return;
-    g_guard_told |= 1ull << gi;
+    if (g_guard_told[gi]) return;
+    g_guard_told[gi] = 1;
     lg("%s: another mod wrote over its code at rva %x: %d hook(s) %s", g->name, lost, sites, failed ? "NOT taken out" : "taken out");
     if (on) notify("%s off: another mod (a cheat?) wrote over its code. Restart GTA VI to use it again.", g->name);
 }

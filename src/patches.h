@@ -103,6 +103,7 @@ static const struct pgroup GROUPS[] = {
   {"Ultrawide 32:9", 0, LINES(gW32)},
   {"FOV", 1, LINES(gV)},
 };
+#define N_GROUPS (int)(sizeof GROUPS / sizeof GROUPS[0])
 
 /* 1 = this version of the game has it: its lines, or the payload's data work */
 static int supported_setting(const struct pgroup *g) { return g->n ? IS_HERE(g->l) : !g->l; }

@@ -9,7 +9,6 @@ static const struct { const char *name; const struct pline *l; int n; } LOOK_MOR
     { "120 Hz pacing", ROW_LINES(gHZK) }, { "Color filter", ROW_LINES(gCFS) }, { "Dismemberment", ROW_LINES(gDM) },
     { "Weather and Time of Day", ROW_LINES(gWR) }, { "Season", ROW_LINES(gSE) }, { "Looks' own hair", ROW_LINES(gLH) },
 };
-#define N_GROUPS (int)(sizeof GROUPS / sizeof GROUPS[0])
 #define NMORE (int)(sizeof LOOK_MORE / sizeof LOOK_MORE[0])
 static int line_of_ours(uint64_t base, const struct pline *l, const uint8_t *cur) {   /* another option's bytes for the same place */
     static uint8_t b[2048];
@@ -230,7 +229,7 @@ static int is_on(const char *name) { int i = cfg_index(name); return i >= 0 && g
 static int ck_wanted(int i) {          /* Menu Music on Radio puts the lines of Off in too */
     return g_on[i] || (GROUPS[i].l == gMM && is_on("Menu music radio"));
 }
-static uint8_t g_was_on[64];           /* on at some time in this game: this payload run put it in */
+static uint8_t g_was_on[N_GROUPS];     /* on at some time in this game: this payload run put it in */
 static int g_uw_start;                 /* Ultrawide was on when the game was patched, so the FOV lines were left out */
 static void look_on(void) { for (int i = 0; i < N_GROUPS; i++) g_was_on[i] |= ck_wanted(i) != 0; }
 /* Two choices of one row, both on in settings.txt: the first one goes in, and this one stays out for it. The tab never writes both. */
@@ -270,7 +269,7 @@ static struct {
     int i, k;                          /* the option (or note) and its line */
     int ours, game, other, in_block; uint32_t at;
     int off, off_bad, rounds; int64_t longest;
-    int on[64], waits;                 /* the settings when the option's first line was read */
+    int on[N_GROUPS], waits;           /* the settings when the option's first line was read */
 } g_ck;
 static int ck_waits(void) { return g_own_pending * 2 + g_40_wait; }
 static void ck_option(int i) {
@@ -315,7 +314,7 @@ static void ck_say(void) {             /* all lines of an option are read */
         return;
     }
     g_ck.off++;
-    if (g_guard_told >> i & 1) { lg("CHECK %s: off, another mod wrote over its code", g->name); return; }
+    if (g_guard_told[i]) { lg("CHECK %s: off, another mod wrote over its code", g->name); return; }
     if (game == g->n) {
         if (*ck_next(i)) lg("CHECK %s: off in this game%s", g->name, ck_next(i));
         return;
