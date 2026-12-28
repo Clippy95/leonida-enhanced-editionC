@@ -9,6 +9,7 @@
 #include "data_radio.h"
 #include "data_clothes.h"
 #include "data_cash.h"
+#include "face_numbers.h"
 
 struct pgroup { const char *name; int def; int n; const struct pline *l; };
 #define N_LINES(l) (int)(sizeof l / sizeof l[0])
@@ -17,6 +18,12 @@ struct pgroup { const char *name; int def; int n; const struct pline *l; };
 /* a setting the payload does with data alone, without code bytes: no lines */
 static const struct pline NOT_HERE[] = LEFT_OUT;
 #define PAYLOAD_DATA(here) 0, (here) ? NULL : NOT_HERE
+
+/* the settings of Jason's Look and Lucia's Look (faces.h), one for each face */
+#define JASON_AS(name, ...) "Jason as " name,
+#define LUCIA_AS(name, ...) "Lucia as " name,
+#define JASON_SETTING(name, ...) {"Jason as " name, 0, PAYLOAD_DATA(HAS_WORLD)},
+#define LUCIA_SETTING(name, ...) {"Lucia as " name, 0, PAYLOAD_DATA(HAS_WORLD)},
 
 /* Groups the code takes apart by line number: a version has them in this shape or not at all. */
 #define IN_SHAPE(l) (N_LINES(l) != N_LINES(NOT_HERE))
@@ -73,8 +80,8 @@ static const struct pgroup GROUPS[] = {
   {"No criminal profile", 0, LINES(gNCP)},
   {"No relationship loss", 0, LINES(gRL)},
   {"No workout", 0, PAYLOAD_DATA(HAS_WORLD)},
-  {"Lucia as Mandy", 0, PAYLOAD_DATA(HAS_WORLD)},
-  {"Lucia as Vicky", 0, PAYLOAD_DATA(HAS_WORLD)},
+  LUCIA_FACES(LUCIA_SETTING)
+  JASON_FACES(JASON_SETTING)
   {"More map markers", 0, LINES(gMK)},
   {"First person sights", 0, LINES(gSI)},
   {"Offline Store notice", 0, LINES(gSN)},

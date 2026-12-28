@@ -1,0 +1,280 @@
+/* needs: HAS_WORLD */
+/* Jason's Look and Lucia's Look: a piece list of the game on the PC, laid out as in both versions, and the game's own way to build the two from it.
+   What is seen of them with the row off, on and switched, at the first load and later, and what faces.h does with a list that is not as we know it. */
+#define _GNU_SOURCE
+#include <assert.h>
+#include <stdarg.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <strings.h>
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-function"
+#pragma GCC diagnostic ignored "-Wunused-variable"
+#include "patches.h"
+#pragma GCC diagnostic pop
+
+/* ---- the game's memory */
+static struct { uint64_t at; uint8_t b[0x4000]; } g_mem[4];
+static const uint64_t g_base = 0x7000000, LISTS = 0x20000000, TABLE = 0x21000000, RECORDS = 0x22000000;
+static int g_writes, g_reads, g_stopped, g_dead, g_fail_at, g_fail_how;
+static uint8_t *mem(uint64_t a, size_t n) {
+    for (int i = 0; i < 4; i++) if (a >= g_mem[i].at && a + n <= g_mem[i].at + sizeof g_mem[i].b) return g_mem[i].b + (a - g_mem[i].at);
+    return NULL;
+}
+static void put(uint64_t a, uint64_t v, size_t n) { memcpy(mem(a, n), &v, n); }
+static uint64_t get(uint64_t a, size_t n) { uint64_t v = 0; memcpy(&v, mem(a, n), n); return v; }
+
+/* ---- vipatch.c, live_code.h and log_check.h on this memory */
+static int g_on[16];
+static long g_play_s;
+static char logged[512], text[192], told[128]; static int verdict, said, notes; static const char *noted;
+static int phys_rw(uint64_t a, void *b, size_t n, int w) {
+    uint8_t *p = mem(a, n);
+    g_reads++;
+    if (!p || g_dead) return -1;
+    if (!w) { memcpy(b, p, n); return 0; }
+    assert(g_stopped);
+    if (++g_writes == g_fail_at) { if (g_fail_how) memcpy(p, b, n / 2); return g_fail_how ? 0 : -1; }   /* refused, or only half of it arrives */
+    memcpy(p, b, n);
+    return 0;
+}
+static const char *const CFG[] = { LUCIA_FACES(LUCIA_AS) JASON_FACES(JASON_AS) };
+static int cfg_index(const char *k) { int i = 0; while (strcmp(k, CFG[i])) assert(++i < (int)(sizeof CFG / sizeof *CFG)); return i; }
+static void (*g_between)(void);           /* what the game does between our look and the stop */
+static int g_no_stop;
+static int game_stop(void) { if (g_no_stop) return -1; if (g_between) { g_between(); g_between = NULL; } g_stopped = 1; return 0; }
+static void game_cont(void) { assert(g_stopped); g_stopped = 0; }
+static void lg(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(logged, sizeof logged, f, a); va_end(a); said++; }
+static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(told, sizeof told, f, a); va_end(a); notes++; }
+enum { CHECK_WRONG, CHECK_OK, CHECK_WAITS };
+static void check_value(const char *n, int ok, const char *f, ...) { noted = n; verdict = ok; va_list a; va_start(a, f); vsnprintf(text, sizeof text, f, a); va_end(a); }
+#include "faces.h"
+static int P;                             /* the one that is looked at: FACE_OF_JASON or FACE_OF_LUCIA */
+#define F (&FACES[P])
+#define PLACE(i) (F->place[i])
+#define VAL(i, w) (F->set[w].v[PLACE(i).n])
+#define ON(w) g_on[cfg_index(F->cfg[w])]
+
+/* ---- the game: a list of pieces, and the two as they are built from it */
+#define GROUPS_N 8
+static const uint32_t OTHER[] = { 0x144E6EE3, 0x492EEE75, 0x07D27AF3, 0x5BA5864B, 0xDA41B1AE };   /* pieces the rows have nothing to do with */
+static uint64_t record_at(int k) { return RECORDS + 0x58 * (uint64_t)k; }
+static uint64_t states_at(int k) { return RECORDS + 0x400 + 0x400 * (uint64_t)k; }
+static void list_add(uint32_t number, uint32_t index) {
+    uint32_t g = number >> 7 & (GROUPS_N - 1);
+    for (;; g = (g + 1) & (GROUPS_N - 1)) for (uint32_t i = 0; i < 16; i++) {
+        uint64_t at = TABLE + g * 0xD0;
+        if (get(at + i, 1) != 0x80) continue;
+        put(at + i, number & 0x7F, 1); put(at + 0x10 + 12 * i, number, 4); put(at + 0x14 + 12 * i, index, 4);
+        return;
+    }
+}
+static int first_record(int who) { return who == FACE_OF_LUCIA ? FACES[FACE_OF_JASON].pieces : 0; }
+static uint64_t number_of(int who, int i) {   /* where the test itself put number i */
+    const struct face_place *p = &FACES[who].place[i];
+    uint64_t s = states_at(first_record(who) + p->piece);
+    if (p->kind == FACE_FIELD) return s + 0xB8 * (uint64_t)p->state + p->key;
+    return p->kind == FACE_PICTURE ? s + 0x270 : s + 0x330 + 8 * (uint64_t)i;
+}
+static uint64_t number_at(int i) { return number_of(P, i); }
+static void own_numbers(void) {
+    for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0; i < FACES[w].places; i++) put(number_of(w, i), FACES[w].set[0].v[FACES[w].place[i].n], face_size(&FACES[w].place[i]));
+}
+static void read_files(int list) {        /* the game reads its piece file into one of its lists */
+    uint64_t l = LISTS + 0x30 * (uint64_t)list;
+    int k = 0;
+    put(g_base + FACE_LISTS, LISTS, 8); put(g_base + FACE_LISTS - 4, (uint64_t)list + 1, 4);
+    for (uint32_t g = 0; g < GROUPS_N; g++) memset(mem(TABLE + g * 0xD0, 16), 0x80, 16);
+    for (uint32_t i = 0; i < 40; i++) list_add(0x5000u + (i << 10) + (F->piece[1] & 0x3FF), 20);   /* the eyes' group is full: they are in a later one */
+    for (int w = 0; w < FACE_PLAYERS; w++) for (int n = 0; n < FACES[w].pieces; n++, k++) {
+        uint64_t r = record_at(k), s = states_at(k);
+        put(r, FACES[w].piece[n], 4); list_add(FACES[w].piece[n], (uint32_t)k);
+        put(r + 0xC, n == 4 || (n == 1 && w == FACE_OF_JASON) ? 3 : 1, 4); put(r + 0x10, s, 8);
+        put(s + 0x30, s + 0x240, 8); put(s + 0x38, 2, 2); put(s + 0x240, 0x11111111, 4); put(s + 0x248, s + 0x240, 8);
+        put(s + 0x250, 0x2633887D, 4); put(s + 0x258, s + 0x268, 8);
+    }
+    for (int i = 0; i < 5; i++, k++) { put(record_at(k), OTHER[i], 4); list_add(OTHER[i], (uint32_t)k); }
+    for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0, n[FACE_PIECES] = { 0 }; i < FACES[w].places; i++) if (FACES[w].place[i].kind == FACE_FILE) {
+        int h = first_record(w) + FACES[w].place[i].piece;
+        uint64_t e = states_at(h) + 0x280 + 0x18 * (uint64_t)++n[FACES[w].place[i].piece];
+        put(record_at(h) + 0x30, states_at(h) + 0x280, 8); put(record_at(h) + 0x38, 6, 2);
+        put(e, FACES[w].place[i].key, 4); put(e + 8, 1, 4); put(e + 0x10, number_of(w, i), 8);
+    }
+    own_numbers();
+    put(l + 0x10, RECORDS, 8); put(l + 0x18, GROUPS_N, 4); put(l + 0x20, TABLE, 8); put(l + 0x28, 1, 1);
+}
+static int g_seen;                        /* whose face the player sees; -1 = parts of two people */
+static void build(void) {             /* a load, a change of clothes */
+    assert(!g_stopped);
+    g_seen = -1;
+    for (int w = 0; w < F->sets; w++) {
+        int i = 0;
+        while (i < F->places && get(number_at(i), face_size(&PLACE(i))) == VAL(i, w)) i++;
+        if (i == F->places) g_seen = w;
+    }
+}
+static void new_game(void) {
+    memset(g_mem, 0, sizeof g_mem);
+    g_mem[0].at = (g_base + FACE_LISTS) & ~0xFFFull; g_mem[1].at = LISTS; g_mem[2].at = TABLE; g_mem[3].at = RECORDS;
+    memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_fail_at = g_no_stop = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
+    face_new_game();
+}
+static void second(int seconds) { while (seconds--) { if (g_mem[0].at && g_play_s) g_play_s++; face_tick(); for (int i = 0; i < 20; i++) face_early(); } }
+static int row(int v) {                   /* orow_tick: a switch in the tab */
+    int r = P == FACE_OF_JASON ? jar_set(v) : lur_set(v);
+    if (!r) for (int w = 1; w < F->sets; w++) ON(w) = v == w;
+    return r;
+}
+static int row_is(void) { return P == FACE_OF_JASON ? jar_get() : lur_get(); }
+static uint8_t g_was[sizeof g_mem];
+static void keep(void) { memcpy(g_was, g_mem, sizeof g_mem); }
+static int changed(void) { return memcmp(g_was, g_mem, sizeof g_mem) != 0; }
+static void playing(int list) { new_game(); read_files(list); g_play_s = 1; second(20); build(); keep(); g_writes = said = 0; }
+static void between_numbers(void) { put(number_at(4), 0x77777777, 4); }
+
+/* the tab's row and README name them as they are in face_numbers.h, with the right numbers */
+static void named(const char *file, const char *row, const char *from, const char *end) {
+    static char all[200000]; char want[256];
+    FILE *f = fopen(file, "r"); assert(f); all[fread(all, 1, sizeof all - 1, f)] = 0; fclose(f);
+    char *at = strstr(all, row), *stop = at; assert(at); for (int i = 0; i < 4 && stop; i++) stop = strchr(stop + 1, '\n');
+    int n = snprintf(want, sizeof want, "%s", from);
+    for (int w = 1; w < F->sets; w++) n += snprintf(want + n, sizeof want - (size_t)n, "%s%d = %s", w > 1 || *from ? ", " : "", w, F->set[w].name);
+    snprintf(want + n, sizeof want - (size_t)n, "%s", end);
+    char *hit = strstr(at, want); assert(hit && hit < stop);
+    if (*from) { snprintf(want, sizeof want, ", %d),\n", F->sets - 1); hit = strstr(at, want); assert(hit && hit < stop); }
+}
+
+int main(void) {
+    /* off by default; an old settings.txt of VI-Patch does not switch it on: its two names are dropped and are none of ours */
+    int found = 0;
+    for (size_t i = 0; i < sizeof GROUPS / sizeof GROUPS[0]; i++) {
+        assert(!strcasestr(GROUPS[i].name, "replaces Lucia"));
+        for (size_t k = 0; k < sizeof CFG / sizeof *CFG; k++) if (!strcmp(GROUPS[i].name, CFG[k])) { assert(!GROUPS[i].def && supported_setting(&GROUPS[i])); found++; }
+    }
+    assert(found == sizeof CFG / sizeof *CFG && found == FACES[0].sets + FACES[1].sets - 2);
+    char line[4096]; int dropped = 0;
+    FILE *f = fopen("main.c", "r"); assert(f);
+    while (fgets(line, sizeof line, f)) if (strstr(line, "DROPPED[] =")) dropped = strstr(line, "\"Mandy replaces Lucia\"") && strstr(line, "\"Vicky replaces Lucia\"") && !strstr(line, "Lucia as");
+    fclose(f); assert(dropped);
+
+    /* the numbers themselves: compared with the piece files of both versions, so a slip of the finger shows here. One sum for each face, by name */
+    static const struct { const char *name; uint64_t sum; } SUMS[] = {
+        { "Jason", 0xd3c547af9f500e20ull },
+        { "Cal", 0x8624ad8c7ff15ff8ull },
+        { "Brian", 0x767bff10d80d8e46ull },
+        { "Kent Paul", 0x841233dc13990e98ull },
+        { "Raul", 0x2f5241565c6aa450ull },
+        { "Donnie", 0xb6f15e34a80edfd4ull },
+        { "Lucia", 0xbef5d82a6b3fbadfull },
+        { "Mandy", 0xdaa5d4a32f9fc3deull },
+        { "Vicky", 0xa83477db47316f89ull },
+        { "Andrea", 0x3853a3b37bb259ddull },
+    };
+    for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
+        uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0;
+        for (int i = 0; i < FACE_NUMBERS; i++) for (int b = 0; b < 64; b += 8) sum = (sum ^ (F->set[w].v[i] >> b & 0xFF)) * 0x100000001b3ull;
+        while (k < sizeof SUMS / sizeof *SUMS && strcmp(SUMS[k].name, F->set[w].name)) k++;
+        if (k == sizeof SUMS / sizeof *SUMS || SUMS[k].sum != sum) { printf("{ \"%s\", 0x%016llxull },\n", F->set[w].name, (unsigned long long)sum); fflush(stdout); found = 0; }
+    }
+    assert(found);
+
+    for (P = 0; P < FACE_PLAYERS; P++) {
+    char row_key[40]; snprintf(row_key, sizeof row_key, "\"%s\", \"%s's Look\"", P == FACE_OF_JASON ? "vip_jason_look" : "vip_lucia_look", F->who);
+    named("port/tabrows.py", row_key, "0 = Off", ".");
+    snprintf(row_key, sizeof row_key, "| %s's Look (experimental)", F->who); named("../README.md", row_key, "", ":");
+    /* off: nothing is written, and after one look nothing is read either */
+    new_game(); second(5); assert(!said); read_files(0); keep(); second(1); g_play_s = 1; build(); assert(g_seen == 0 && !changed() && !g_writes);
+    g_reads = 0; second(100); assert(!g_reads && !notes && !text[0]);
+
+    for (int w = 1; w < F->sets; w++) {
+        const int o = w % (F->sets - 1) + 1;       /* another one */
+        /* on before the start: in before anybody is built the first time, less than a second after the list is there, and quiet until then */
+        new_game(); ON(w) = 1; second(30); assert(!said && !notes && !g_writes);
+        read_files(0); face_early(); build(); assert(g_seen == w && g_writes == F->places && said == 1);
+        /* the game reads its own file over it while it loads */
+        own_numbers(); face_early(); build(); assert(g_seen == w); g_play_s = 1; second(1);
+        assert(verdict == CHECK_OK && !strcmp(noted, F->cfg[w]) && strstr(text, F->set[w].name));
+        g_writes = said = 0; second(300); assert(!g_writes && !said && !notes);
+        /* and later in the game */
+        own_numbers(); second(1); build(); assert(g_seen == w && strstr(logged, "after a load"));
+
+        /* switched live: seen when the game builds them again; another one; off is byte for byte the game's */
+        playing(0); assert(g_seen == 0 && row_is() == 0 && !row(w) && row_is() == w && g_writes == F->places); second(2); assert(g_seen == 0);
+        build(); assert(g_seen == w && g_writes == F->places);
+        assert(!row(o)); build(); assert(g_seen == o); assert(!row(0)); assert(!changed()); build(); assert(g_seen == 0);
+        g_reads = 0; second(1); g_reads = 0; second(50); assert(!g_reads && !changed());
+
+        /* Leonida is started again in a running game: the own face when the row is off now, the other one's when it changed */
+        playing(0); row(w); face_new_game(); ON(w) = 0; second(1); assert(!changed());
+        row(w); face_new_game(); ON(w) = 0; ON(o) = 1; second(1); build(); assert(g_seen == o);
+
+        /* a write that fails, or arrives by half: everything goes back, the row too, and the next second it works */
+        for (int how = 0; how < 2; how++) for (int n = 1; n <= F->places; n++) {
+            if (how && VAL(n - 1, w) == VAL(n - 1, 0)) continue;   /* half of the same number is no fault */
+            playing(0); g_fail_at = n; g_fail_how = how; assert(row(w) == -1 && row_is() == 0 && !changed() && !g_stopped); assert(!row(w)); build(); assert(g_seen == w);
+        }
+        /* a number that is not known, each of them: nothing written, said once, and the row goes back */
+        for (int i = 0; i < F->places; i++) {
+            playing(0); put(number_at(i), 0x0123456789ABCDEFull, face_size(&PLACE(i))); keep();
+            assert(row(w) == -1 && row_is() == 0 && !changed() && !g_writes && strstr(logged, PLACE(i).what));
+            face_new_game(); ON(w) = 1; second(30); assert(!changed() && notes == 1 && verdict == CHECK_WRONG && strstr(text, PLACE(i).what));
+            /* off is taken all the same, also when the row is switched to another one first: nothing written, and the log says why */
+            assert(row(o) == -1 && row_is() == w); logged[0] = 0; assert(!row(0) && row_is() == 0 && !changed() && !g_writes && strstr(logged, "off, but nothing") && strstr(logged, PLACE(i).what));
+            second(30); assert(!changed() && notes == 1);
+            /* Leonida was ended after i of the writes, and the next one starts: it leaves the mix alone, on or off, until the row is switched */
+            for (int off = 0; off < 2 && i; off++) {
+                playing(0); keep(); for (int k = 0; k < F->places; k++) put(number_at(k), VAL(k, (k < i) != off ? w : 0), face_size(&PLACE(k)));
+                static uint8_t mixed[sizeof g_mem]; memcpy(mixed, g_mem, sizeof g_mem);
+                ON(w) = 1; second(30); assert(!memcmp(mixed, g_mem, sizeof g_mem) && verdict == CHECK_WRONG && strstr(text, "mix"));
+                face_new_game(); ON(w) = 0; second(30); assert(!memcmp(mixed, g_mem, sizeof g_mem) && !g_writes);
+                /* a write that fails puts the mix back as it was */
+                g_fail_at = off ? 1 : i + 1; g_fail_how = off; assert(row(w) == -1 && !memcmp(mixed, g_mem, sizeof g_mem)); g_fail_at = 0;
+                if (off) { assert(!row(w)); build(); assert(g_seen == w); }
+                ON(w) = 1; assert(!row(0) && !changed()); build(); assert(g_seen == 0);
+            }
+        }
+        /* it changes between our look and the stop; the game cannot be stopped */
+        playing(0); g_between = between_numbers; assert(row(w) == -1 && !g_writes && get(number_at(4), 4) == 0x77777777 && !g_stopped);
+        playing(0); g_no_stop = 1; assert(row(w) == -1 && !changed());
+        /* the second list; a list that is gone for a moment */
+        playing(1); assert(!row(w)); build(); assert(g_seen == w);
+        put(LISTS + 0x30 + 0x28, 0, 1); g_writes = 0; second(1); assert(!g_writes); put(LISTS + 0x30 + 0x28, 1, 1); second(1); assert(verdict == CHECK_OK);
+        /* in the main menu, before the list is there: the row keeps the choice */
+        new_game(); assert(!row(w)); read_files(0); second(1); build(); assert(g_seen == w);
+    }
+
+    /* broken lists: nothing written, no endless search */
+    for (int bad = 0; bad < 14; bad++) {
+        playing(0);
+        uint64_t head = record_at(first_record(P)), s = states_at(first_record(P));
+        switch (bad) {
+        case 0: put(g_base + FACE_LISTS, 0x123, 8); break;
+        case 1: put(g_base + FACE_LISTS - 4, 0, 4); break;
+        case 2: put(g_base + FACE_LISTS - 4, 0xFFFFFFFF, 4); break;
+        case 3: put(LISTS + 0x18, 7, 4); break;
+        case 4: put(LISTS + 0x18, 0x80000000u, 4); break;
+        case 5: put(LISTS + 0x20, 0x900000000ull, 8); break;
+        case 6: put(head, 5, 4); break;                              /* the record is another piece's */
+        case 7: put(head + 0xC, 0, 4); break;
+        case 8: put(head + 0x10, ~0ull, 8); break;
+        case 9: put(s + 0x250, 5, 4); break;                         /* no wrinkle picture */
+        case 10: put(s + 0x280 + 0x18 + 8, 2, 4); break;             /* two files where one was */
+        case 11: put(head + 0x38, 0xFFFF, 2); break;
+        case 13: put(record_at(first_record(P) + 1) + 0xC, P == FACE_OF_JASON ? 2 : 0, 4); break;   /* an eye state is missing */
+        case 12: for (uint32_t g = 0; g < GROUPS_N; g++) memset(mem(TABLE + g * 0xD0, 16), 1, 16); break;   /* no free place: the search has to end */
+        }
+        keep(); g_reads = 0;
+        assert(row(1) == -1 && !changed() && !g_writes && !g_stopped && g_reads < 200);
+    }
+    playing(0); g_dead = 1; assert(row(2) == -1);
+    }
+    /* both rows at once: each has its own numbers, and one that cannot go in does not hold the other */
+    P = FACE_OF_JASON; new_game(); read_files(0); jar_set(1); lur_set(2); g_on[cfg_index(FACES[FACE_OF_JASON].cfg[1])] = g_on[cfg_index(FACES[FACE_OF_LUCIA].cfg[2])] = 1;
+    build(); assert(g_seen == 1); P = FACE_OF_LUCIA; build(); assert(g_seen == 2);
+    own_numbers(); put(number_of(FACE_OF_JASON, 0), 5, 8); g_play_s = 1; second(20); build(); assert(g_seen == 2 && notes == 1 && strstr(told, "Jason's look"));
+    puts("Jason's Look and Lucia's Look tests passed");
+    return 0;
+}

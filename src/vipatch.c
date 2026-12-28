@@ -1179,7 +1179,7 @@ static int ytr_set(int v) { return live_set("No Yellow Tint", v); }
 #include "map_markers.h"
 #if HAS_WORLD
 #include "workout.h"
-#include "lucia.h"
+#include "faces.h"
 #endif
 static int exr_get(void) { return live_get("Explosion dismemberment"); }
 static int exr_set(int v) { return live_set("Explosion dismemberment", v); }
@@ -1218,9 +1218,10 @@ static int up_get(void) {
 static int up_set(int v) { (void)v; return 0; }
 
 #include "rate_hint.h"
+#define OR_CHOICES 5
 struct orow {
     uint32_t title, val; const char *key, *name;
-    const char *cfg[2];        /* settings.txt names: one = on / off; two = choices, value v turns cfg[v - 1] on */
+    const char *cfg[OR_CHOICES];   /* settings.txt names: one = on / off; more = choices, value v turns cfg[v - 1] on */
     const char *const *vals;   /* value names for the log and notifications (NULL: off / on) */
     int (*get)(void);          /* live row: the state in the game (-1 = not known); NULL = start row */
     int (*set)(int v);         /* live row: switch, 0 = done, -2 = refused and the player was told why */
@@ -1249,7 +1250,8 @@ static const struct orow OROWS[] = {
     { OWNTOG_TITLE_33, OWNTOG_VAL_33, "vip_no_criminal_profile", "No criminal profile", { "No criminal profile" }, NULL, NULL, NULL },
     { OWNTOG_TITLE_60, OWNTOG_VAL_60, "vip_no_relationship_loss", "No relationship loss", { "No relationship loss" }, NULL, rlr_get, rlr_set },
     { OWNTOG_TITLE_59, OWNTOG_VAL_59, "vip_no_workout", "No workout", { "No workout" }, NULL, gmr_get, gmr_set },
-    { OWNTOG_TITLE_57, OWNTOG_VAL_57, "vip_lucia_look", "Lucia's look", { "Lucia as Mandy", "Lucia as Vicky" }, OR_LUCIA, lur_get, lur_set },
+    { OWNTOG_TITLE_48, OWNTOG_VAL_48, "vip_jason_look", "Jason's look", { JASON_FACES(JASON_AS) }, OR_JASON, jar_get, jar_set },
+    { OWNTOG_TITLE_57, OWNTOG_VAL_57, "vip_lucia_look", "Lucia's look", { LUCIA_FACES(LUCIA_AS) }, OR_LUCIA, lur_get, lur_set },
     { OWNTOG_TITLE_61, OWNTOG_VAL_61, "vip_more_map_markers", "More map markers", { "More map markers" }, NULL, mkr_get, mkr_set },
     { OWNTOG_TITLE_34, OWNTOG_VAL_34, "vip_atm_steps", "ATM cash steps", { "ATM cash steps" }, NULL, atm_get, atm_set },
     { OWNTOG_TITLE_51, OWNTOG_VAL_51, "vip_cash_keypad", "Cash keypad", { "Cash keypad" }, NULL, kpr_get, kpr_set },
@@ -1271,22 +1273,23 @@ static const struct orow OROWS[] = {
 };
 #define NOR (int)(sizeof OROWS / sizeof OROWS[0])
 static int g_or_last[NOR];                     /* value shown at the last tick; -1 = not seen yet (reset per game) */
+static int or_choices(const struct orow *r) { int n = 0; while (n < OR_CHOICES && r->cfg[n]) n++; return n; }   /* also the highest value */
 static int or_here(const struct orow *r) {     /* this version of the game has every setting of the row */
-    for (int k = 0; k < 2 && r->cfg[k]; k++) {
+    for (int k = 0; k < or_choices(r); k++) {
         const struct pgroup *g = group_named(r->cfg[k]);
         if (!g || !supported_setting(g)) return 0;
     }
     return 1;
 }
 static int or_stored(const struct orow *r) {   /* settings.txt's value: the first choice that is on wins, as at a start */
-    int a = cfg_index(r->cfg[0]), b = r->cfg[1] ? cfg_index(r->cfg[1]) : -1;
-    if (a < 0 || (r->cfg[1] && b < 0)) return -1;
-    return g_cfg[a] ? 1 : b >= 0 && g_cfg[b] ? 2 : 0;
+    int v = 0;
+    for (int k = or_choices(r); k; k--) { int i = cfg_index(r->cfg[k - 1]); if (i < 0) return -1; if (g_cfg[i]) v = k; }
+    return v;
 }
 static int or_store(const struct orow *r, int v, int live) {   /* 0 = settings.txt written */
     int bad = 0;
-    for (int k = 0; k < 2 && r->cfg[k]; k++) {
-        int i = cfg_index(r->cfg[k]), on = r->cfg[1] ? v == k + 1 : v != 0;
+    for (int k = 0; k < or_choices(r); k++) {
+        int i = cfg_index(r->cfg[k]), on = v == k + 1;
         if (i < 0) { bad = 1; continue; }
         if (live) g_on[i] = on;
         if (g_cfg[i] != on) { g_cfg[i] = on; bad |= cfg_set(r->cfg[k], on); }
@@ -1300,7 +1303,7 @@ static void orow_tick(void) {
         const struct orow *r = &OROWS[i];
         if (!or_here(r)) continue;
         if (!row_here(r->title, joaat_l(r->key))) { g_or_last[i] = -1; continue; }
-        uint32_t max = r->cfg[1] ? 2 : 1, v = 0;
+        uint32_t max = (uint32_t)or_choices(r), v = 0;
         int cur = r->get ? r->get() : or_stored(r);
         if (g_or_last[i] < 0) {                            /* first sight: what is in the game, or settings.txt */
             v = (uint32_t)cur;
@@ -1617,7 +1620,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
     world_new_game();
     rl_new_game();
     gym_new_game();
-    lu_new_game();
+    face_new_game();
     mk_new_game();
     ca_reset();
     look_new_game();
@@ -1646,7 +1649,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
         if (IS_HERE(gSI)) si_tick();
         if (IS_HERE(gRL)) rl_tick();
         gym_tick();
-        lu_tick();
+        face_tick();
         if (IS_HERE(gMK)) mk_tick();
         if (g_own && steering >= 0 && g_on[steering]) {
             uint32_t frames = 0;
@@ -1667,8 +1670,8 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
             int nap = g_ca.op.phase ? 1 : g_ca.drive ? 4 : 50;     /* ATM picker open: ca_fast every 4 ms, 1 ms during a step */
             usleep((useconds_t)(wait < nap ? wait : nap) * 1000);
             if (proc_cr3(g_pid) != g_cr3) { alive = 0; break; }   /* game gone: never walk its freed page tables */
-            lu_early();
-            if (g_own_gone) { alive = 0; break; }                  /* it closed during the look at Lucia's numbers */
+            face_early();
+            if (g_own_gone) { alive = 0; break; }                  /* it closed during the look at the faces' numbers */
             if (!g_ca.drive) ws_tick();
             if (g_own_gone) { alive = 0; break; }                  /* it closed during the shader search */
             if (!g_ca.drive) check_step();                         /* a slice of a CHECK that runs */

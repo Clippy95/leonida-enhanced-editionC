@@ -42,7 +42,7 @@ class Places(NamedTuple):
     """Where the parts of the tab that are not at one place in every version go."""
     tail: int      # what is added to a place in the bss tail (row objects of 1.2.0)
     inert: int     # row objects 21 and 22, which nothing lists any more
-    values: int    # u32 row values, slot n at values + 4 n (slots 4, 21, 22 and 48 are inert)
+    values: int    # u32 row values, slot n at values + 4 n (slots 4, 21 and 22 are inert)
     context: int   # what the game's row-add function gets, 0xC0 B
     counter: int   # label lookups, for debugging
 

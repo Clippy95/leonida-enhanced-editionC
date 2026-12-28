@@ -28,10 +28,12 @@ static void gym_new_game(void) {}
 static void gym_tick(void) {}
 static int gmr_get(void) { return -1; }
 static int gmr_set(int v) { (void)v; return -1; }
-static const char *const OR_LUCIA[] = { "off", "Mandy", "Vicky" };
-static void lu_new_game(void) {}
-static void lu_tick(void) {}
-static void lu_early(void) {}
+static const char *const OR_JASON[] = { "off" }, *const OR_LUCIA[] = { "off" };
+static void face_new_game(void) {}
+static void face_tick(void) {}
+static void face_early(void) {}
+static int jar_get(void) { return -1; }
+static int jar_set(int v) { (void)v; return -1; }
 static int lur_get(void) { return -1; }
 static int lur_set(int v) { (void)v; return -1; }
 static void ws_tick(void) {}

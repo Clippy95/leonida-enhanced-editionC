@@ -1,0 +1,188 @@
+/* Jason's Look and Lucia's Look rows: each is drawn with the face of another grown-up character of the story. Data only. Included by vipatch.c.
+   The game keeps lists of body pieces. A record says what a piece number draws: model, skin picture, head file. All these people share one body
+   model, skeleton and way to walk, so a few numbers in the records of Jason's or Lucia's own pieces give the other head, eyes, brows, lashes and
+   first hair. They stay themselves for the story and in a save, which holds piece numbers only. The skin of the body stays theirs too: with Vicky's
+   there was a hard edge at the neck. Lucia has two head pieces with the same head, one for a set of clothes of its own. Jason's second one is left
+   out, because another person has it too, and so is his beard. His brows and lashes are shared with a few people, who change with him.
+   The game reads a record when it builds somebody: at a load and at a change of clothes. Nothing is written unless all numbers are known. */
+#ifndef LEONIDA_FACES_H
+#define LEONIDA_FACES_H
+#include "face_numbers.h"
+
+/* Where a number is: a field of one of the record's states (key = offset), a picture named in that state, or a file named in the record. n = which
+   one of the FACE_NUMBERS stands there. */
+enum { FACE_FIELD, FACE_PICTURE, FACE_FILE };
+struct face_place { const char *what; int piece, kind, state; uint32_t key; int n; };
+#define HEAD_PLACES(which, piece) \
+    { which "head skin", piece, FACE_FIELD, 0, 0x10, 0 }, { which "head relief", piece, FACE_FIELD, 0, 0x18, 1 }, \
+    { which "head wrinkles", piece, FACE_PICTURE, 0, 0x2633887Du, 2 }, \
+    { which "head file 1", piece, FACE_FILE, 0, 0x1C114E61u, 3 }, { which "head file 2", piece, FACE_FILE, 0, 0x4BFD27DDu, 4 }, \
+    { which "head file 3", piece, FACE_FILE, 0, 0xFCB53480u, 5 }, { which "head file 4", piece, FACE_FILE, 0, 0xEFE31ADCu, 6 }, \
+    { which "head file 5", piece, FACE_FILE, 0, 0x2138FD87u, 7 }
+#define EYE_PLACES(which, state) { "eyes" which, 1, FACE_FIELD, state, 0x08, 8 }, { "eye picture" which, 1, FACE_FIELD, state, 0x10, 9 }
+#define SMALL_PLACES { "brows", 2, FACE_FIELD, 0, 0x08, 10 }, { "lashes", 3, FACE_FIELD, 0, 0x08, 11 }, { "first hair", 4, FACE_FIELD, 0, 0x08, 12 }
+/* head, eyes, brows, lashes, first hair, second head */
+static const uint32_t JASON_PIECES[] = { 0x39A585A5u, 0xCB3B9D2Cu, 0xF63C8256u, 0x1C25D5E8u, 0xB5725A4Fu };
+static const uint32_t LUCIA_PIECES[] = { 0x202CC73Fu, 0xDDE93772u, 0xAACA11B0u, 0xD76E68C3u, 0xA0A8A4CAu, 0xB6693D58u };
+static const struct face_place JASON_PLACES[] = {
+    HEAD_PLACES("", 0), EYE_PLACES("", 0), EYE_PLACES(", left only", 1), EYE_PLACES(", right only", 2), SMALL_PLACES,
+    { "first hair relief", 4, FACE_FIELD, 0, 0x18, 13 }, { "first hair material", 4, FACE_FIELD, 0, 0x20, 14 },
+};
+static const struct face_place LUCIA_PLACES[] = { HEAD_PLACES("", 0), EYE_PLACES("", 0), SMALL_PLACES, HEAD_PLACES("second ", 5) };
+#define FACE_PIECES 6
+#define FACE_PLACES 21                     /* the most there are */
+#define FACE_PLAY_S 10                     /* so long in the game the records have to be there: from then on it is said when they are not */
+#define FACE_WHEN ", seen after a load or a change of clothes"
+#define FACE_ROW(name, ...) name FACE_WHEN,
+#define FACE_SET(name, ...) { name, { __VA_ARGS__ } },
+static const char *const OR_JASON[] = { "off" FACE_WHEN, JASON_FACES(FACE_ROW) };      /* the rows' values in messages */
+static const char *const OR_LUCIA[] = { "off" FACE_WHEN, LUCIA_FACES(FACE_ROW) };
+struct face_set { const char *name; uint64_t v[FACE_NUMBERS]; };
+static const struct face_set JASON_SETS[] = { FACE_JASON(FACE_SET) JASON_FACES(FACE_SET) };      /* the first one is the game's own */
+static const struct face_set LUCIA_SETS[] = { FACE_LUCIA(FACE_SET) LUCIA_FACES(FACE_SET) };
+static const char *const JASON_CFG[] = { NULL, JASON_FACES(JASON_AS) };                          /* in settings.txt */
+static const char *const LUCIA_CFG[] = { NULL, LUCIA_FACES(LUCIA_AS) };
+#define FACE_N(l) (int)(sizeof l / sizeof l[0])
+enum { FACE_OF_JASON, FACE_OF_LUCIA, FACE_PLAYERS };
+static const struct face {
+    const char *who;
+    const uint32_t *piece; const struct face_place *place; const struct face_set *set; const char *const *cfg;
+    int pieces, places, sets;
+} FACES[FACE_PLAYERS] = {
+    { "Jason", JASON_PIECES, JASON_PLACES, JASON_SETS, JASON_CFG, FACE_N(JASON_PIECES), FACE_N(JASON_PLACES), FACE_N(JASON_SETS) },
+    { "Lucia", LUCIA_PIECES, LUCIA_PLACES, LUCIA_SETS, LUCIA_CFG, FACE_N(LUCIA_PIECES), FACE_N(LUCIA_PLACES), FACE_N(LUCIA_SETS) },
+};
+_Static_assert(FACE_N(LUCIA_PIECES) <= FACE_PIECES && FACE_N(LUCIA_PLACES) <= FACE_PLACES && FACE_N(JASON_PLACES) <= FACE_PLACES, "faces.h: more places than there is room for");
+struct face_seen { int set; uint64_t at[FACE_PLACES], now[FACE_PLACES]; };   /* whose numbers stand there (sets = of more than one), where, and the numbers */
+static struct { int off, told; } g_face[FACE_PLAYERS];   /* this game: off and nothing of ours in it; a fault was said */
+static char g_face_why[160];               /* why the last look found no known set */
+
+static uint32_t face_size(const struct face_place *p) { return p->kind == FACE_FILE ? 4 : 8; }
+
+__attribute__((format(printf, 1, 2))) static int face_no(const char *fmt, ...) {
+    va_list ap; va_start(ap, fmt); vsnprintf(g_face_why, sizeof g_face_why, fmt, ap); va_end(ap);
+    return -1;
+}
+static int face_ptr(uint64_t at, uint64_t *p) { return phys_rw(at, p, 8, 0) || *p < 0x10000 || *p >> 47 || *p & 3 ? -1 : 0; }
+/* The record of a piece number in one list, as the game looks it up: groups of 16 with a mark for each entry. 0 = not in it. */
+static uint64_t face_record(uint64_t list, uint32_t number) {
+    struct { uint64_t records; uint32_t groups, used; uint64_t table; uint8_t ready; } h;
+    struct { uint8_t mark[16]; struct { uint32_t number, index, next; } e[16]; } g;
+    _Static_assert(sizeof g == 0xD0, "a group of the game's piece table");
+    if (phys_rw(list + 0x10, &h, 0x19, 0) || h.ready != 1 || !h.groups || h.groups > 1u << 20 || h.groups & (h.groups - 1)) return 0;
+    for (uint32_t k = 0, at = number >> 7; k < h.groups && k < 64; k++, at++) {
+        int last = 0;
+        if (phys_rw(h.table + (uint64_t)(at & (h.groups - 1)) * sizeof g, &g, sizeof g, 0)) return 0;
+        for (int i = 0; i < 16; i++) {
+            uint64_t r = h.records + (uint64_t)g.e[i].index * 0x58;
+            uint32_t own = 0;
+            if (g.mark[i] == (number & 0x7F) && g.e[i].number == number) return !phys_rw(r, &own, 4, 0) && own == number ? r : 0;
+            last |= g.mark[i] == 0x80;
+        }
+        if (last) return 0;
+    }
+    return 0;
+}
+/* The entry with this key in the small table a record or a state has at +0x30. 0 = none. */
+static uint64_t face_entry(uint64_t holder, uint32_t size, uint32_t key) {
+    uint64_t table;
+    uint16_t n = 0;
+    uint32_t k = 0;
+    if (face_ptr(holder + 0x30, &table) || phys_rw(holder + 0x38, &n, 2, 0) || n > 256) return 0;
+    for (uint32_t i = 0; i < n; i++) if (!phys_rw(table + i * size, &k, 4, 0) && k == key) return table + i * size;
+    return 0;
+}
+static uint64_t face_at(uint64_t record, const struct face_place *p) {
+    struct { uint32_t n, pad; uint64_t at; } names;
+    uint64_t state, e;
+    uint32_t states = 0;
+    if (p->kind == FACE_FILE) return (e = face_entry(record, 0x18, p->key)) && !phys_rw(e + 8, &names, sizeof names, 0) && names.n == 1 ? names.at : 0;
+    if (phys_rw(record + 0xC, &states, 4, 0) || states <= (uint32_t)p->state || states > 64 || face_ptr(record + 0x10, &state)) return 0;
+    state += (uint64_t)p->state * 0xB8;
+    if (p->kind == FACE_FIELD) return state + p->key;
+    return (e = face_entry(state, 0x10, p->key)) && !face_ptr(e + 8, &e) ? e + 8 : 0;
+}
+/* 0 = all numbers are one person's, or with mix each is one of those we know for its place. The addresses are looked up at every call: the game
+   may build its lists anew. */
+static int face_look(const struct face *f, struct face_seen *s, int mix) {
+    uint64_t lists, record[FACE_PIECES] = { 0 }, *now = s->now;
+    uint32_t n = 0;
+    if (phys_rw(g_base + FACE_LISTS - 4, &n, 4, 0) || !n || n > 16 || face_ptr(g_base + FACE_LISTS, &lists)) return face_no("the game has no piece list yet");
+    for (uint32_t i = 0; i < n && !record[0]; i++)
+        for (int k = 0; k < f->pieces; k++) if (!(record[k] = face_record(lists + i * 0x30, f->piece[k]))) break;
+    for (int k = 0; k < f->pieces; k++) if (!record[k]) return face_no("%s's piece %08X is not in the game's list", f->who, f->piece[k]);
+    for (int i = 0; i < f->places; i++) {
+        const struct face_place *p = &f->place[i];
+        now[i] = 0;
+        s->at[i] = face_at(record[p->piece], p);
+        if (!s->at[i] || s->at[i] & 3 || phys_rw(s->at[i], &now[i], face_size(p), 0)) return face_no("%s: not where it should be", p->what);
+    }
+    for (s->set = 0; s->set < f->sets; s->set++) {
+        int i = 0;
+        while (i < f->places && now[i] == f->set[s->set].v[f->place[i].n]) i++;
+        if (i == f->places) return 0;
+    }
+    for (int i = 0; i < f->places; i++) {
+        int k = 0;
+        while (k < f->sets && now[i] != f->set[k].v[f->place[i].n]) k++;
+        if (k == f->sets) return face_no("%s is %llX, not %s's own and not ours: another mod or another version of the game", f->place[i].what, (unsigned long long)now[i], f->who);
+    }
+    return mix ? 0 : face_no("%s's %d numbers are a mix of two people", f->who, f->places);      /* s->set is f->sets here */
+}
+static int face_write(const struct face_place *p, uint64_t at, uint64_t v) {
+    uint64_t back = 0;
+    return phys_rw(at, &v, face_size(p), 1) || phys_rw(at, &back, face_size(p), 0) || back != v ? -1 : 0;
+}
+/* Gives Jason or Lucia the numbers of this set: 0 = they are there already, 1 = written, -1 = not (g_face_why). The game stands still meanwhile, so
+   that it never builds anybody from half a set. mix: also when they are a mix, which a Leonida that was ended between two of the writes leaves. */
+static int face_put(const struct face *f, int set, int mix) {
+    struct face_seen s;
+    int r, n = 0;
+    if (face_look(f, &s, mix)) return -1;
+    if (s.set == set) return 0;
+    if (game_stop()) return face_no("the game could not be stopped for the write");
+    r = face_look(f, &s, mix);
+    for (; !r && n < f->places; n++) if (face_write(&f->place[n], s.at[n], f->set[set].v[f->place[n].n])) r = face_no("%s could not be written", f->place[n].what);
+    if (r) for (int bad = 0; n--;) if (face_write(&f->place[n], s.at[n], s.now[n]) && !bad++) lg("%s's look: %s NOT put back", f->who, f->place[n].what);
+    game_cont();
+    if (r) return -1;
+    lg("%s's look: the numbers of %s are in now, in place of those of %s%s", f->who, f->set[set].name, s.set < f->sets ? f->set[s.set].name : "more than one person", g_play_s ? FACE_WHEN : "");
+    return 1;
+}
+static int face_get(int who) {
+    const struct face *f = &FACES[who];
+    int v = 0;
+    for (int k = f->sets - 1; k; k--) { int i = cfg_index(f->cfg[k]); if (i < 0) return -1; if (g_on[i]) v = k; }   /* the first one that is on wins */
+    return v;
+}
+static int face_set(int who, int v) {
+    g_face[who].off = g_face[who].told = 0;                /* face_tick does it later when the list is not there yet */
+    if (face_put(&FACES[who], v, 1) >= 0 || !g_play_s) return 0;   /* a mix is mended only here, when the player switches: it could be another mod's */
+    lg("%s's look row: %s%s", FACES[who].who, v ? "" : "off, but nothing was changed: ", g_face_why);
+    return v ? -1 : 0;                                     /* off is taken in any case: else the row could never leave a look that does not go in */
+}
+static int jar_get(void) { return face_get(FACE_OF_JASON); }
+static int jar_set(int v) { return face_set(FACE_OF_JASON, v); }
+static int lur_get(void) { return face_get(FACE_OF_LUCIA); }
+static int lur_set(int v) { return face_set(FACE_OF_LUCIA, v); }
+static void face_new_game(void) { memset(&g_face, 0, sizeof g_face); }
+/* Once a second. The game may read its files again and with them its own numbers, so with a row on they are looked at every time. With the row off
+   once: an earlier run of Leonida may have left another face. */
+static void face_check(int who) {
+    const struct face *f = &FACES[who];
+    int want = face_get(who);
+    if (want < 0 || (!want && g_face[who].off)) return;
+    int r = face_put(f, want, 0);
+    if (!want) { g_face[who].off = r >= 0 || g_play_s >= FACE_PLAY_S; return; }
+    if (r >= 0) { check_value(f->cfg[want], CHECK_OK, "all %d numbers are those of %s", f->places, f->set[want].name); return; }
+    if (g_play_s < FACE_PLAY_S) return;
+    check_value(f->cfg[want], CHECK_WRONG, "not in: %s", g_face_why);
+    if (g_face[who].told) return;
+    g_face[who].told = 1;
+    lg("%s's look: %s not in: %s", f->who, f->set[want].name, g_face_why);
+    notify("%s's look: not switched on (see payload.log)", f->who);
+}
+static void face_tick(void) { for (int who = 0; who < FACE_PLAYERS; who++) face_check(who); }
+/* Every 50 ms until there is a player: the numbers have to be in before the game builds them for the first time. */
+static void face_early(void) { for (int who = 0; !g_play_s && who < FACE_PLAYERS; who++) if (face_get(who) > 0) face_check(who); }
+#endif
