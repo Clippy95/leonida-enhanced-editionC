@@ -155,7 +155,7 @@ Limits of Menu Music on 2 (radio):
 |---|---|---|---|
 | **Looks** | | | |
 | Jason's Look (experimental) | 0 | 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie, 6 = Dre'Quan, 7 = Boobie, 8 = Skunk Ape, 9 = Kirk: Jason looks like that man. See [Looks](#looks). | Yes |
-| Lucia's Look (experimental) | 0 | 1 = Mandy, 2 = Vicki, 3 = Andrea, 4 = Roxy, 5 = Bae-Luxe: Lucia looks like that woman. See [Looks](#looks). | Yes |
+| Lucia's Look (experimental) | 0 | 1 = Mandy, 2 = Vicki, 3 = Andrea, 4 = Roxy, 5 = Bae-Luxe: Lucia looks like that woman. See [Looks](#looks). | Yes (not yet: Mandy's lighter skin) |
 | No Clothing | off | R3 + D-pad Up takes Jason's or Lucia's clothes off and puts them back on. | Yes |
 | **Advanced Looks** | | | |
 | Jason's Hair (experimental) | 0 | 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie, 9 = Skunk Ape, 10 = Kirk: only the hair, in its own color. Kirk has none, so 10 makes Jason bald. 0 = as Jason's Look says. | Yes |
@@ -200,6 +200,7 @@ beard, hair color and skin tone. Build, height, clothes and voice stay as they a
 Known limits of the looks:
 
 - Cal has Jason's skin tone. His own came out much too red.
+- Mandy has a lighter skin. With her own tone, her arms and chest looked pink.
 - Vicki's tattoos are the only ones that come along. Jason and Lucia keep their own with every look.
 - The hair on Jason's legs keeps its light color.
 - With Kent Paul's beard on Jason's own face, a faint shadow stays where the beard was.

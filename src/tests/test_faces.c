@@ -190,7 +190,7 @@ static void read_files(int list) {        /* the game reads its piece file into 
 static const struct { const char *name; uint32_t tone; } TONES[] = {
     { "Jason", 0 }, { "Cal", 0 }, { "Brian", 0xC9575610 }, { "Kent Paul", 0xC9575610 }, { "Raul", 0xF0D8A63D }, { "Donnie", 0x45904F60 },
     { "Dre'Quan", 0x1FA4F56F }, { "Boobie", 0x0B8C7E94 }, { "Skunk Ape", 0 }, { "Kirk", 0xB061EE76 },
-    { "Lucia", 0 }, { "Mandy", 0xC9575610 }, { "Vicki", 0xEFA5445E }, { "Andrea", 0xCD7A3A1D }, { "Roxy", 0x6F55C0B9 }, { "Bae-Luxe", 0xC988FFD6 },
+    { "Lucia", 0 }, { "Mandy", 0x45904F60 }, { "Vicki", 0xEFA5445E }, { "Andrea", 0xCD7A3A1D }, { "Roxy", 0x6F55C0B9 }, { "Bae-Luxe", 0xC988FFD6 },
 };
 static uint32_t tone_of(const char *name) { size_t k = 0; while (strcmp(TONES[k].name, name)) assert(++k < sizeof TONES / sizeof *TONES); return TONES[k].tone; }
 static int g_seen;                        /* whose face the player sees; -1 = parts of two people */
@@ -292,7 +292,7 @@ int main(void) {
         { "Skunk Ape", 0x17a9aa60d40ff885ull },
         { "Kirk", 0x8df71bee55a0c11full },
         { "Lucia", 0xb4d1b817f5dc7505ull },
-        { "Mandy", 0x2eed057d3e3023a0ull },
+        { "Mandy", 0x84dc7a2693bfa0a8ull },
         { "Vicki", 0x6e32aa4384c474f7ull },
         { "Andrea", 0x87e83e884630785bull },
         { "Roxy", 0xeb4e5ee8eb94e7beull },
