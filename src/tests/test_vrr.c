@@ -118,6 +118,8 @@ int main(void) {
     start(60, 0, 1); fps(45); run(40); assert(has("variable")); variable = 0; grid = shown; fps(31); run(60); vrr_set(1); run(120); assert(!writes);
     start(60, 0, 1); fps(45); run(40); vrr_set(1); fps(31); spread = 3; run(1); assert(!writes); run(90); assert(LOCK == 3);
 
+    for (int k = 0; k < 24; k++) { start(60, 0, 1); fps(45); run(30 + k * .25); vrr_set(1); run(.3); assert(said == CHECK_WAITS && strstr(check, "not measured yet")); }   /* CHECK blames no other mod */
+
     /* the frame lock or the code is another mod's */
     start(60, 1, 1); fps(45); run(40); fps(31); LOCK = 3; run(20); assert(!writes); LOCK = 4; run(20); LOCK = 1; run(20); assert(!writes);
     start(60, 1, 1); fps(45); run(40); code = S_MIXED; fps(31); run(20); assert(!writes); code = S_FAIL; run(5); assert(!writes); code = S_DONE; run(2); assert(writes == 1);

@@ -101,7 +101,7 @@ static void vrr_tick(void) {                           /* from the 50 ms rounds 
     uint64_t ped = 0; uint8_t lock = 0;
     if (!hz_on()) { check_value(VRR_LOW, CHECK_WAITS, "it does nothing: 120 Hz is not on"); return; }
     vrr_clock();
-    if (want && !g_vrr.on) vrr_forget();               /* switched on: the last answer may be old */
+    if (want && !g_vrr.on) { vrr_forget(); g_vrr.in = vrr_60(i); }   /* switched on: the last answer may be old */
     g_vrr.on = want;
     if (phys_rw(g_base + PLAYER_PED, &ped, 8, 0) || phys_rw(g_base + FRAMELOCK, &lock, 1, 0)) return;
     if (!ped) { g_vrr.looks = 0; vrr_again(); return; }
