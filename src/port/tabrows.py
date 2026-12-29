@@ -186,7 +186,7 @@ ROWS = [
      "Gives Jason that face, hair, beard and skin. Kirk has no hair and no beard. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E1, 9),
     (57, "vip_lucia_look", "Lucia's Look",
      "0 = Off, 1 = Mandy, 2 = Vicki, 3 = Andrea, 4 = Roxy, 5 = Bae-Luxe. "
-     "Gives Lucia that face and hair, with the skin to match. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E0, 5),
+     "Gives Lucia that face and hair, with the skin to match, and Vicki's tattoos. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E0, 5),
     (64, "vip_jason_hair", "Jason's Hair",
      "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie, 9 = Skunk Ape, 10 = Kirk. "
      "Only to mix, a look brings its own. Works alone too. Kirk has none. Seen after a load or a change of clothes.", "advanced_looks", 0x3E8, 10),

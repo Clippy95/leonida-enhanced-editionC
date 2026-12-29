@@ -19,9 +19,9 @@
 
 /* Where a number is: a field of one of the record's states (key = offset), the same in a worn piece, where 0 = not filled yet: the base's number goes
    for it, and the game puts it there itself. Or a picture named in that state, the value of one of the record's entries
-   (a file, a class, a colour; state = which of its values, and it is the last), or value and key of the entry for the skin tone.
+   (a file, a class, a colour; state = which of its values, and it is the last), or value and key of the entry for the skin tone, or of that for a tattoo.
    n = which one of the FACE_NUMBERS stands there. */
-enum { FACE_FIELD, FACE_WORN, FACE_PICTURE, FACE_VALUE, FACE_TONE, FACE_TONE_KEY };
+enum { FACE_FIELD, FACE_WORN, FACE_PICTURE, FACE_VALUE, FACE_TONE, FACE_TONE_KEY, FACE_TATTOO, FACE_TATTOO_KEY };
 struct face_place { const char *what; int piece, kind, state; uint32_t key; int n; };
 #define HEAD_PLACES(which, piece) \
     { which "head skin", piece, FACE_FIELD, 0, 0x10, 0 }, { which "head relief", piece, FACE_FIELD, 0, 0x18, 1 }, \
@@ -42,6 +42,7 @@ struct face_place { const char *what; int piece, kind, state; uint32_t key; int 
 #define FUR_PLACES(piece) \
     { "fur", piece, FACE_FIELD, 0, 0x08, 22 }, { "fur under clothes", piece, FACE_FIELD, 1, 0x08, 23 }, { "fur's picture", piece, FACE_FIELD, 1, 0x10, 24 }, \
     { "fur's relief", piece, FACE_FIELD, 1, 0x18, 25 }, { "fur's material", piece, FACE_FIELD, 1, 0x20, 26 }
+#define TATTOO_PLACES(what, piece, n) { what " tattoos", piece, FACE_TATTOO, 0, 0, n }, { "key of the " what " tattoos", piece, FACE_TATTOO_KEY, 0, 0, 20 }
 /* What goes along with the face comes last in each list (JASON_ALONG, LUCIA_ALONG: how many), the key of the tone at the very end: face_put goes by it. */
 #define TONE_PLACES(piece) { "skin tone", piece, FACE_TONE, 0, 0, 12 }, { "key of the skin tone", piece, FACE_TONE_KEY, 0, 0, 13 }
 /* head, eyes, brows, lashes, lower body, second head; worn: head, second head, eyes; upper body, hands,
@@ -60,12 +61,12 @@ static const struct face_place LUCIA_PLACES[] = {
     WORN_HEAD("", 6), WORN_HEAD("second ", 7), WORN_EYES("", 8, 0),
     SKIN_PLACE("upper body", 9, 0, 14), SKIN_PLACE("lower body", 4, 0, 15), SKIN_PLACE("hands", 10, 0, 16),
     SKIN_PLACE("detail 1", 11, 0, 15), SKIN_PLACE("detail 2", 11, 1, 15), SKIN_PLACE("detail 3", 11, 2, 15), SKIN_PLACE("detail 4", 11, 3, 15),
-    SKIN_PLACE("small part", 12, 0, 17), TONE_PLACES(4),
+    SKIN_PLACE("small part", 12, 0, 17), TATTOO_PLACES("upper", 9, 18), TATTOO_PLACES("leg", 4, 19), TONE_PLACES(4),
 };
 #define JASON_ALONG 22
-#define LUCIA_ALONG 16
+#define LUCIA_ALONG 20
 #define FACE_PIECES 13
-#define FACE_PLACES 38                     /* the most there are */
+#define FACE_PLACES 40                     /* the most there are */
 #define FACE_PLAY_S 10                     /* so long in the game the records have to be there: from then on it is said when they are not */
 #define FACE_BLOCK_S 60                    /* and so long an own memory block that an earlier run of Leonida made can take to be found */
 #define FACE_WHEN ", seen after a load or a change of clothes"
@@ -136,17 +137,20 @@ static uint64_t face_entry(uint64_t holder, uint32_t size, uint32_t key) {
     for (uint32_t i = 0; i < n; i++) if (!memcmp(all + i * size, &key, 4)) return table + i * size;
     return 0;
 }
+/* The entry of a record that has one of two keys, the game's own or ours. 0 = none, or both: then it is not the game's own and not ours. */
+static uint64_t face_either(uint64_t record, uint32_t a, uint32_t b) {
+    uint64_t x = face_entry(record, 0x18, a), y = face_entry(record, 0x18, b);
+    return x && y ? 0 : x | y;
+}
 static uint64_t face_at(uint64_t record, const struct face_place *p) {
     struct { uint32_t n, pad; uint64_t at; } names;
     uint64_t state, e = 0;
     uint32_t states = 0;
     if (p->kind == FACE_VALUE) e = face_entry(record, 0x18, p->key);
-    else if (p->kind == FACE_TONE || p->kind == FACE_TONE_KEY) {
-        uint64_t tone = face_entry(record, 0x18, SKIN_TONE), class = face_entry(record, 0x18, SKIN_CLASS);
-        e = tone && class ? 0 : tone | class;              /* both: not the game's own and not ours */
-        if (p->kind == FACE_TONE_KEY) return e;
-    }
-    if (p->kind == FACE_VALUE || p->kind == FACE_TONE) return e && !phys_rw(e + 8, &names, sizeof names, 0) && names.n == (uint32_t)p->state + 1 ? names.at + 4 * (uint64_t)p->state : 0;
+    else if (p->kind == FACE_TONE || p->kind == FACE_TONE_KEY) e = face_either(record, SKIN_TONE, SKIN_CLASS);
+    else if (p->kind == FACE_TATTOO || p->kind == FACE_TATTOO_KEY) e = face_either(record, TATTOO_KEY, PEDTYPE_KEY);
+    if (p->kind == FACE_TONE_KEY || p->kind == FACE_TATTOO_KEY) return e;
+    if (p->kind == FACE_VALUE || p->kind == FACE_TONE || p->kind == FACE_TATTOO) return e && !phys_rw(e + 8, &names, sizeof names, 0) && names.n == (uint32_t)p->state + 1 ? names.at + 4 * (uint64_t)p->state : 0;
     if (phys_rw(record + 0xC, &states, 4, 0) || states <= (uint32_t)p->state || states > 64 || face_ptr(record + 0x10, &state)) return 0;
     state += (uint64_t)p->state * 0xB8;
     if (p->kind != FACE_PICTURE) return state + p->key;
@@ -317,7 +321,7 @@ static void face_check(int who) {
 static int face_on(int who) { return face_get(who) > 0 || hair_get(who, LH_HAIR) > 1 || hair_get(who, LH_BEARD) > 1; }      /* a row brings something of somebody else */
 /* At the start: the hook is in the own block. Also with every row off while an earlier run's hook is in the game: it has to be found to take the hair out. */
 static int looks_need_block(void) { return face_on(FACE_OF_JASON) || face_on(FACE_OF_LUCIA) || live_state(gLH, N_LINES(gLH)) == 1; }
-/* One player a second, in turn: a look is 180 to 200 reads, and no button is looked at meanwhile. */
+/* One player a second, in turn: a look is 180 to 220 reads, and no button is looked at meanwhile. */
 static void face_tick(void) {
     static int last;
     for (int k = 1; k <= FACE_PLAYERS; k++) {

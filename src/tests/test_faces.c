@@ -126,6 +126,7 @@ static uint64_t number_of(int who, int i) {   /* where the test itself put numbe
     uint64_t s = states_at(first_record(who) + p->piece);
     if (p->kind == FACE_FIELD || p->kind == FACE_WORN) return s + 0xB8 * (uint64_t)p->state + p->key;
     if (p->kind == FACE_TONE_KEY) return s + 0x340;
+    if (p->kind == FACE_TATTOO_KEY) return s + 0x370;       /* the third and last entry */
     return p->kind == FACE_PICTURE ? s + 0x330 : s + 0x500 + 8 * (uint64_t)i;
 }
 static uint64_t number_at(int i) { return number_of(P, i); }
@@ -174,6 +175,10 @@ static void read_files(int list) {        /* the game reads its piece file into 
         int h = first_record(w) + 4; uint64_t e = states_at(h) + 0x340; assert(FACES[w].piece[4] == LOWER[w]);
         put(record_at(h) + 0x30, e, 8); put(record_at(h) + 0x38, 3, 2);
         put(e + 8, 1, 4); put(e + 0x10, number_of(w, FACES[w].places - 2), 8); put(e + 0x18, 0x2D497CDB, 4); put(e + 0x30, 0x3A57A0FC, 4);
+    }
+    for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0; i < FACES[w].places; i++) if (FACES[w].place[i].kind == FACE_TATTOO) {
+        int h = first_record(w) + FACES[w].place[i].piece; uint64_t e = states_at(h) + 0x340;
+        put(record_at(h) + 0x30, e, 8); put(record_at(h) + 0x38, 3, 2); if (!get(e, 4)) put(e, 0x0E56E910, 4); put(e + 0x18, 0x2D497CDB, 4); put(e + 0x38, 1, 4); put(e + 0x40, number_of(w, i), 8);
     }
     own_numbers();
     for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0; i < FACES[w].places; i++) if (FACES[w].place[i].kind == FACE_WORN) put(number_of(w, i), 0, 8);
@@ -286,12 +291,12 @@ int main(void) {
         { "Boobie", 0xcfba964170c240c9ull },
         { "Skunk Ape", 0x17a9aa60d40ff885ull },
         { "Kirk", 0x8df71bee55a0c11full },
-        { "Lucia", 0xbf11dda9faccca28ull },
-        { "Mandy", 0x480855fc2db5a765ull },
-        { "Vicki", 0xaa4f93230e83bd8full },
-        { "Andrea", 0x6256ae9f3c446912ull },
-        { "Roxy", 0x76e305878d5380d7ull },
-        { "Bae-Luxe", 0x88d9c998f51d625eull },
+        { "Lucia", 0xb4d1b817f5dc7505ull },
+        { "Mandy", 0x2eed057d3e3023a0ull },
+        { "Vicki", 0x6e32aa4384c474f7ull },
+        { "Andrea", 0x87e83e884630785bull },
+        { "Roxy", 0xeb4e5ee8eb94e7beull },
+        { "Bae-Luxe", 0xd96264ed54c26aa3ull },
     };
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
         uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0;
@@ -404,7 +409,7 @@ int main(void) {
         /* a number that is not known, each of them: nothing written, said once, and the row goes back */
         for (int i = 0; i < F->places; i++) {
             playing(0); put(number_at(i), 0x0123456789ABCDEFull, face_size(&PLACE(i))); keep();
-            const char *what = PLACE(i == F->places - 1 ? i - 1 : i).what;      /* another key: the tone is not found */
+            const char *what = PLACE(PLACE(i).kind == FACE_TONE_KEY || PLACE(i).kind == FACE_TATTOO_KEY ? i - 1 : i).what;      /* another key: the value behind it is not found */
             assert(row(w) == -1 && row_is() == 0 && !changed() && !g_writes && strstr(logged, what));
             face_new_game(); ON(w) = 1; second(30); assert(!changed() && notes == 1 && verdict == CHECK_WRONG && strstr(text, what));
             /* off is taken all the same, also when the row is switched to another one first: nothing written, and the log says why */
@@ -451,6 +456,14 @@ int main(void) {
         for (int w = 0; w < F->sets; w++) if (w != ape) { assert(!row(ape) && !row(w) && get(fur, 8) == 0x9BC84578FC72D48D && get(fur + 0xB8, 8) == 0x1A49A1C5BB7DA0A2); }
         assert(!row(9) && NAME(eyes, 0) == 0x908972CF && NAME(eyes + 0x18, 0) == 0x492C6416 && NAME(arms, 1) == 0xC91DC6D8 && NAME(brows, 0) == 0x775184B7 && NAME(brows, 1) == 0x883778BB);
         assert(!row(6) && !NAME(eyes, 0) && !NAME(eyes + 0x18, 0)); assert(!row(0) && !changed());
+    }
+    /* Vicki's tattoos: with her alone, and the entry is the game's own again with anybody else, off, and with hair alone. A piece that has both entries, or two names in it, is left alone */
+    if (P == FACE_OF_LUCIA) for (int k = 0; k < 2; k++) {
+        const uint64_t e = get(record_of(k ? 0x07D27AF3 : 0x492EEE75) + 0x30, 8) + 0x30; const uint32_t name = k ? 0x8F9BE63C : 0x7A3293F8;
+#define TATTOO(key, v) (get(e, 4) == (key) && get(get(e + 0x10, 8), 4) == (v))
+        playing(0); assert(TATTOO(0x3A57A0FC, 0x6D155A1B)); for (int w = 0; w < F->sets; w++) { assert(!row(2) && TATTOO(0xD9F1087B, name)); if (w != 2) assert(!row(w) && TATTOO(0x3A57A0FC, 0x6D155A1B)); }
+        assert(!row(0) && !changed() && !hair_row(LH_HAIR, 3) && !changed());
+        playing(0); put(e - 0x18, 0xD9F1087B, 4); keep(); assert(row(2) == -1 && !changed()); playing(0); put(e + 8, 2, 4); keep(); assert(row(2) == -1 && !changed());
     }
     /* hair and beard alone: every look with every choice of the rows, in every order, and one changed while the others stay */
     const int rows = F->sets + 1, beards = P == FACE_OF_JASON ? F->part[LH_BEARD].n : 1;
@@ -537,7 +550,7 @@ int main(void) {
         case 12: for (uint32_t g = 0; g < GROUPS_N; g++) memset(mem(TABLE + g * 0xD0, 16), 1, 16); break;   /* no free place: the search has to end */
         }
         keep(); g_reads = 0;
-        assert(row(1) == -1 && !changed() && !g_writes && !g_stopped && g_reads < 200);
+        assert(row(1) == -1 && !changed() && !g_writes && !g_stopped && g_reads < 240);
     }
     playing(0); g_dead = 1; assert(row(2) == -1);
     /* any row with somebody else asks for the own memory block at the start of the game, the hook is in it; the own hair and beard do not */
