@@ -256,9 +256,11 @@ ViceTuner 2.4.4, 01.003.001 and ViceTuner loaded first: its frame rate, the same
   the color looks.
 - The rest of both does not meet. If something was left out, `payload.log` says which option and why.
 
+You make a mod yourself? [COMPATIBILITY.md](COMPATIBILITY.md) has every place in the game that Leonida uses, and what to leave alone so that both run.
+
 ### Limits
 
-- FGNG changes the same places in the game as Leonida: use only one of them.
+- FGNG changes the same places in the game as Leonida: use only one of them. More about other mods: [COMPATIBILITY.md](COMPATIBILITY.md#known-mods).
 - 60 markers of your own on the map are the most the game has room for.
 - Custom radio: right after the game has started, the picture in the wheel can be missing the first times you open it. When Leonida is loaded
   again in a running game, Custom is silent for about 10 seconds.

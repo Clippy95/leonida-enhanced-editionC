@@ -1,4 +1,4 @@
-# Checks on every push and pull request: the cave map (no SDK or generated headers needed) and the host tests.
+# Checks on every push and pull request: the cave map (no SDK or generated headers needed), COMPATIBILITY.md and the host tests.
 name: check
 
 on:
@@ -18,6 +18,9 @@ jobs:
         run: |
           python3 -B src/check_caves.py
           python3 -B src/port/check_base.py
+
+      - name: COMPATIBILITY.md says what the source says
+        run: python3 -B src/tests/compat_page.py
 
       - name: Host tests
         run: |
