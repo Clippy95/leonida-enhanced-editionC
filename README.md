@@ -193,7 +193,7 @@ Partly: switched on and checked in the game's memory or the log, not seen on scr
 ### Looks
 
 One row changes a character: Jason's Look for him, Lucia's Look for her. It brings everything that belongs to that person: face, eyes, brows, hair,
-beard, hair color and skin tone. Build, height, clothes, voice and walk stay as they are, and so does the story.
+beard, hair color, skin tone, build and height. Clothes, voice and walk stay as they are for now, and so does the story.
 
 ![Jason's nine looks and Lucia's five, with their names](images/screens/looks.jpg)
 
@@ -204,6 +204,8 @@ the other person could end up in the save. With the looks the save has nothing o
 - **When you see it:** after you load a save, or when they put on another outfit. The same outfit again is not enough. It is the same when you switch
   it off.
 - **Your save:** nothing of it goes into your save. Back up your save first all the same.
+- **Build and height:** heavy, thin or strong, taller or shorter, as that person is. While a look is on you do not see how trained Jason or Lucia are. The
+  training itself goes on, and it shows again once the look is off.
 - **Skunk Ape:** has fur all over the body, and it comes through the clothes.
 - **Kirk:** has no hair and no beard.
 - **Vicki:** has her tattoos.
@@ -223,6 +225,8 @@ Known limits of the looks:
   beard stays.
 - One set of Jason's clothes has a head of its own. In that one he has his own face, hair and beard, with the other man's eyes, brows and lashes.
 - A few passers-by and side characters share their brows and lashes with Jason, so they get those of the look too. Off puts that back.
+- In a few outfits the height stays that of Jason or Lucia.
+- Four side characters share a piece with Jason or Lucia that says how trained they are, so they can get the build of the look too. Off puts that back.
 - Scenes that use another model of Jason or Lucia do not change.
 
 ### OpenLeonidaMenu
