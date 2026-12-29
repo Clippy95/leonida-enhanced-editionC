@@ -216,8 +216,6 @@ the other person could end up in the save. With the looks the save has nothing o
 
 Known limits of the looks:
 
-- Cal has Jason's skin tone. His own came out much too red.
-- Mandy has a lighter skin. With her own tone, her arms and chest looked pink.
 - Vicki's tattoos are the only ones that come along. Jason and Lucia keep their own with every look.
 - The hair on Jason's legs keeps its light color.
 - With Kent Paul's beard on Jason's own face, a faint shadow stays where the beard was.
