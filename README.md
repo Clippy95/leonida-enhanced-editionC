@@ -1,8 +1,8 @@
 # Leonida Enhanced Edition
 
 A payload that patches Grand Theft Auto VI on a jailbroken PS5 while the game runs: a higher frame rate with 120 Hz output, weather and
-rain fixes, a radio station with your own music, camera and picture options, and two LEONIDA tabs in the game's
-settings. Focused on fixes and quality of life.
+rain fixes, a radio station with your own music, other looks for Jason and Lucia, camera and picture options, and two LEONIDA tabs in
+the game's settings. Focused on fixes and quality of life.
 
 **For GTA VI versions 01.003.001 and 01.002.001.** Leonida checks the game first: on any other version, or
 when another mod changed the code it checks, it changes nothing and says so in a notification.
@@ -50,19 +50,18 @@ such as Frame Rate and Resolution, stay as they are in that game, and a message 
 again, or the save loses its items.
 
 Updating while GTA VI runs with an older Leonida in it: close the game and start it again, or parts of the old version stay in it.
+The same goes for loading an older Leonida over a newer one.
 
 ## Settings
 
 - Set everything in the game. Leonida has two tabs in **Settings**, and every option has a row in one of them:
   - **LEONIDA**: frame rate, picture, camera, gyro aim, ultrawide, weather, steering, radio and system.
-  - **LEONIDA PLAY**: Jason's Look, Lucia's Look, No Clothing, Advanced Looks, Freecam, Prone, gore, No Workout, No Relationship Loss,
-    No Criminal Profile, Uncensored, Cash Steps, Cash Keypad and More Map Markers.
-- One row changes a character: Jason's Look for him, Lucia's Look for her. It brings everything, hair and beard too. The three rows below them, under
-  **Advanced Looks** (Jason's Hair, Jason's Beard, Lucia's Hair), are only for mixing. Leave them at 0 and they follow the look.
+  - **LEONIDA PLAY**: the looks of Jason and Lucia, No Clothing, Freecam, Prone, gore, rules such as No Workout, cash and map markers.
 - Color Filter, Jason's Look and Lucia's Look show a picture of the chosen setting beside their text. It changes with the setting.
-- Rows that work live switch at once; the others say that they apply at the next game start. Your choices are saved in
+- Most rows work at once; the others say that they apply from the next game start. Your choices are saved in
   `/data/leonida-ee/`, so there is no need to edit any file. One exception: with Unlock Hidden Settings off both tabs are gone from
-  the next start, and `Unlock hidden settings=1` in settings.txt (or Custom radio on) brings them back.
+  the next start, and `Unlock hidden settings=1` in settings.txt (or Custom Radio on) brings them back.
+- Restore All and Restore Default stay grey in both tabs. Set a row back by hand, the defaults are in the tables below.
 - Weather and Time of Day are not saved: they start at Story and 0 in every game.
 - Custom radio music: `/data/leonida-ee/radio/` (MP3, FLAC, OGG, WAV). Subfolders are playlists, each with an optional
   `cover.png` or `cover.jpg`. A `radio` folder on a USB drive or extended storage works too.
@@ -93,59 +92,55 @@ Only for people who still play 01.002.001. On 01.003.001 you can skip this.
 
 ## Features
 
-| Feature | Default | What it does | Tested |
+The rows are in the order of the two tabs. A row switches live unless it says "from the next game start".
+
+### Tab LEONIDA
+
+| Row | Default | What it does | Tested |
 |---|---|---|---|
-| 60 FPS | on | Removes the 30 fps cap. On a base PS5 at 1440p the game then runs at about 30 to 40 fps (measured); for a steady rate use 40 FPS with 1080p. | Yes |
-| 40 FPS | off | A steady 40 fps at 1080p. On a base PS5 or a Slim 1440p gives only about 30, and Leonida says so once. Needs 120 Hz. Use 60 FPS or 40 FPS, not both. | Yes |
-| 120 Hz | on | Switches the video output to 120 Hz so frames are paced evenly; needed for 40 FPS. With Frame Rate 30 (both 60 and 40 FPS off) the screen stays at 60 Hz. The screen must support it. | Yes |
-| 1080p / 720p | off | Renders at a lower resolution for a higher frame rate. With 60 FPS on, one spot ran at 33 fps at 1440p, 44 at 1080p and 55 at 720p (measured). | Yes |
-| PS5 Pro preset (TAA / PSSR) | off | The base PS5 graphics preset on a PS5 Pro, for more fps. Its row in the menu shows on a PS5 Pro only. | Not yet |
-| PSSR auto exposure | off | PS5 Pro with PSSR: less sky flashing when driving fast. Its row in the menu shows on a PS5 Pro only. | Not yet |
-| Weather fix | on | Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix. While another mod menu is in the game it leaves a held weather alone. | Yes |
-| Rain fix | on | Rain days really rain, under a dark, cloudy sky. Without it the forecast says rain but the sky and roads stay dry, because the season rain types have no rain clouds. The 01.003 game update did not fix this. | Yes |
-| Water Sun Fix | off | The sun's path on water dims when clouds cover the sun. It can take about half a minute to show after you switch it on. | Yes |
+| **Performance** | | | |
+| Frame Rate | 1 | 0 = 30 FPS (the game's own), 1 = 60 FPS, 2 = 40 FPS. 60 takes the 30 fps cap away: on a base PS5 at 1440p the game then runs at about 30 to 40 fps (measured). 40 is the steady one, with Resolution on 1080p. At 1440p a base PS5 or a Slim makes only about 30, and Leonida says so once. 40 FPS needs 120 Hz. From the next game start. | Yes |
+| 120 Hz | on | Switches the video output to 120 Hz so frames are paced evenly; needed for 40 FPS. With Frame Rate on 0 the screen stays at 60 Hz. The screen must support it. From the next game start. | Yes |
+| Resolution | 0 | 0 = 1440p (the game's own), 1 = 1080p, 2 = 720p. A lower one gives a higher frame rate. With 60 FPS on, one spot ran at 33 fps at 1440p, 44 at 1080p and 55 at 720p (measured). From the next game start. | Yes |
+| PS5 Pro Preset | 0 | Shows on a PS5 Pro only: the graphics preset of the base PS5, for more fps. 1 = with PSSR, 2 = with TAA. From the next game start. | Not yet |
+| PSSR Auto Exposure | off | Shows on a PS5 Pro only, for PSSR: less sky flashing when driving fast. From the next game start. | Not yet |
+| FPS Counter | off | The game's own hidden counter at the bottom of the screen: FPS and CPU, the average of each half second. CPU is the FPS the game's main thread alone would reach. If it is above FPS, the graphics or the frame limit hold the game back. GPU shows a dash: the game's own number for it is the frame limit most of the time. | Yes |
+| **Picture** | | | |
+| Color Filter | 0 | Eighteen color looks, with a picture of each. The last seven are new in 3.3.0: Vivid, Deep Black, Teal and Orange, Faded 80s, Sepia, Clear Day and San Andreas PS2 (the warm orange picture of the PS2 game; its glow stays out while No Bloom is on). | Yes |
+| Filter Strength | 0 | 0 = each filter at its own strength, 1 to 10 = 10 to 100 %. | Yes |
+| No Vignette, No Dark Edges, No Depth of Field, No Lens Flare, No Motion Blur, No Bloom | off | Each takes that effect out of the picture. The blur behind the radio wheel stays. | Yes |
+| No Heat Haze | off | No shimmering air over hot roads and in the distance on hot days. | Yes |
+| No Yellow Tint | off | Takes the yellow-green tint out of hot summer days with a clear or hazy sky. Rain, storms, dark clouds, mist and normal sunny weather keep the game's colors. | Yes |
+| **Camera** | | | |
+| Third Person FOV | 0 | Field of view. 0 = the game's own, 14 = 100 %, each step 5 %, up to 400 %. Not used while Ultrawide is on. | Yes |
+| First Person | off | R3 + D-pad Right switches first and third person. From the next game start. | Yes |
+| First Person Sights | off | In first person the game remembers whether you aimed down the sights: press R3 once while you aim, and every L2 after that uses the sights until you press R3 again. On foot only. Works with red dots too, scopes stay as they are. | Yes |
+| First Person FOV | 0 | The same steps as Third Person FOV, on top of the game's own setting. | Not yet |
+| Gyro Aim and its six rows | off | Hold L2 on foot and turn the controller to aim. The rows below it set third and first person, speed and direction. | Partly |
+| No Camera Shake | off | No shaking when shooting, from explosions and while driving fast. | Yes |
+| **Screen** | | | |
+| Ultrawide | 0 | 1 = 21:9, 2 = 32:9, for ultrawide monitors set to stretch. | Yes |
+| **Weather** | | | |
 | Weather | Story | Pick a weather by name, see [the list](#weather). Story = the game's own. The sky changes over about 20 seconds. A mission's weather goes first, and your pick returns after it. | Yes |
 | Time of Day | 0 | 1 to 23 sets the clock to that hour at once, 0 leaves it alone. It also changes the clock during a mission, and saves keep the new time. | Yes |
-| Close game fix | on for 01.002.001, off for 01.003.001 | Close Game after loading a save no longer hangs with CE-108255-1. GTA VI 01.003.001 closed without it in every test. A setting you already have stays as it is. | Yes |
-| Remote Play vibration fix | off | Controller vibration over Remote Play. | Partly |
-| First person | off | R3 + D-pad Right switches first and third person. | Yes |
-| First Person Sights | off | In first person the game remembers whether you aimed down the sights: press R3 once while you aim, and every L2 after that uses the sights until you press R3 again. On foot only. Works with red dots too, scopes stay as they are. Switched live in the tab. | Yes |
-| Freecam | off | R3 + D-pad Left: a free camera. The right stick follows the game's own setting Inverted Controls: Look. | Yes |
-| Prone | off | Press the crouch button of your control scheme twice (Circle, or L3 with Classic) on foot to lie down and crawl. One press of crouch or Jump gets you up to a crouch, two presses of crouch to your feet. You can aim and shoot a pistol or a machine pistol while lying; let go of aim before you get up. With every other weapon, such as rifles and the Vom Feuer VF5 SMG, and with a scope, aiming or shooting gets you up to a crouch. Not in first person: you cannot lie down in it, and switching it on while you lie gets you up to a crouch. It works only where you can crouch. Switched live in the tab. | Yes (not yet: switching to first person) |
-| Gyro aim | off | Hold L2 on foot and turn the controller to aim. | Partly |
-| FOV | on | Third and first person field of view, both live in the tab. | Yes (third person) |
-| Ultrawide 21:9 / 32:9 | off | For ultrawide monitors set to stretch. | Yes |
-| Unlock hidden settings | on | The two LEONIDA tabs and the game's hidden settings rows. The game saves what you change in its own hidden rows, and you cannot see them any more without Leonida. | Yes (the LEONIDA tab) |
-| Color filter | off | Eighteen color looks, with a strength row. The last seven are new in 3.3.0: Vivid, Deep Black, Teal and Orange, Faded 80s, Sepia, Clear Day and San Andreas PS2 (the warm orange picture of the PS2 game; its glow stays out while No Bloom is on). | Yes |
-| No Vignette, No lens flare, No Bloom | off | Picture options, switched live in the tab. | Yes |
-| No Dark Edges, No depth of field, No Motion Blur, No Camera Shake | off | Picture options, switched live in the tab. The blur behind the radio wheel stays. | Yes |
-| FPS Counter | off | The game's own hidden counter at the bottom of the screen: FPS and CPU, the average of each half second. CPU is the FPS the game's main thread alone would reach. If it is above FPS, the graphics or the frame limit hold the game back. GPU shows a dash: the game's own number for it is the frame limit most of the time. Switched live in the tab. | Yes |
-| No Heat Haze | off | No shimmering air over hot roads and in the distance on hot days. Switched live in the tab. | Yes |
-| No Yellow Tint | off | Takes the yellow-green tint out of hot summer days with a clear or hazy sky. Rain, storms, dark clouds, mist and normal sunny weather keep the game's colors. Switched live in the tab. | Yes |
-| Skip intro logos | off | Skips the Rockstar logo movie. | Yes |
-| On / Off Messages | on | The message when you switch something, such as Freecam or a row in the tab. Off: only `payload.log` has it. Problems, updates and what changes from the next game start are always shown. | Yes |
-| Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. See [Update check](#update-check). | Yes |
-| No criminal profile | off | Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when a save loads, and the next save keeps that for good. A good one can still drop to zero. | Yes |
-| No Relationship Loss | off | Losses no longer lower the relationship of Jason and Lucia. The story and the game's own limits still can. The game still shows its broken heart when a loss is held back. Switched live in the tab. | Yes |
-| No Workout | off | Jason and Lucia no longer lose strength and cardio when they skip the gym. Training still counts, and what they have lost already does not come back. If you take Leonida away while this is on, your save keeps the pause until the next training, for a year of game time at most. Switched live in the tab. | Yes |
-| More Map Markers | off | Up to 60 markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work again once fewer than 10 are left. It goes off by itself if the game runs short of map icons. Switched live in the tab. | Yes |
-| Gore Dead Bodies | off | Limbs can still be shot off long after someone died. The game stops that after 10 seconds. | Yes |
-| Dismemberment | 0 | Chance in percent that a bullet takes a limb or the head off. 0 = the game's own chance, 100 = every hit. | Yes (at 100) |
-| Explosion Dismemberment | off | An explosion close to someone takes arms, legs and the head off. | Not yet |
-| Jason's Look (experimental) | off | 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie, 6 = Dre'Quan, 7 = Boobie, 8 = Skunk Ape, 9 = Kirk: Jason gets the face, eyes, brows, hair, beard, hair color and skin tone of one of them (with Cal he keeps his own skin tone). The Skunk Ape has fur all over the body, also through the clothes. Kirk has no hair and no beard. With Dre'Quan, Boobie and the Skunk Ape the skin of the body changes too. His build, clothes and voice stay his own, and he stays Jason in the story. You see it after a load or when he puts on another outfit. What you choose at the barber is kept, but it only shows once the row is off again. Shaved at a mirror while it is on, he keeps the other man's beard. Under some hats and masks he has his own hair in the other man's color. While it is on, a few passers-by and side characters get the brows and lashes of that man too, because the game gives them the same ones as Jason. One set of his clothes has a head piece of its own: with that one on he has his own face, hair and beard with the other man's eyes, brows and lashes. Nothing of it goes into your save, but back up your save first. | Yes (not yet: Skunk Ape, Kirk) |
-| Lucia's Look (experimental) | off | 1 = Mandy, 2 = Vicki, 3 = Andrea, 4 = Roxy, 5 = Bae-Luxe: Lucia gets the face, eyes, brows, hair, hair color and skin tone of one of them. With all of them but Andrea the skin of the body changes too, and Vicki brings her tattoos. Her build, height, clothes and voice stay her own, and she stays Lucia in the story. You see it after a load or when she puts on another outfit. What you choose at the barber is kept, but it only shows once the row is off again. Under some hats and masks she has her own hair in the other woman's color. Scenes that use another model of her, such as young Lucia, do not change. Nothing of it goes into your save, but back up your save first. | Yes (not yet: the skin of Mandy, Vicki and Andrea, Vicki's tattoos) |
-| Jason's Hair (experimental) | 0 | 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie, 9 = Skunk Ape, 10 = Kirk: the hair alone with its color. Kirk has none, so 10 makes Jason bald. In Advanced Looks, only for mixing, since Jason's Look brings its hair. Such as Jason's own face with Raul's hair, or Brian's face with Jason's hair. 0 = as Jason's Look says. It works with Jason's Look off too. You see it after a load or when he puts on another outfit. What the text above says about the barber, hats and your save counts here too. With the one set of clothes that has a head piece of its own he keeps his own hair. | Yes (not yet: Skunk Ape, Kirk) |
-| Jason's Beard (experimental) | 0 | 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie, 9 = Skunk Ape: the beard alone, in the color it has on that man. In Advanced Looks, only for mixing. Kent Paul has none, so 4 takes Jason's beard away. 0 = as Jason's Look says. It works with Jason's Look off too, and you see it at the same moments. With the one set of clothes that has a head piece of its own he keeps his own beard. | Yes (not yet: Skunk Ape) |
-| Lucia's Hair (experimental) | 0 | 1 = her own, 2 = Mandy, 3 = Vicki, 4 = Andrea, 5 = Roxy, 6 = Bae-Luxe: the hair alone with its color. In Advanced Looks, only for mixing. 0 = as Lucia's Look says. It works with Lucia's Look off too, and you see it at the same moments. | Yes |
-| No Clothing | off | R3 + D-pad Up takes Jason's or Lucia's clothes off and puts them back on. | Yes |
-| Uncensored | off | Only for the AU/NZ copy of the game (`PPSA38500`): brings back the three items it hides, for Jason and Lucia: Coke Baggie, Vitality Manifestick and Pure Manifestick. A Coke Baggie has the game's own effect: it fills your stamina, which then drains half as fast for 30 seconds, and it costs a quarter of your full health. It uses the animation of the smelling salts, because its own is not in this copy. The two Manifesticks come from Lucia's missions for Cellerica, and Basic Beach and The Lock Box sell both for $5 each. What they do is [below](#manifesticks). The pictures of all three are Leonida's own. Applies from the next start of the game. Loading a save while it is not on removes the ones you have, also without Leonida. Its row in the menu shows in the AU/NZ copy only. | Yes |
-| Offline Store notice | off | Offline only: Store shows your text from `store.txt` instead of an empty page and a network error. | Yes |
-| Allow recording everywhere | off | The game never pauses PS5 recording or blocks screenshots. | Yes |
-| Smooth steering | off | Small stick movements steer more gently in vehicles. Hot-wiring gets the normal stick. | Yes |
-| Cash Steps (was ATM cash steps) | off | Fixed amount steps with D-pad Left / Right, L1 / R1 and L2 / R2: $1, $100 and $1,000 at an ATM, $100, $1,000 and $10,000 in BuckMe. | Yes |
-| Cash Keypad | off | Needs Cash Steps. Triangle at an ATM opens the number pad: type the amount you want. An amount the ATM does not allow changes nothing. | Yes |
-| Custom radio | off | A Custom station with your own music, at a steady level. In the radio wheel: R2 / L2 skip, L3 next playlist. It shows its own picture there, or the cover of the playlist. Long titles take two lines. | Yes |
+| Weather Fix | on | Covers a weather edge case that the main game does not: weather that a mission left stuck. For rain, use Rain Fix. While another mod menu is in the game it leaves a held weather alone. | Yes |
+| Rain Fix | on | Rain days really rain, under a dark, cloudy sky. Without it the forecast says rain but the sky and roads stay dry, because the season rain types have no rain clouds. The 01.003 game update did not fix this. | Yes |
+| Water Sun Fix | off | The sun's path on water dims when clouds cover the sun. It can take about half a minute to show after you switch it on. | Yes |
+| **Driving** | | | |
+| Smooth Steering | off | Small stick movements steer more gently in vehicles. Hot-wiring gets the normal stick. | Yes |
+| **Radio** | | | |
+| Custom Radio | off | A Custom station with your own music, at a steady level. In the radio wheel: R2 / L2 skip, L3 next playlist. It shows its own picture there, or the cover of the playlist. Long titles take two lines. From the next game start. | Yes |
+| Radio Volume | 10 | How loud the Custom station is, 10 = 100 %. | Yes |
 | Menu Music | 0 | Sound in the pause menu and on the map: 0 = the game's menu music, 1 = off, 2 = your radio plays on (silent if it was off). | Yes |
+| **System** | | | |
+| Skip Intro Logos | off | Skips the Rockstar logo movie. From the next game start. | Yes |
+| Close Game Fix | on for 01.002.001, off for 01.003.001 | Close Game after loading a save no longer hangs with CE-108255-1. GTA VI 01.003.001 closed without it in every test. A setting you already have stays as it is. From the next game start. | Yes |
+| Remote Play Vibration Fix | off | Controller vibration over Remote Play. | Partly |
+| Allow Recording Everywhere | off | The game never pauses PS5 recording or blocks screenshots. | Yes |
+| Offline Store Notice | off | Offline only: Store shows your text from `store.txt` instead of an empty page and a network error. | Yes |
+| Unlock Hidden Settings | on | The two LEONIDA tabs and the game's hidden settings rows. The game saves what you change in its own hidden rows, and you cannot see them any more without Leonida. | Yes (the LEONIDA tabs) |
+| Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. Switched off, it stops from the next time Leonida is loaded. See [Update check](#update-check). | Yes |
+| On / Off Messages | on | The message when you switch something, such as Freecam or a row in the tab. Off: only `payload.log` has it. Problems, updates and what changes from the next game start are always shown. | Yes |
 
 Limits of Menu Music on 2 (radio):
 
@@ -153,8 +148,65 @@ Limits of Menu Music on 2 (radio):
 - After Photo Studio or the PS button it is silent until you close the menu.
 - A new radio volume counts once you close the menu.
 
+### Tab LEONIDA PLAY
+
+| Row | Default | What it does | Tested |
+|---|---|---|---|
+| **Looks** | | | |
+| Jason's Look (experimental) | 0 | 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie, 6 = Dre'Quan, 7 = Boobie, 8 = Skunk Ape, 9 = Kirk: Jason looks like that man. See [Looks](#looks). | Yes (not yet: Skunk Ape, Kirk) |
+| Lucia's Look (experimental) | 0 | 1 = Mandy, 2 = Vicki, 3 = Andrea, 4 = Roxy, 5 = Bae-Luxe: Lucia looks like that woman. See [Looks](#looks). | Yes (not yet: Vicki's tattoos) |
+| No Clothing | off | R3 + D-pad Up takes Jason's or Lucia's clothes off and puts them back on. | Yes |
+| **Advanced Looks** | | | |
+| Jason's Hair (experimental) | 0 | 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie, 9 = Skunk Ape, 10 = Kirk: only the hair, in its own color. Kirk has none, so 10 makes Jason bald. 0 = as Jason's Look says. | Yes (not yet: Skunk Ape, Kirk) |
+| Jason's Beard (experimental) | 0 | 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie, 9 = Skunk Ape: only the beard, in its own color. Kent Paul has none, so 4 takes Jason's away. 0 = as Jason's Look says. | Yes (not yet: Skunk Ape) |
+| Lucia's Hair (experimental) | 0 | 1 = her own, 2 = Mandy, 3 = Vicki, 4 = Andrea, 5 = Roxy, 6 = Bae-Luxe: only the hair, in its own color. 0 = as Lucia's Look says. | Yes |
+| **Action** | | | |
+| Freecam | off | R3 + D-pad Left: a free camera. The right stick follows the game's own setting Inverted Controls: Look. | Yes |
+| Prone | off | Press the crouch button of your control scheme twice (Circle, or L3 with Classic) on foot to lie down and crawl. One press of crouch or Jump gets you up to a crouch, two presses of crouch to your feet. You can aim and shoot a pistol or a machine pistol while lying; let go of aim before you get up. With every other weapon, such as rifles and the Vom Feuer VF5 SMG, and with a scope, aiming or shooting gets you up to a crouch. Not in first person: you cannot lie down in it, and switching it on while you lie gets you up to a crouch. It works only where you can crouch. | Yes |
+| **Gore** | | | |
+| Gore Dead Bodies | off | Limbs can still be shot off long after someone died. The game stops that after 10 seconds. | Yes |
+| Dismemberment | 0 | Chance in percent that a bullet takes a limb or the head off. 0 = the game's own chance, 100 = every hit. | Yes (at 100) |
+| Explosion Dismemberment | off | An explosion close to someone takes arms, legs and the head off. | Not yet |
+| **Rules** | | | |
+| No Criminal Profile | off | Crimes no longer push your criminal profile below zero. A bad reputation is set back to zero when a save loads, and the next save keeps that for good. A good one can still drop to zero. From the next game start. | Yes |
+| No Relationship Loss | off | Losses no longer lower the relationship of Jason and Lucia. The story and the game's own limits still can. The game still shows its broken heart when a loss is held back. | Yes |
+| No Workout | off | Jason and Lucia no longer lose strength and cardio when they skip the gym. Training still counts, and what they have lost already does not come back. If you take Leonida away while this is on, your save keeps the pause until the next training, for a year of game time at most. | Yes |
+| Uncensored | off | Only for the AU/NZ copy of the game (`PPSA38500`): brings back the three items it hides, for Jason and Lucia: Coke Baggie, Vitality Manifestick and Pure Manifestick. A Coke Baggie has the game's own effect: it fills your stamina, which then drains half as fast for 30 seconds, and it costs a quarter of your full health. It uses the animation of the smelling salts, because its own is not in this copy. Basic Beach and The Lock Box sell both Manifesticks for $5 each. What they do is [below](#manifesticks). The pictures of all three are Leonida's own. Applies from the next start of the game. Loading a save while it is not on removes the ones you have, also without Leonida. Its row in the menu shows in the AU/NZ copy only. | Yes |
+| **Money and Map** | | | |
+| Cash Steps | off | Fixed amount steps with D-pad Left / Right, L1 / R1 and L2 / R2: $1, $100 and $1,000 at an ATM, $100, $1,000 and $10,000 in BuckMe. | Yes |
+| Cash Keypad | off | Needs Cash Steps. Triangle at an ATM opens the number pad: type the amount you want. An amount the ATM does not allow changes nothing. | Yes |
+| More Map Markers | off | Up to 60 markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work again once fewer than 10 are left. It goes off by itself if the game runs short of map icons. | Yes |
+
 "Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). `PPSA01547` got a shorter test on the same console. 01.002.001 got a shorter test on the same console, without the options that are new since 3.1.0. Yes: seen working or measured in the game.
 Partly: switched on and checked in the game's memory or the log, not seen on screen.
+
+### Looks
+
+One row changes a character: Jason's Look for him, Lucia's Look for her. It brings everything that belongs to that person: face, eyes, brows, hair,
+beard, hair color and skin tone. Build, height, clothes and voice stay as they are, and so does the story.
+
+- **When you see it:** after you load a save, or when they put on another outfit. The same outfit again is not enough. It is the same when you switch
+  it off.
+- **Your save:** nothing of it goes into your save. Back up your save first all the same.
+- **Skunk Ape:** has fur all over the body, and it comes through the clothes.
+- **Kirk:** has no hair and no beard.
+- **Vicki:** has her tattoos.
+- **Advanced Looks:** you do not need these three rows to change a character. They are only for mixing, such as Jason's own face with Raul's hair, or Brian's
+  face with Jason's hair. At 0 they follow the look. They work with the looks off too.
+
+Known limits of the looks:
+
+- Cal has Jason's skin tone. His own came out much too red.
+- Vicki's tattoos are the only ones that come along. Jason and Lucia keep their own with every look.
+- The hair on Jason's legs keeps its light color.
+- With Kent Paul's beard on Jason's own face, a faint shadow stays where the beard was.
+- With the Skunk Ape's beard on another face, Jason's lashes can change their color a little.
+- Under some hats and masks they have their own hair, in the other person's color. With Kirk, Jason's hair shows there.
+- What you choose at the barber is kept, but you see it only once the row is off again. If Jason shaves at a mirror while a look is on, the other man's
+  beard stays.
+- One set of Jason's clothes has a head of its own. In that one he has his own face, hair and beard, with the other man's eyes, brows and lashes.
+- A few passers-by and side characters share their brows and lashes with Jason, so they get those of the look too. Off puts that back.
+- Scenes that use another model of Jason or Lucia do not change.
 
 ### OpenLeonidaMenu
 
