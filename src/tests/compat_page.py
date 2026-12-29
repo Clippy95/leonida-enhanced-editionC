@@ -15,6 +15,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(HERE), str(HERE / "port")]
 import check_caves                                  # noqa: E402
+from qssr.menu import ROWS as QSSR_ROWS
 import tabrows                                      # noqa: E402
 from game_addr import addresses                     # noqa: E402
 
@@ -241,8 +242,9 @@ def rows_of_tabs():
         for list_, keys in re.findall(r"GYR_TITLE\[GYR_N\] = \{([^}]*)\}.*?GYR_KEY\[GYR_N\] = \{([^}]*)\}", text, re.S):
             titles.update(zip((int(n) for n in re.findall(r"TITLE_(\d+)", list_)), re.findall(r'"(\w+)"', keys)))
     titles.update((row[0], row[1]) for row in tabrows.ROWS)
-    if set(titles.values()) != tabrows.NEEDS.keys():
-        sys.exit(f"compat_page: rows without a number: {', '.join(sorted(tabrows.NEEDS.keys() ^ set(titles.values())))}")
+    required = tabrows.NEEDS.keys() | {key for _, key, *_ in QSSR_ROWS}
+    if set(titles.values()) != required:
+        sys.exit(f"compat_page: rows without a number: {', '.join(sorted(required ^ set(titles.values())))}")
     return ["```"] + [f"{n:>2}  0x{tabrows.VALUES + 4 * n:X}  {titles[n]}" for n in sorted(titles)] + ["```"]
 
 

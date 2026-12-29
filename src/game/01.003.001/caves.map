@@ -15,6 +15,8 @@ text   | 0x8ECA270 | 0x8ECA39E   | FOV                    |          | third per
 text   | 0x8ECA400 | 0x8ECA4F0   | 120 Hz                 |          |
 text   | 0x8ECA500 | 0x8ECA580   | Own block loader       |          |
 text   | 0x8ECAB60 | 0x8ECABBA   | No criminal profile    |          | set, load and update
+text   | 0x8ECA600 | 0x8ECAB60   | QSSR                   |          | frame command validation
+text   | 0x8ECABC0 | 0x8ECB700   | QSSR                   |          | renderer query precedes pad startup, check for external users first
 text   | 0x8ECB700 | 0x8ECB744   | Custom radio           |          | off
 text   | 0x8ECB780 | 0x8ECB880   | Custom radio           |          | skip
 text   | 0x8ECBF00 | 0x8ECBF5A   | No Bloom               |          |
@@ -27,6 +29,7 @@ bss    | 0xE6E3020 | 0xE6E30F0   | Unlock hidden settings |          | row block
 bss    | 0xE6E3180 | 0xE6E3200   | Custom radio           |          | name capture
 bss    | 0xE6E3380 | 0xE6E3450   | Unlock hidden settings |          | row blocks 19 and 20
 bss    | 0xE6E3500 | 0xE6E3BE8   | Unlock hidden settings |          | row blocks 0 through 16
+bss    | 0xE6E3BF0 | 0xE6E3E00   | QSSR                   |          | PSML context and startup report
 bss    | 0xE6E3E00 | 0xE6E3E80   | Freecam                |          | state
 bss    | 0xE6E3E80 | 0xE6E3EC0   | 120 Hz                 |          | state
 bss    | 0xE6E3F20 | 0xE6E3F30   | Unlock hidden settings |          | requests

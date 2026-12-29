@@ -13,6 +13,11 @@
 
 #define WN_LIST  0x6D126853u
 #define WN_N     14                 /* options of the row, as in tabrows.py */
+#ifdef LEONIDA_QSSR
+#define WN_OPTIONS (WN_N + QS_INPUT_COUNT + QS_OUTPUT_COUNT)
+#else
+#define WN_OPTIONS WN_N
+#endif
 #define WN_BOX   0xE818E00u         /* struct wn_own */
 #define WN_OLD   10
 static const uint32_t WN_GAME[WN_OLD] = { 0x3EE7FD18, 0x2C1D9043, 0xE15BD158, 0x3D5DFBCB, 0x1BB37A9B, 0x68292FDC, 0x4A995F1D, 0x7E01B79A,
@@ -24,11 +29,17 @@ struct wn_list { uint64_t vt; uint32_t refs; uint8_t has_default, a[3]; uint32_t
 struct wn_group { int8_t full[16]; struct { uint32_t option, key; } o[16]; };
 struct wn_own { uint64_t vt[WN_SLOTS], pad; struct wn_list list; uint64_t pad2; struct wn_group g[2]; };
 _Static_assert(sizeof(struct wn_list) == 0x28 && offsetof(struct wn_list, groups) == 0x18 && sizeof(struct wn_group) == 0x90, "the game's option list");
-_Static_assert(sizeof(struct wn_own) == 0x1A0 && WN_N <= 28, "its place in the own block, and an empty place in each group");
+_Static_assert(sizeof(struct wn_own) == 0x1A0 && WN_OPTIONS <= 28, "its place in the own block, and an empty place in each group");
 
 static uint32_t wn_key(int option) {
     char s[24];
     if (option < WN_OLD) return WN_GAME[option];
+#ifdef LEONIDA_QSSR
+    if (option >= WN_N) {
+        snprintf(s, sizeof s, "vip_qssr_size_%d", option - WN_N);
+        return joaat_l(s);
+    }
+#endif
     snprintf(s, sizeof s, "vip_weather_%d", option);
     return joaat_l(s);
 }
@@ -46,7 +57,7 @@ static int wn_make(struct wn_own *w) {
     w->list = (struct wn_list){ .vt = g_base + WN_BOX, .groups = 2, .at = g_base + WN_BOX + offsetof(struct wn_own, g) };
     memset(w->g[0].full, -128, 16);
     memset(w->g[1].full, -128, 16);
-    for (int o = 0; o < WN_N; o++) {
+    for (int o = 0; o < WN_OPTIONS; o++) {
         uint32_t h = wn_hash((uint32_t)o), g = h >> 7 & 1, i = 0;
         while (w->g[g].full[i] >= 0) if (++i == 16) { i = 0; g ^= 1; }
         w->g[g].full[i] = (int8_t)(h & 0x7F);

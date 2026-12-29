@@ -96,7 +96,7 @@ static int named(void) {                                      /* the array leads
     if (at != g_base + 0xE818E50 || cf_prd(NULL, at, &l, sizeof l) || cf_prd(NULL, l.vt, vt, sizeof vt)) return 0;
     for (int o = 0; o < WN_N; o++) if (text_of(at, (uint32_t)o) != (o < 10 ? games(o) : joaat_l(o == 10 ? "vip_weather_10" : o == 11 ? "vip_weather_11" : o == 12 ? "vip_weather_12" : "vip_weather_13"))) return 0;
     struct wn_group g[2]; if (l.groups != 2 || cf_prd(NULL, l.at, g, sizeof g) || !memchr(g[0].full, 0x80, 16) || !memchr(g[1].full, 0x80, 16)) return 0;   /* a search can end in each */
-    if (text_of(at, WN_N) || text_of(at, 0xFFFFFFFF) || l.has_default || l.default_key) return 0;
+    if (text_of(at, WN_OPTIONS) || text_of(at, 0xFFFFFFFF) || l.has_default || l.default_key) return 0;
     /* taking a list down (functions 0 and 1) does nothing: it is the one that only says 1. The others are the game's. */
     return vt[0] == class_[2] && vt[1] == class_[2] && !memcmp(vt + 2, class_ + 2, 7 * 8);
 }
@@ -126,6 +126,18 @@ int main(void) {
     /* every key the game's list has stays at its place in ours: whoever asks for one of its ten options gets what the game would have given */
     for (int o = 0; o < 10; o++) { fresh(193, 81, 2); uint32_t before = text_of(in_array(), (uint32_t)o); assert(before == games(o) && wn_put() == 1 && in_array() != HEAP + LIST && text_of(in_array(), (uint32_t)o) == before); }
 
+#ifdef LEONIDA_QSSR
+    {
+        static const char *sizes[] = {"1440p","1080p","960p","900p","846p","720p","480p","1440p","2160p"};
+        fresh(193, 81, 2);
+        assert(wn_put()==1 && named() && WN_N==14 && WN_OPTIONS==23);
+        for (int i=0;i<WN_OPTIONS-WN_N;i++) {
+            char text[64];
+            label(text_of(in_array(),WN_N+i),text);
+            assert(!strcmp(text,sizes[i]));
+        }
+    }
+#endif
     for (unsigned place = 0; place < 193; place += 24) for (int groups = 1; groups < 3; groups++) {   /* found wherever it stands */
         fresh(193, place, groups); uint8_t before[sizeof heap]; memcpy(before, heap, sizeof heap);
         assert(wn_put() == 1 && writes == 2 && named());

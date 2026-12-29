@@ -53,6 +53,35 @@ PLAYER_ID := $(shell cat $(PLAYER) $(IMAGE) | sha256sum | cut -c1-12)
 
 all: leonida-ee.elf
 
+# Optional QSSR for PPSA01547 only. Use the two local inputs described in build/build.sh.
+# Standby reserves the context even when the menu starts on TAA, for live switching.
+# Live input resizing is experimental and can crash the game. Both sizes default to restart-only.
+obj/01.003.001/core.o: obj/build_id
+ifeq ($(QSSR),1)
+QSSR_STANDBY ?= 1
+QSSR_CLANG ?= clang-18
+QSSR_LD ?= ld.lld-18
+QSSR_CFLAGS := -DLEONIDA_QSSR -I$(BEARSSL)/inc
+QSSR_ARGS :=
+ifeq ($(QSSR_STANDBY),1)
+QSSR_CFLAGS += -DQS_ARMED_OFF
+endif
+ifeq ($(QSSR_DEBUG),1)
+QSSR_CFLAGS += -DLEONIDA_QSSR_DEBUG
+QSSR_ARGS += --debug
+endif
+ifeq ($(QSSR_LIVE_INPUT),1)
+QSSR_CFLAGS += -DLEONIDA_QSSR_LIVE_INPUT
+QSSR_ARGS += --live-input
+endif
+BUILD_ID := QSSR.17-$(BUILD_ID)-$(shell { cat qssr/*.[ch] qssr/*.py; echo '$(QSSR_CFLAGS)'; } | sha256sum | cut -c1-12)
+
+obj/01.003.001/core.o: obj/01.003.001/qssr_code.h
+obj/01.003.001/qssr_code.h: FORCE
+	@test -f "$(QSSR_GAME_ELF)" && test -f "$(QSSR_PRX)" || { echo 'QSSR requires local QSSR_GAME_ELF and QSSR_PRX files' >&2; exit 1; }
+	QSSR_CLANG="$(QSSR_CLANG)" QSSR_LD="$(QSSR_LD)" python3 -B qssr/build.py "$(QSSR_GAME_ELF)" "$(QSSR_PRX)" $(QSSR_ARGS)
+endif
+
 leonida-ee.elf: obj/main.o obj/player.o obj/quiet.o obj/update_check.o obj/row_pics.o $(BEARSSL_O) $(GAMES:%=obj/%/core.o) obj/checked
 	$(CC) $(CFLAGS) -o $@ $(filter %.o,$^)
 
@@ -115,7 +144,7 @@ obj/row_pics.o: row_pics.c row_pics.h obj/row_pics_data.h radio/third_party/stb_
 define game_rules
 obj/$(1)/core.o: vipatch.c $(SHARED_H) $(wildcard game/$(1)/*.h) obj/ri_icon.h obj/bagpic_rgba.h $(if $(filter $(1),$(RADIO_GAMES)),$(call radio_parts,$(1)))
 	mkdir -p $$(@D)
-	$(CC) $(CFLAGS) -I. -Igame/$(1) -Iobj/$(1) -Iobj -c -o $$@ vipatch.c
+	$(CC) $(CFLAGS) $(if $(filter 01.003.001,$(1)),$(QSSR_CFLAGS)) -I. -Igame/$(1) -Iobj/$(1) -Iobj -c -o $$@ vipatch.c
 
 obj/$(1)/ri_cave.h: $(wildcard radioinject/*) $(wildcard game/$(1)/*.h) game_addr.py
 	mkdir -p $$(@D)

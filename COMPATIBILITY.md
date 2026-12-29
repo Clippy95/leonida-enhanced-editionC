@@ -143,12 +143,14 @@ An option changes its places only while it is on. Some go in and out while you p
 | code | 120 Hz | `0x8ECA400` to `0x8ECA4F0` | `0x8F6BE00` to `0x8F6BEF0` |
 | code | Own memory block | `0x8ECA500` to `0x8ECA580` | `0x8F69380` to `0x8F69400` |
 | code | No Criminal Profile | `0x8ECAB60` to `0x8ECABBA` | `0x8F6AB60` to `0x8F6ABBA` |
+| code | QSSR | `0x8ECA600` to `0x8ECAB60`, `0x8ECABC0` to `0x8ECB700` | none |
 | code | Custom Radio | `0x8ECB700` to `0x8ECB744`, `0x8ECB780` to `0x8ECB880` | none |
 | code | No Bloom | `0x8ECBF00` to `0x8ECBF5A` | `0x8F6BF00` to `0x8F6BF5A` |
 | code | Weather Fix | none | `0x8F6A400` to `0x8F6A5FA` |
 | data | Own memory block | `0xE6E1E00` to `0xE6E1E18` | `0xE7C5500` to `0xE7C5518` |
 | data | The two LEONIDA tabs | `0xE6E1F00` to `0xE6E1FD0`, `0xE6E3020` to `0xE6E30F0`, `0xE6E3380` to `0xE6E3450`, `0xE6E3500` to `0xE6E3BE8`, `0xE6E3F20` to `0xE6E3F30` | `0xE7C5600` to `0xE7C56D0`, `0xE7C7020` to `0xE7C70F0`, `0xE7C7380` to `0xE7C7450`, `0xE7C7500` to `0xE7C7BE8` |
 | data | Custom Radio | `0xE6E2000` to `0xE6E2B00`, `0xE6E2CC0` to `0xE6E2F60`, `0xE6E3180` to `0xE6E3200` | `0xE7C6000` to `0xE7C6B00`, `0xE7C6CC0` to `0xE7C6F60`, `0xE7C7180` to `0xE7C7200` |
+| data | QSSR | `0xE6E3BF0` to `0xE6E3E00` | none |
 | data | Freecam | `0xE6E3E00` to `0xE6E3E80` | `0xE7C7E00` to `0xE7C7E80` |
 | data | 120 Hz | `0xE6E3E80` to `0xE6E3EC0` | `0xE7C7E80` to `0xE7C7EC0` |
 | data | Third and First Person FOV | `0xE6E3F80` to `0xE6E3F90` | `0xE7C7F80` to `0xE7C7F90` |
@@ -160,8 +162,8 @@ An option changes its places only while it is on. Some go in and out while you p
 <!-- made by compat_page.py: gaps -->
 | Free of Leonida, 128 bytes or more | 01.003.001 | 01.002.001 |
 | --- | --- | --- |
-| Code | `0x8EC9380` to `0x8ECA220`<br>`0x8ECA580` to `0x8ECAB60`<br>`0x8ECABBA` to `0x8ECB700`<br>`0x8ECB880` to `0x8ECBF00` | `0x8F69400` to `0x8F6A220`<br>`0x8F6A5FA` to `0x8F6AB60`<br>`0x8F6ABBA` to `0x8F6BE00` |
-| Data | `0xE6E1E18` to `0xE6E1F00`<br>`0xE6E2B00` to `0xE6E2CC0`<br>`0xE6E2F60` to `0xE6E3020`<br>`0xE6E30F0` to `0xE6E3180`<br>`0xE6E3200` to `0xE6E3380`<br>`0xE6E3450` to `0xE6E3500`<br>`0xE6E3BE8` to `0xE6E3E00` | `0xE7C5518` to `0xE7C5600`<br>`0xE7C56D0` to `0xE7C6000`<br>`0xE7C6B00` to `0xE7C6CC0`<br>`0xE7C6F60` to `0xE7C7020`<br>`0xE7C70F0` to `0xE7C7180`<br>`0xE7C7200` to `0xE7C7380`<br>`0xE7C7450` to `0xE7C7500`<br>`0xE7C7BE8` to `0xE7C7E00` |
+| Code | `0x8EC9380` to `0x8ECA220`<br>`0x8ECA580` to `0x8ECA600`<br>`0x8ECB880` to `0x8ECBF00` | `0x8F69400` to `0x8F6A220`<br>`0x8F6A5FA` to `0x8F6AB60`<br>`0x8F6ABBA` to `0x8F6BE00` |
+| Data | `0xE6E1E18` to `0xE6E1F00`<br>`0xE6E2B00` to `0xE6E2CC0`<br>`0xE6E2F60` to `0xE6E3020`<br>`0xE6E30F0` to `0xE6E3180`<br>`0xE6E3200` to `0xE6E3380`<br>`0xE6E3450` to `0xE6E3500` | `0xE7C5518` to `0xE7C5600`<br>`0xE7C56D0` to `0xE7C6000`<br>`0xE7C6B00` to `0xE7C6CC0`<br>`0xE7C6F60` to `0xE7C7020`<br>`0xE7C70F0` to `0xE7C7180`<br>`0xE7C7200` to `0xE7C7380`<br>`0xE7C7450` to `0xE7C7500`<br>`0xE7C7BE8` to `0xE7C7E00` |
 <!-- end -->
 
 Other mods use some of that space too. On 01.003.001 ViceTuner has `0x8ECB400` to `0x8ECB700`. [`src/game/01.002.001/caves.map`](src/game/01.002.001/caves.map) lists
@@ -220,7 +222,7 @@ Most of these are pointers to a list or a table, and what Leonida changes is in 
 - `/data/leonida-ee/` is its folder. Please write nothing there.
 
 <!-- made by compat_page.py: files -->
-Files there: `clothes.txt`, `colorfilter.txt`, `dismemberment.txt`, `fov.txt`, `fpfovrow.txt`, `freecam.txt`, `gyro.txt`, `gyrorows.txt`, `migrate-retry.txt`, `migrated.txt`, `payload.log`, `radiovol.txt`, `settings.txt`, `starting.txt`, `store.txt`, `told-40fps.txt`, and the folder `radio/`.
+Files there: `clothes.txt`, `colorfilter.txt`, `dismemberment.txt`, `fov.txt`, `fpfovrow.txt`, `freecam.txt`, `gyro.txt`, `gyrorows.txt`, `migrate-retry.txt`, `migrated.txt`, `payload.log`, `qssr.txt`, `radiovol.txt`, `settings.txt`, `starting.txt`, `store.txt`, `told-40fps.txt`, and the folder `radio/`.
 <!-- end -->
 
 <details>
@@ -293,6 +295,10 @@ Files there: `clothes.txt`, `colorfilter.txt`, `dismemberment.txt`, `fov.txt`, `
 65  0xE80F304  vip_jason_beard
 66  0xE80F308  vip_lucia_hair
 67  0xE80F30C  vip_vrr_low_fps
+68  0xE80F310  vip_qssr
+69  0xE80F314  vip_qssr_input
+70  0xE80F318  vip_qssr_output
+71  0xE80F31C  vip_qssr_sharpness
 ```
 <!-- end -->
 

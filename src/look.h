@@ -27,6 +27,9 @@ static int line_look(uint64_t base, const struct pline *group, const struct plin
     if (!memcmp(cur, b, l->n)) return L_OURS;
     hexb(l->orig, b, sizeof b);
     if (!memcmp(cur, b, l->n)) return L_GAME;
+#ifdef LEONIDA_QSSR
+    if ((group == gPT || group == g1 || group == g720) && qs_preset_overlap(l->rva, cur, l->n)) return L_SHARED;
+#endif
     if (l->rva == UW_CAVE && uw_cave_state(base) == S_DONE) return L_OURS;             /* its aspect follows the row */
     if (group == gGY && l == gGY) return L_OURS;                                       /* constants, set by gy_tick */
     if (group == gCRG && track_moved_on(l, cur)) return L_OURS;

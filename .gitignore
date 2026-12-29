@@ -2,3 +2,8 @@
 src/obj/
 src/*.elf
 __pycache__/
+
+# Private inputs for the optional QSSR build
+eboot.elf
+*.[pP][rR][xX]
+*.[sS][pP][rR][xX]

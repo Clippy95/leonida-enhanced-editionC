@@ -1230,6 +1230,17 @@ struct orow {
 };
 static const char *const OR_FPS[] = { "30 FPS (the game's)", "60 FPS", "40 FPS" };
 static const char *const OR_RES[] = { "1440p (the game's)", "1080p", "720p" };
+#ifdef LEONIDA_QSSR
+static int qs_row_get(void);
+static int qs_row_set(int v);
+#ifdef LEONIDA_QSSR_LIVE_INPUT
+static int qs_input_get(void);
+static int qs_input_set(int choice);
+#endif
+static const char *const OR_QIN[] = { QS_INPUT_LABELS };
+_Static_assert(QS_INPUT_COUNT - 1 <= OR_CHOICES, "QSSR input choices exceed menu capacity");
+static const char *const OR_QOUT[] = { "1440p", "2160p" };
+#endif
 static const char *const OR_PRO[] = { "off", "with PSSR", "with TAA" };
 static const char *const OR_MENU[] = { "on (the game's)", "off", "off, the radio plays on" };
 static const struct orow OROWS[] = {
@@ -1243,6 +1254,18 @@ static const struct orow OROWS[] = {
     { OWNTOG_TITLE_55, OWNTOG_VAL_55, "vip_fps_counter", "FPS counter", { "FPS counter" }, NULL, fpr_get, fpr_set },
     { OWNTOG_TITLE_54, OWNTOG_VAL_54, "vip_no_heat_haze", "No Heat Haze", { "No Heat Haze" }, NULL, hhr_get, hhr_set },
     { OWNTOG_TITLE_56, OWNTOG_VAL_56, "vip_no_yellow_tint", "No Yellow Tint", { "No Yellow Tint" }, NULL, ytr_get, ytr_set },
+#ifdef LEONIDA_QSSR
+    { OWNTOG_TITLE_68, OWNTOG_VAL_68, "vip_qssr", "QSSR", { "QSSR" }, NULL, qs_row_get, qs_row_set },
+    { OWNTOG_TITLE_69, OWNTOG_VAL_69, "vip_qssr_input", "QSSR input",
+      { QS_INPUT_KEYS }, OR_QIN,
+#ifdef LEONIDA_QSSR_LIVE_INPUT
+      qs_input_get, qs_input_set
+#else
+      NULL, NULL
+#endif
+    },
+    { OWNTOG_TITLE_70, OWNTOG_VAL_70, "vip_qssr_output", "QSSR output", { "QSSR output 2160p" }, OR_QOUT, NULL, NULL },
+#endif
     { OWNTOG_TITLE_29, OWNTOG_VAL_29, "vip_first_person", "First person", { "First person" }, NULL, NULL, NULL },
     { OWNTOG_TITLE_30, OWNTOG_VAL_30, "vip_freecam", "Freecam", { "Freecam" }, NULL, fcr_get, fcr_set },
     { OWNTOG_TITLE_62, OWNTOG_VAL_62, "vip_fp_sights", "First person sights", { "First person sights" }, NULL, sir_get, sir_set },
@@ -1303,6 +1326,32 @@ static int or_store(const struct orow *r, int v, int live) {   /* 0 = settings.t
     return bad;
 }
 static const char *or_val(const struct orow *r, int v) { return r->vals ? r->vals[v] : v ? "on" : "off"; }
+/* Option-list indices are global in the shared list. Keep the setting
+   and the text array zero-based on this side of the menu. */
+static int or_value_io(const struct orow *r, uint32_t *v, int write) {
+    uint32_t first = 0;
+#ifdef LEONIDA_QSSR
+    if (r->val == OWNTOG_VAL_69) first = WN_N;
+    if (r->val == OWNTOG_VAL_70) first = WN_N + QS_INPUT_COUNT;
+#endif
+    uint32_t raw = 0;
+    if (!write && phys_rw(g_base + r->val, &raw, 4, 0)) return -1;
+    if (!write && raw < first) return -1;
+    uint32_t index = write ? *v : raw - first;
+    if (first && index > (uint32_t)or_choices(r)) return -1;
+#ifdef LEONIDA_QSSR
+    /* The default is zero in settings but the menu is descending. The
+       same exchange converts both ways, including after a settings edit. */
+    if (r->val == OWNTOG_VAL_69)
+        index = index == 0 ? QS_DEFAULT_SLOT : index == QS_DEFAULT_SLOT ? 0 : index;
+#endif
+    if (write) {
+        raw = first + index;
+        return phys_rw(g_base + r->val, &raw, 4, 1) ? -1 : 0;
+    }
+    *v = index;
+    return 0;
+}
 static void orow_tick(void) {
     cfg_follow(sizeof GROUPS / sizeof GROUPS[0]);
     for (int i = 0; i < NOR; i++) {
@@ -1313,15 +1362,15 @@ static void orow_tick(void) {
         int cur = r->get ? r->get() : or_stored(r);
         if (g_or_last[i] < 0) {                            /* first sight: what is in the game, or settings.txt */
             v = (uint32_t)cur;
-            if (cur >= 0 && !phys_rw(g_base + r->val, &v, 4, 1)) g_or_last[i] = cur;
+            if (cur >= 0 && !or_value_io(r, &v, 1)) g_or_last[i] = cur;
             continue;
         }
-        if (phys_rw(g_base + r->val, &v, 4, 0)) continue;
-        if (v > max) { v = max; phys_rw(g_base + r->val, &v, 4, 1); }
+        if (or_value_io(r, &v, 0)) continue;
+        if (v > max) { v = max; or_value_io(r, &v, 1); }
         if ((int)v == g_or_last[i]) {                      /* the row as we left it: follow the game's own state */
             if (cur >= 0 && cur != g_or_last[i]) {
                 v = (uint32_t)cur;
-                if (!phys_rw(g_base + r->val, &v, 4, 1)) { g_or_last[i] = cur; lg("%s row: now %s (%s)", r->name, or_val(r, cur), r->get ? "changed in the game" : "settings.txt edited"); }
+                if (!or_value_io(r, &v, 1)) { g_or_last[i] = cur; lg("%s row: now %s (%s)", r->name, or_val(r, cur), r->get ? "changed in the game" : "settings.txt edited"); }
             }
             continue;
         }
@@ -1333,7 +1382,7 @@ static void orow_tick(void) {
             if (failed != -2) notify("%s: not switched (see payload.log)", r->name);
             int back = r->get ? r->get() : cur;
             v = (uint32_t)(back < 0 ? g_or_last[i] : back);
-            phys_rw(g_base + r->val, &v, 4, 1);
+            or_value_io(r, &v, 1);
             g_or_last[i] = (int)v;
             continue;
         }
@@ -1449,6 +1498,9 @@ static void rows_tick(void) {
     world_tick();
     tabs_tick();
 }
+#ifdef LEONIDA_QSSR
+static int qs_preset_overlap(uint32_t site, const uint8_t *current, unsigned n);
+#endif
 #include "look.h"
 #include "safe_start.h"
 /* ------------------------------------------------------------ resident loop */
@@ -1502,6 +1554,95 @@ static void tab_here(void) {                            /* the tab's lines are i
     if (g_base != TAB_BASE) lg("LEONIDA tabs: the game is at 0x%llx instead of 0x%x, so the %u pointers in the tab's tables were moved along",
                                (unsigned long long)g_base, TAB_BASE, (unsigned)N_TAB_PTRS);
 }
+#ifdef LEONIDA_QSSR
+static int qs_read(uint64_t va,void *buf,size_t n) { return phys_rw(va,buf,n,0); }
+static int qs_matches(uint64_t addr, const void *bytes, size_t n) {
+    static uint8_t check[16384];
+    return n <= sizeof check && !qs_read(addr, check, n) && !memcmp(check,bytes,n);
+}
+static int qs_put(uint64_t addr, const void *bytes, size_t n) {
+    return !own_gone(g_pid) && !phys_rw(addr,(void *)bytes,n,1) && qs_matches(addr,bytes,n);
+}
+#include "qssr/verify.h"
+#include "qssr/host.h"
+#ifdef LEONIDA_QSSR_LIVE_INPUT
+/* The input row uses the same settings keys as the restart-only builds.
+   The output row still describes the context allocated at launch. */
+static const struct orow *qs_input_row(void) {
+    for (int i=0;i<NOR;i++) if (OROWS[i].val==OWNTOG_VAL_69) return &OROWS[i];
+    return NULL;
+}
+static int qs_input_get(void) {
+    const struct orow *row=qs_input_row();
+    return qs_installed ? qs_input_choice : row ? or_stored(row) : -1;
+}
+static int qs_input_set(int choice) {
+    if (!qs_installed) {
+        notify("QSSR input saved for next launch.");
+        return 0;
+    }
+    return qs_stage_input(choice,now_ms());
+}
+static void qs_restore_choice(int index) {
+    const struct orow *row=qs_input_row();
+    if (row && or_store(row,index,1)) notify("Could not restore the input in settings.txt.");
+}
+#endif
+
+/* Same numeric-row convention as FOV. Zero leaves the module's
+   sharpening pass disabled. No file is needed until the first edit. */
+#define QS_PICTURE_FILE DIR_ "/qssr.txt"
+static int qs_sharp_last;
+static void qs_picture_load(void) {
+    qs_sharp_last=-1;
+    qs_sharpness=0;
+    FILE *f=fopen(QS_PICTURE_FILE,"r");
+    if (f) {
+        unsigned v;
+        if (fscanf(f,"sharpness=%u",&v)==1 && v<=100) qs_sharpness=(int)v;
+        fclose(f);
+    }
+}
+static void qs_picture_tick(void) {
+    if (!row_here(OWNTOG_TITLE_71,joaat_l("vip_qssr_sharpness"))) {
+        qs_sharp_last=-1;
+        return;
+    }
+    uint64_t addr=g_base+OWNTOG_VAL_71;
+    uint32_t v=(uint32_t)qs_sharpness;
+    if (qs_sharp_last<0) {
+        if (!phys_rw(addr,&v,4,1)) qs_sharp_last=qs_sharpness;
+        return;
+    }
+    if (phys_rw(addr,&v,4,0) || v==(unsigned)qs_sharp_last) return;
+    if (v>100 || qs_set_sharpness((int)v)) {
+        qs_sharp_last=-1;
+        if (!g_own_gone) notify("Could not apply QSSR sharpness.");
+        return;
+    }
+    qs_sharp_last=(int)v;
+    if (file_set(QS_PICTURE_FILE,"sharpness",qs_sharpness))
+        notify("QSSR sharpness changed but could not be saved.");
+}
+static int qs_row_get(void) {
+    int live=qs_mode();
+    if (live>=0) return live;
+    int i=cfg_index("QSSR");
+    return i<0 ? -1 : g_cfg[i];
+}
+static int qs_row_set(int v) {
+    return qs_request(v,now_ms());
+}
+/* The graphics pool setup runs before the controller starts. Keep it
+   independent of the late setup block. */
+static int qs_pending;
+static void qs_attempt(void) {
+    qs_pending=0;
+    qs_start();
+    if (!qs_installed && !g_own_gone)
+        notify("QSSR unavailable this launch. See payload.log.");
+}
+#endif
 static void own_tick(void) {
     if (!g_own_pending) { g_own_last_n = -1; return; }
     if (!g_own_tries) {                                 /* first try: once the game has finished starting */
@@ -1601,7 +1742,15 @@ static void fov_tick(void) {
     if (g_tab_ready) fpfov_tick();
     if (IS_HERE(gSN)) store_tick();
     fov_read(&t, &p);
-    if (g_tab_ready) { rows_tick(); if (g_own_gone) return; tpfov_tick(t); }
+    if (g_tab_ready) {
+        rows_tick();
+        if (g_own_gone) return;
+#ifdef LEONIDA_QSSR
+        qs_picture_tick();
+        if (g_own_gone) return;
+#endif
+        tpfov_tick(t);
+    }
     if (g_own) { if (IS_HERE(gDM)) dm_tick(); nc_tick(); }
     if (IS_HERE(gGY) && g_own) gy_tick();
     if (g_game && g_cave && g_mem_t) {
@@ -1644,6 +1793,11 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
             if (c != g_cave) lg(c ? "FOV: view cave present, following " FOVCFG : "FOV: view cave not present, nothing is written");
             g_cave = c;
         }
+#ifdef LEONIDA_QSSR
+        if (qs_pending) qs_attempt();
+        if (!g_own_gone) qs_tick(t0);
+        if (g_own_gone) break;
+#endif
         if (g_own_pending) own_tick();
         if (g_own_gone) break;                         /* the set-up saw the game close: no tick may walk its page tables */
         guard_tick();
@@ -1685,6 +1839,10 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
             if (!g_ca.drive) vrr_tick();
             face_early();
             if (g_own_gone) { alive = 0; break; }                  /* it closed during the look at the faces' numbers */
+#ifdef LEONIDA_QSSR
+            if (qs_waiting) qs_tick(now_ms());
+            if (g_own_gone) { alive=0; break; }
+#endif
             if (!g_ca.drive) ws_tick();
             if (g_own_gone) { alive = 0; break; }                  /* it closed during the shader search */
             if (!g_ca.drive) check_step();                         /* a slice of a CHECK that runs */
@@ -1722,6 +1880,23 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
 static int patch_game(uint64_t base, int n) {
     g_tab_ready = g_stations_ready = 0;
     g_own = g_own_pending = 0; g_own_tries = g_own_mapped = g_own_claimed = g_own_gone = 0; g_own_last_n = -1;
+#ifdef LEONIDA_QSSR
+    qs_installed=qs_announced=qs_pending=qs_waiting=0;
+    qs_picture_load();
+    qs_last_phase=-1;
+    qs_change_until=0;
+    qs_next_check=0;
+    int prepare_qssr=is_on("QSSR");
+#ifdef QS_ARMED_OFF
+    prepare_qssr=1;
+#endif
+    if (!g_only_tab && prepare_qssr && !strcmp(g_gta_title,"PPSA01547")) {
+        if (g_late || is_on("1080p") || is_on("720p") || is_on("PS5 preset on PS5 Pro with TAA") ||
+            is_on("PS5 preset on PS5 Pro with PSSR") || is_on("PSSR auto exposure"))
+            lg("QSSR: late launch or conflicting resolution or Pro option, skipped");
+        else qs_pending=1;
+    }
+#endif
     for (int i = 0; i < n; i++)
         if (g_on[i] && in_own(&GROUPS[i])) g_own_pending = 1;
     if (g_uc.in_at) g_own_pending = 1;                  /* Uncensored is in: the baggie's code (baggie.h) */

@@ -12,7 +12,21 @@ for game in "$@"; do
   version=$(basename "$game")
   case $version in 01.003.001) elfs=("$NEW_ELF" "$OLD_ELF");; 01.002.001) elfs=("$OLD_ELF" "$NEW_ELF");; esac
   for t in tests/test_*.c; do
-    name=$(basename "$t" .c) args=() why=
+    name=$(basename "$t" .c) args=() extra=() why=
+    case $name in
+      test_qssr|test_qssr_host)
+        [ "$version" = 01.003.001 ] || continue
+        if [ "$name" = test_qssr_host ] && [ ! -f "obj/$version/qssr_code.h" ]; then
+          echo "skip $version $name: build QSSR first"
+          skipped=$((skipped + 1))
+          continue
+        fi
+        extra=(-I"obj/$version")
+        if grep -qs '^#define QS_BUILT_LIVE_INPUT 1' "obj/$version/qssr_code.h"; then
+          extra+=(-DLEONIDA_QSSR_LIVE_INPUT)
+        fi
+        ;;
+    esac
     with=$(sed -n 's/.*with: \([^ ]*\) .*/\1/p' "$t")
     for need in $(sed -n 's/.*needs: \([A-Za-z0-9_ ]*\).*/\1/p' "$t"); do
       case $need in HAS_*) pattern="^#define $need 0";; *) pattern=" $need\[\] = LEFT_OUT;";; esac
@@ -21,7 +35,7 @@ for game in "$@"; do
     if [ -n "$why" ]; then echo "skip $version $name: not in this build:$why"; skipped=$((skipped + 1)); continue; fi
     case $name in test_game_build|test_colorfilter) [ -n "$NEW_ELF" ] && [ -n "$OLD_ELF" ] && args=("${elfs[@]}");; esac
     ran=$((ran + 1))
-    if ${CC:-cc} -std=c11 -Wall -Wextra -Werror -O2 $CFLAGS -I. -Itests/inc -I"$game" "$t" ${with:+-I$with/inc -I$with/src $with/src/*/*.c} -o "$out/$name" -lm >"$out/log" 2>&1 && "$out/$name" "${args[@]}" >>"$out/log" 2>&1
+    if ${CC:-cc} -std=c11 -Wall -Wextra -Werror -O2 $CFLAGS -I. -Itests/inc -I"$game" "${extra[@]}" "$t" ${with:+-I$with/inc -I$with/src $with/src/*/*.c} -o "$out/$name" -lm >"$out/log" 2>&1 && "$out/$name" "${args[@]}" >>"$out/log" 2>&1
     then echo "ok   $version $name: $(tail -1 "$out/log")"
     else echo "FAIL $version $name"; cat "$out/log"; bad=1; fi
   done

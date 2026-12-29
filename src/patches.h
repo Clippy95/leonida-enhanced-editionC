@@ -4,7 +4,12 @@
 #define LEONIDA_PATCHES_H
 #include <string.h>
 #include "data_code.h"
+#ifdef LEONIDA_QSSR
+#include "qssr_tab.h"
+#include "qssr_sizes.h"
+#else
 #include "data_tab.h"
+#endif
 #include "data_world.h"
 #include "data_radio.h"
 #include "data_clothes.h"
@@ -115,6 +120,11 @@ static const struct pgroup GROUPS[] = {
   {"Ultrawide 21:9", 0, LINES(gW21)},
   {"Ultrawide 32:9", 0, LINES(gW32)},
   {"FOV", 1, LINES(gV)},
+#ifdef LEONIDA_QSSR
+  {"QSSR", 0, PAYLOAD_DATA(1)},
+  QS_INPUT_GROUPS,
+  {"QSSR output 2160p", 0, PAYLOAD_DATA(1)},
+#endif
 };
 #define N_GROUPS (int)(sizeof GROUPS / sizeof GROUPS[0])
 
