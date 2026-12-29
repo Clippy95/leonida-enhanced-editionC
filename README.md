@@ -28,8 +28,9 @@ copy (fpkg) of 01.003.001 or 01.002.001.
 ![Rain fix off and on](images/screens/rain-fix.jpg)
 
 <table>
-<tr><td><img src="images/screens/leonida-tab.jpg" alt="The LEONIDA tab"></td><td><img src="images/screens/custom-radio.jpg" alt="Custom radio"></td></tr>
-<tr><td><img src="images/screens/color-filters.jpg" alt="Color filters"></td><td><img src="images/screens/atm-cash-steps.jpg" alt="ATM cash steps"></td></tr>
+<tr><td><img src="images/screens/leonida-tab.jpg" alt="The LEONIDA tab with the picture of a color filter"></td><td><img src="images/screens/leonida-play-tab.jpg" alt="The LEONIDA PLAY tab with the picture of a look"></td></tr>
+<tr><td><img src="images/screens/color-filters.jpg" alt="Color filters"></td><td><img src="images/screens/custom-radio.jpg" alt="Custom radio"></td></tr>
+<tr><td colspan="2" align="center"><img src="images/screens/atm-cash-steps.jpg" alt="ATM cash steps" width="50%"></td></tr>
 </table>
 
 ## Install
@@ -184,6 +185,8 @@ Partly: switched on and checked in the game's memory or the log, not seen on scr
 
 One row changes a character: Jason's Look for him, Lucia's Look for her. It brings everything that belongs to that person: face, eyes, brows, hair,
 beard, hair color and skin tone. Build, height, clothes and voice stay as they are, and so does the story.
+
+![Jason's nine looks and Lucia's five, with their names](images/screens/looks.jpg)
 
 - **When you see it:** after you load a save, or when they put on another outfit. The same outfit again is not enough. It is the same when you switch
   it off.
