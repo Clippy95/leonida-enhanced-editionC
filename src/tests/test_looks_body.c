@@ -2,7 +2,7 @@
 /* The body of a look (looks_body.h), in the made-up game of test_faces.c with what a body needs beside it: the training pieces, the list of presets, the relief of Jason's
    body and the sets of clothes that say a height. Read back as the game reads it: which slider and which bone has which value at every level of the training.
    With a file in PRESETS (the game's own anim_animblackboard_presets) the names of the bones are compared with every preset of the game too.
-   Everything here goes by body_numbers.h: with a body switched off there (1 to 0) or the height on the tests stay right. */
+   Everything here goes by body_numbers.h: with a build or a height switched off there (1 to 0) the tests stay right. */
 #define WITH_BODY
 #define MEM_PARTS 7
 #define main faces_main
@@ -120,10 +120,11 @@ static void body_files(void) {
 static int slider_no(uint32_t name) { int k = 0; while (k < BODY_BY && BODY_SLIDER[k].name != name) k++; assert(k < BODY_BY); return k; }
 static float number(uint64_t at) { uint32_t v = (uint32_t)get(at, 4); float f; memcpy(&f, &v, 4); return f; }
 static int near(float f, int by) { return f * 100 > (float)by - 0.1f && f * 100 < (float)by + 0.1f; }
-static const struct body *line_of(int who, int set) { for (size_t i = 0; set && i < sizeof BODIES / sizeof *BODIES; i++) if (!strcmp(BODIES[i].name, FACES[who].set[set].name)) return BODIES[i].on ? &BODIES[i] : NULL; return NULL; }
+static const struct body *line_of(int who, int set) { for (size_t i = 0; set && i < sizeof BODIES / sizeof *BODIES; i++) if (!strcmp(BODIES[i].name, FACES[who].set[set].name)) return BODIES[i].build || BODIES[i].tall ? &BODIES[i] : NULL; return NULL; }
 /* 1 = at every level of the training this player has the body of that set, in all of its parts */
 static int wears(int who, int set) {
-    const struct body *b = line_of(who, set); const struct body_lead *l = &BODY_LEAD[who];
+    const struct body *b = line_of(who, set); const struct body_lead *l = &BODY_LEAD[who]; const int height = b && b->tall ? b->height : l->height;
+    if (b && !b->build) b = NULL;
     int by[BODY_BY] = { 0 }, had[BODY_BY] = { 0 }, boned[BODY_BY] = { 0 };
     if (b) for (int k = 0; k < BODY_BY; k++) by[k] = b->by[k]; else for (int i = 0; i < l->slots; i++) by[l->slot[i].slider] = l->slot[i].by;
     for (int i = 0; i < l->slots; i++) {
@@ -140,11 +141,10 @@ static int wears(int who, int set) {
     }
     for (int i = 0; who == FACE_OF_JASON && i < BODY_RELIEFS; i++) for (int k = 0; k < 2; k++)
         if (get(relief_at(i) + 8 * (uint64_t)k, 8) != (!b ? BODY_RELIEF[i].own[k] : i < 2 ? b->relief[2 * i + k] : BODY_RELIEF[i].plain[k])) return 0;
-    for (int i = 0; i < l->sets; i++) if (!near(number(clothes_at(who, i) + 0x4C) * 10, BODY_HEIGHT && b ? b->height : l->height)) return 0;
+    for (int i = 0; i < l->sets; i++) if (!near(number(clothes_at(who, i) + 0x4C) * 10, height)) return 0;
     return 1;
 }
-static int same(int who, int a, int b) { return line_of(who, a) == line_of(who, b); }      /* also when neither brings a body */
-static int numbers(int who, int from, int to) {      /* how many of them have to be written */
+static int numbers(int who, int from, int to) {      /* how many of them have to be written; Roxy's height is Lucia's */
     uint32_t a[BODY_NUMBERS], b[BODY_NUMBERS]; int n = body_image(who, line_of(who, from), a), d = 0; body_image(who, line_of(who, to), b);
     for (int i = 0; i < n; i++) d += a[i] != b[i];
     return d;
@@ -193,33 +193,33 @@ int main(void) {
 
     /* a line for every face and none too many, and the numbers themselves: compared with the game's files once, so a slip of the finger shows here */
     static const struct { const char *name; uint64_t sum; } SUMS[] = {
-        { "Jason", 0x9d93e33bffdada2cull },
-        { "Cal", 0x9e27850f52192e36ull },
-        { "Brian", 0x31c7c5a254ca849cull },
-        { "Kent Paul", 0x54effc936387b1efull },
-        { "Raul", 0x8d245c7e13a82267ull },
-        { "Donnie", 0xf30e0d864d2f1230ull },
-        { "Dre'Quan", 0x0989a50b36a54ed3ull },
-        { "Boobie", 0x08442f021bf9e82dull },
-        { "Skunk Ape", 0x37baca37133cde80ull },
-        { "Kirk", 0x428ed3de467defe9ull },
-        { "Lucia", 0xcf2878d2f0e69a2eull },
-        { "Mandy", 0x4c792318e8b159e8ull },
-        { "Vicki", 0x69a3f983d5247b06ull },
-        { "Andrea", 0xae0df0021c8dc828ull },
-        { "Roxy", 0xd1c3499f9bbc40a1ull },
-        { "Bae-Luxe", 0x4ca96fdea0bad67eull },
+        { "Jason", 0x488fb1ff8c3fb68cull },
+        { "Cal", 0xb7e011d0749ccab6ull },
+        { "Brian", 0xaa1e5f969c07fa1cull },
+        { "Kent Paul", 0x8b7fde59da39946full },
+        { "Raul", 0x3788a1dee44401e7ull },
+        { "Donnie", 0x80e5fe70b054d110ull },
+        { "Dre'Quan", 0x6cca10ff97955153ull },
+        { "Boobie", 0xabb0370869e322adull },
+        { "Skunk Ape", 0x2c9ec5ea546db380ull },
+        { "Kirk", 0x80e5a346ff7ebb69ull },
+        { "Lucia", 0x7d64a24acfe61c6eull },
+        { "Mandy", 0x4086cfc71f335828ull },
+        { "Vicki", 0x4c04d5add5ad2f46ull },
+        { "Andrea", 0xe88e6de4d61df328ull },
+        { "Roxy", 0x90c14478ffa6dde1ull },
+        { "Bae-Luxe", 0xb7048f356e21c18eull },
     };
     int right = 1; size_t lines = 0;
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
         const struct body_lead *l = &BODY_LEAD[P]; const struct body *b = NULL;
         for (size_t i = 0; w && i < sizeof BODIES / sizeof *BODIES; i++) if (!strcmp(BODIES[i].name, F->set[w].name)) { assert(!b); b = &BODIES[i]; lines++; }
         assert(!w == !b);
-        uint32_t v[BODY_NUMBERS]; const int n = body_image(P, b, v); uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0; int parts = 0;
-        assert(n == 4 * l->slots + (BODY_HEIGHT ? l->sets : 0) + (P == FACE_OF_JASON ? 4 * BODY_RELIEFS : 0) + 2 * l->states && l->slots <= BODY_SLOTS);
+        uint32_t v[BODY_NUMBERS]; struct body all; if (b) { all = *b; all.build = all.tall = 1; } const int n = body_image(P, b ? &all : NULL, v); uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0; int parts = 0;
+        assert(n == 4 * l->slots + l->sets + (P == FACE_OF_JASON ? 4 * BODY_RELIEFS : 0) + 2 * l->states && l->slots <= BODY_SLOTS);
         for (int i = 0; b && i < BODY_BY; i++) parts += b->by[i] != 0;
         assert(parts <= l->slots && (!b || (b->height > 900 && b->height < 1200 && !b->relief[0] == (P == FACE_OF_LUCIA))));
-        for (int i = 0; i < n; i++) if (!BODY_HEIGHT || i < 4 * l->slots || i >= 4 * l->slots + l->sets) for (int c = 0; c < 32; c += 8) sum = (sum ^ (v[i] >> c & 0xFF)) * 0x100000001b3ull;      /* the same sum with the height on */
+        for (int i = 0; i < n; i++) for (int c = 0; c < 32; c += 8) sum = (sum ^ (v[i] >> c & 0xFF)) * 0x100000001b3ull;
         while (k < sizeof SUMS / sizeof *SUMS && strcmp(SUMS[k].name, F->set[w].name)) k++;
         if (k == sizeof SUMS / sizeof *SUMS || SUMS[k].sum != sum) { printf("{ \"%s\", 0x%016llxull },\n", F->set[w].name, (unsigned long long)sum); fflush(stdout); right = 0; }
     }
@@ -259,18 +259,18 @@ int main(void) {
             g_fail_at = 0; assert(body_put(P, to) == 1 && wears(P, to) && !body_put(P, to)); assert(body_put(P, 0) >= 0 && wears(P, 0));
         }
         /* the same through the row: the face goes in and stays, the body follows as soon as it can; off too */
-        if (line_of(P, w)) for (int n = 1; n <= 3; n++) {
+        if (numbers(P, 0, w)) for (int n = 1; n <= 3; n++) {
             playing(0); g_fail_at = F->places + n; g_fail_how = 2; assert(!row(w)); build(); assert(g_seen == w && !wears(P, w)); second(3); assert(verdict == CHECK_WAITS && !notes);
             second(12); assert(verdict == CHECK_WRONG && strstr(text, "not the body") && strstr(logged, "body of") && !notes); said = 0; second(20); assert(!said);
             g_fail_at = 0; second(2); assert(wears(P, w) && verdict == CHECK_OK);
             g_writes = 0; g_fail_at = F->places + n; assert(!row(0) && strstr(logged, "off, but the body was not changed")); second(30); assert(!wears(P, 0)); g_fail_at = 0; second(2); assert(!changed()); g_reads = 0; second(50); assert(!g_reads);
         }
         /* the game cannot be stopped, or it closes */
-        playing(0); g_no_stop = 1; assert((body_put(P, w) == FACE_REFUSED || same(P, w, 0)) && !changed()); g_no_stop = 0;
+        playing(0); g_no_stop = 1; assert((body_put(P, w) == FACE_REFUSED || !numbers(P, 0, w)) && !changed()); g_no_stop = 0;
         g_closed = 1; g_reads = 0; assert(body_put(P, w) == FACE_REFUSED && !g_reads); g_closed = g_own_gone = 0;
     }
     /* a number nobody knows, in each place: the body is left as it is, all of it; the face goes in. Said once, in the log and in CHECK, and never on the screen. Off is taken */
-    int w = 1; while (!line_of(P, w)) w++;
+    int w = 1; while (!numbers(P, 0, w)) w++;
     playing(0); struct body_seen s; assert(!body_look(P, &s)); const int all = s.n;
     for (int i = 0; i < all; i++) {
         playing(0); const uint64_t at = place(P, i); const uint32_t was = (uint32_t)get(at, 4); put(at, 0x01234567, 4); keep();
@@ -319,10 +319,8 @@ int main(void) {
         }
         keep(); g_reads = 0; g_writes = 0; g_body_why[0] = 0; assert(body_put(P, w) == -1 && !changed() && !g_writes && !g_stopped && g_reads < 200 && g_body_why[0]);
     }
-#if BODY_HEIGHT
     playing(0); put(clothes_at(P, 1), 5, 4); keep(); assert(body_put(P, w) == -1 && !changed() && strstr(g_body_why, "clothes"));
     playing(0); put(g_base + BODY_CLOTHES, 0, 8); keep(); assert(body_put(P, w) == -1 && !changed());
-#endif
     /* Jason's relief is not there */
     if (P == FACE_OF_JASON) { playing(0); put(record_of(BODY_RELIEF[1].piece) + 0xC, 2, 4); keep(); assert(body_put(P, w) == -1 && !changed() && strstr(g_body_why, "relief")); }
     /* hair and beard alone leave the body as it is */
@@ -335,6 +333,6 @@ int main(void) {
     }
     /* both at once */
     g_scatter = 0; P = FACE_OF_JASON; playing(0); assert(!row(1)); P = FACE_OF_LUCIA; assert(!row(2) && wears(0, 1) && wears(1, 2)); P = FACE_OF_JASON; assert(!row(0) && wears(0, 0) && wears(1, 2)); P = FACE_OF_LUCIA; assert(!row(0) && !changed());
-    puts(BODY_HEIGHT ? "body and height of the looks: tests passed" : "body of the looks: tests passed");
+    puts("body of the looks: tests passed");
     return 0;
 }

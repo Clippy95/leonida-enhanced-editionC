@@ -342,7 +342,7 @@ static void face_check(int who) {
 static int face_on(int who) { return face_get(who) > 0 || hair_get(who, LH_HAIR) > 1 || hair_get(who, LH_BEARD) > 1; }      /* a row brings something of somebody else */
 /* At the start: the hook is in the own block. Also with every row off while an earlier run's hook is in the game: it has to be found to take the hair out. */
 static int looks_need_block(void) { return face_on(FACE_OF_JASON) || face_on(FACE_OF_LUCIA) || live_state(gLH, N_LINES(gLH)) == 1; }
-/* One player a second, in turn: a look is 180 to 220 reads, every fourth one 95 more for the body, and no button is looked at meanwhile. */
+/* One player a second, in turn: a look is 180 to 220 reads, every fourth one 130 to 160 more for the body, and no button is looked at meanwhile. */
 static void face_tick(void) {
     static int last;
     for (int k = 1; k <= FACE_PLAYERS; k++) {

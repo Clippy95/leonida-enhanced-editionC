@@ -1,7 +1,7 @@
 /* The bodies of Jason's Look and Lucia's Look (looks_body.h), one line for each person, by the names in face_numbers.h. Numbers of the game's own files, the same in both versions.
    A body is a set of sliders in hundredths, 0 = average. Every person here has the same model and skeleton as Jason or Lucia.
-   Then: 1 = the look brings this body, 0 = it leaves Jason's or Lucia's own: to take one body out, change its 1 into 0.
-   Then the height in thousandths (BODY_HEIGHT in looks_body.h), relief and material of the upper body and relief and material of the lower body, for Jason's only: his own have the
+   Two switches, each for this person alone: 1 = the look brings the build (sliders, relief, no muscle pictures), 0 = Jason or Lucia keep their own; and the same for the height.
+   To take one out, change its 1 into 0. Then the height in thousandths, relief and material of the upper body and relief and material of the lower body, for Jason's only: his own have the
    muscles in them. Then 12 for fat: back, belly, butt, calf, chest, forearm, hips, one without a name yet, neck, shoulder, thigh, upper arm; 12 for muscle, the same regions;
    and 10 more: chest volume, chest height, breast spacing, hip height, biceps, breast lift, upper thigh width and three without a name.
    Left out, because the lead's preset has no room for them: Cal's muscle at the upper arm (10), Donnie's (20) and ten small ones of Bae-Luxe's. */
@@ -48,22 +48,22 @@
 #define BODY_PLAIN 0x1095FF70B2EA1BA2ull, 0x79A6A00EABDB393Eull, 0x9F2705ECD6184AACull, 0x65208491DF9004AEull      /* what most men have */
 #define BODY_HER   0, 0, 0, 0                          /* Lucia keeps her own, it is a plain one */
 #define BODY_JASON(X) \
-    X("Cal", 1, 945, 0x5060910982F20A4Bull, 0x79A6A00EABDB393Eull, 0xFC6DF32530C78DF0ull, 0x65208491DF9004AEull, 70, 100, 60, 80, 80, 30, 60, 70, 30, -10, 50, 60,   10, 10, 10, 20, 10, 10, 10, 10, 10, 10, 20, 0,   10, 40, -20, 100, 0, 0, 0, 0, 0, 0) \
-    X("Brian", 1, 1000, 0x031C5836EC63A4AAull, 0x79A6A00EABDB393Eull, 0xF236E5ECE8EBA7C3ull, 0x65208491DF9004AEull, 100, 80, 50, 60, 70, 30, 70, 60, 30, 80, 40, 90,   20, 0, 0, 0, 20, 40, 0, 100, 40, 0, 0, 0,   0, -20, -40, 80, 0, 0, 0, 0, 0, 0) \
-    X("Kent Paul", 1, 1000, 0x2841806E37AC937Eull, 0x79A6A00EABDB393Eull, 0x9F2705ECD6184AACull, 0x65208491DF9004AEull, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0) \
-    X("Raul", 1, 1000, 0x3A317F793BD25121ull, 0x79A6A00EABDB393Eull, 0x3CDD7B81DA4CE050ull, 0x65208491DF9004AEull, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0) \
-    X("Donnie", 1, 973, BODY_PLAIN, -100, -80, -100, -100, -50, -70, -100, -60, -60, -90, -70, -80,   30, 40, 30, 30, 40, 30, 40, 40, 30, 30, 30, 0,   0, 0, 40, -20, 40, 0, 0, 0, 20, 0) \
-    X("Dre'Quan", 1, 1000, BODY_PLAIN, -26, 8, 0, 0, 0, 0, 0, -32, 0, 0, -19, 0,   90, 20, 0, 35, 9, 55, 0, 15, 70, 75, 29, 35,   70, -10, -5, 0, 100, 0, 0, 20, 55, 0) \
-    X("Boobie", 1, 1082, BODY_PLAIN, 70, 50, 60, 30, 60, 60, 60, 50, 60, 60, 40, 50,   20, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 20,   -20, -20, 0, 40, 20, 0, 0, 0, 0, 0) \
-    X("Skunk Ape", 1, 1130, 0xE3671B0EE5C88CBAull, 0x425049866B2F815Bull, 0x3DC09307092D4D03ull, 0xFBCC9AF2B657BA38ull, 50, 30, 0, 20, 40, 80, 50, 30, 20, 0, 0, 40,   100, 80, 100, 100, 80, 60, 100, 100, 100, 100, 100, 100,   -10, 0, 60, 40, 100, 0, 0, 50, 0, 0) \
-    X("Kirk", 1, 1000, 0x11400CF030070D8Bull, 0x79A6A00EABDB393Eull, 0x511ABE6CF550E580ull, 0x65208491DF9004AEull, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0) \
+    X("Cal", 1, 1, 945, 0x5060910982F20A4Bull, 0x79A6A00EABDB393Eull, 0xFC6DF32530C78DF0ull, 0x65208491DF9004AEull, 70, 100, 60, 80, 80, 30, 60, 70, 30, -10, 50, 60,   10, 10, 10, 20, 10, 10, 10, 10, 10, 10, 20, 0,   10, 40, -20, 100, 0, 0, 0, 0, 0, 0) \
+    X("Brian", 1, 1, 1000, 0x031C5836EC63A4AAull, 0x79A6A00EABDB393Eull, 0xF236E5ECE8EBA7C3ull, 0x65208491DF9004AEull, 100, 80, 50, 60, 70, 30, 70, 60, 30, 80, 40, 90,   20, 0, 0, 0, 20, 40, 0, 100, 40, 0, 0, 0,   0, -20, -40, 80, 0, 0, 0, 0, 0, 0) \
+    X("Kent Paul", 1, 1, 1000, 0x2841806E37AC937Eull, 0x79A6A00EABDB393Eull, 0x9F2705ECD6184AACull, 0x65208491DF9004AEull, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0) \
+    X("Raul", 1, 1, 1000, 0x3A317F793BD25121ull, 0x79A6A00EABDB393Eull, 0x3CDD7B81DA4CE050ull, 0x65208491DF9004AEull, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20, 20,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0) \
+    X("Donnie", 1, 1, 973, BODY_PLAIN, -100, -80, -100, -100, -50, -70, -100, -60, -60, -90, -70, -80,   30, 40, 30, 30, 40, 30, 40, 40, 30, 30, 30, 0,   0, 0, 40, -20, 40, 0, 0, 0, 20, 0) \
+    X("Dre'Quan", 1, 1, 1000, BODY_PLAIN, -26, 8, 0, 0, 0, 0, 0, -32, 0, 0, -19, 0,   90, 20, 0, 35, 9, 55, 0, 15, 70, 75, 29, 35,   70, -10, -5, 0, 100, 0, 0, 20, 55, 0) \
+    X("Boobie", 1, 1, 1082, BODY_PLAIN, 70, 50, 60, 30, 60, 60, 60, 50, 60, 60, 40, 50,   20, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 20,   -20, -20, 0, 40, 20, 0, 0, 0, 0, 0) \
+    X("Skunk Ape", 1, 1, 1130, 0xE3671B0EE5C88CBAull, 0x425049866B2F815Bull, 0x3DC09307092D4D03ull, 0xFBCC9AF2B657BA38ull, 50, 30, 0, 20, 40, 80, 50, 30, 20, 0, 0, 40,   100, 80, 100, 100, 80, 60, 100, 100, 100, 100, 100, 100,   -10, 0, 60, 40, 100, 0, 0, 50, 0, 0) \
+    X("Kirk", 1, 1, 1000, 0x11400CF030070D8Bull, 0x79A6A00EABDB393Eull, 0x511ABE6CF550E580ull, 0x65208491DF9004AEull, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60, -60,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0) \
 
 #define BODY_LUCIA(X) \
-    X("Mandy", 1, 1000, BODY_HER, 0, 0, 20, 20, 0, 0, 20, 0, 0, 0, 40, 0,   20, 20, 40, 0, 20, 20, 20, 20, 20, 20, 0, 20,   40, -60, 0, 0, 0, -40, 60, 0, 0, 0) \
-    X("Vicki", 1, 1000, BODY_HER, 0, 0, 40, 0, 0, -20, -40, -40, 0, 0, 0, -20,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   70, -40, 20, 0, 0, 0, 0, 0, 0, 20) \
-    X("Andrea", 1, 971, BODY_HER, -20, -20, -20, -20, -20, -20, -20, -20, -20, -20, -20, -20,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0) \
-    X("Roxy", 1, 942, BODY_HER, 10, 40, 60, 40, -10, 10, 30, 20, 40, -20, 50, 40,   0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 20, 0,   50, -60, -60, 20, 0, 20, 30, 20, 0, 50) \
-    X("Bae-Luxe", 1, 1029, BODY_HER, 0, 20, 30, 0, 20, -50, 0, 0, -20, 0, 40, 0,   40, 40, 40, 60, 40, 40, 40, 40, 40, 40, 0, 40,   0, -40, 60, 0, 0, 80, 0, 40, 0, 20) \
+    X("Mandy", 1, 1, 1000, BODY_HER, 0, 0, 20, 20, 0, 0, 20, 0, 0, 0, 40, 0,   20, 20, 40, 0, 20, 20, 20, 20, 20, 20, 0, 20,   40, -60, 0, 0, 0, -40, 60, 0, 0, 0) \
+    X("Vicki", 1, 1, 1000, BODY_HER, 0, 0, 40, 0, 0, -20, -40, -40, 0, 0, 0, -20,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   70, -40, 20, 0, 0, 0, 0, 0, 0, 20) \
+    X("Andrea", 1, 1, 971, BODY_HER, -20, -20, -20, -20, -20, -20, -20, -20, -20, -20, -20, -20,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,   0, 0, 0, 0, 0, 0, 0, 0, 0, 0) \
+    X("Roxy", 1, 1, 942, BODY_HER, 10, 40, 60, 40, -10, 10, 30, 20, 40, -20, 50, 40,   0, 0, 0, 0, 0, 0, 0, 0, 0, 40, 20, 0,   50, -60, -60, 20, 0, 20, 30, 20, 0, 50) \
+    X("Bae-Luxe", 1, 1, 1029, BODY_HER, 0, 20, 30, 0, 20, -50, 0, 0, -20, 0, 40, 0,   40, 40, 40, 60, 40, 40, 40, 40, 40, 40, 0, 40,   0, -40, 60, 0, 0, 80, 0, 40, 0, 20) \
 
 /* Jason and Lucia themselves. The training puts one piece on them that draws nothing and says a body preset and the name of a set of muscle pictures: the piece, its preset, its name */
 #define JASON_STATES { 0x3D95302Fu, 0x9E9BF050u, 0x07A6CB53u }, { 0xD88FE72Du, 0xDA23F843u, 0x452795E0u }, { 0xBE8672B5u, 0x1482AB9Du, 0x14EF97DAu }, { 0xAC77002Eu, 0x22E99B30u, 0x4D52E4C1u }, { 0xBE097CA3u, 0xC641BBD3u, 0x5B2C9644u }, { 0x01B58F25u, 0x6BD43B17u, 0xB81FA1E0u }, { 0x154286CDu, 0x4FF4C8C7u, 0x16E84506u }, { 0x8595C4C1u, 0xDBB85268u, 0xAD22B2C5u }, { 0xD6304F1Eu, 0xECCBFBF0u, 0x68FC27FBu }

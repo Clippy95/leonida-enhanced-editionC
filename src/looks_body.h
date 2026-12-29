@@ -1,10 +1,11 @@
-/* The body of the person that Jason's Look or Lucia's Look shows: build, muscles on the skin and, with BODY_HEIGHT, the height. Included by faces.h, the numbers are in
-   body_numbers.h. Data only, nothing in the save.
+/* The body of the person that Jason's Look or Lucia's Look shows: build, muscles on the skin and height. Included by faces.h, the numbers are in
+   body_numbers.h, with a switch for the build and one for the height of each person. Data only, nothing in the save.
    All these people have one body model; fat and thin ones differ by sliders. The training of Jason and Lucia puts one of 9 or 12 pieces on them that draws nothing and
    says two names: a ready set of sliders (a preset), and a set of muscle pictures for the skin. While a look is on all these pieces say the same: one
    preset that only the lead has, with the sliders of the look's person in it, and no muscle pictures, as everybody else has. For Jason the relief below
    them becomes that man's too. The pieces, the training and its levels stay as they are.
    A preset has each value twice: in a list of sliders, and in one of bones, where a slider has one name for more and another one for less.
+   The height is a number in the lead's own sets of clothes, which wins over the one of the person.
    Four of the pieces are worn by other persons too, who have the look's body while it is on: AC77002E (FA341614, 042B63DD), 154286CD (16BE7F95), 01B58F25
    (Liquid Wilson) and for Lucia 29A6278B (E4C558F1). Without these four the look had no body at that level of the training.
    As in faces.h: read when the game builds somebody, and nothing is written unless every number is known. */
@@ -12,20 +13,15 @@
 #define LEONIDA_LOOKS_BODY_H
 #include "body_numbers.h"
 
-/* 1 = the look brings the height too. 0 until it has been seen in the game: scenes with contact, car seats and doors are made for the lead's height. */
-#ifndef BODY_HEIGHT
-#define BODY_HEIGHT 0
-#endif
-
 #define BODY_ONE(...) + 1
 enum { BODY_BY = 0 BODY_SLIDERS(BODY_ONE), BODY_SLOTS = 27, BODY_STATES = 12, BODY_SETS = 16, BODY_RELIEFS = 3, BODY_NUMBERS = 4 * BODY_SLOTS + BODY_SETS + 4 * BODY_RELIEFS + 2 * BODY_STATES };
 static const struct { uint32_t name, bone[2]; } BODY_SLIDER[BODY_BY] = {      /* bone: for more, for less */
 #define BODY_SLIDER_LINE(name, more, less) { name, { more, less } },
     BODY_SLIDERS(BODY_SLIDER_LINE)
 };
-static const struct body { const char *name; uint8_t on; uint16_t height; uint64_t relief[4]; int8_t by[BODY_BY]; } BODIES[] = {
+static const struct body { const char *name; uint8_t build, tall; uint16_t height; uint64_t relief[4]; int8_t by[BODY_BY]; } BODIES[] = {
 #define BODY_LINE(...) BODY_FIELDS(__VA_ARGS__)
-#define BODY_FIELDS(name, on, height, upper, upper_material, lower, lower_material, ...) { name, on, height, { upper, upper_material, lower, lower_material }, { __VA_ARGS__ } },
+#define BODY_FIELDS(name, build, tall, height, upper, upper_material, lower, lower_material, ...) { name, build, tall, height, { upper, upper_material, lower, lower_material }, { __VA_ARGS__ } },
     BODY_JASON(BODY_LINE) BODY_LUCIA(BODY_LINE)
 };
 static const struct body_lead {
@@ -56,15 +52,17 @@ __attribute__((format(printf, 1, 2))) static int body_no(const char *fmt, ...) {
 }
 /* The body that comes with this set of numbers. NULL = the lead's own. */
 static const struct body *body_of(int who, int set) {
-    for (size_t i = 0; set && i < sizeof BODIES / sizeof *BODIES; i++) if (!strcmp(BODIES[i].name, FACES[who].set[set].name)) return BODIES[i].on ? &BODIES[i] : NULL;
+    for (size_t i = 0; set && i < sizeof BODIES / sizeof *BODIES; i++) if (!strcmp(BODIES[i].name, FACES[who].set[set].name)) return BODIES[i].build || BODIES[i].tall ? &BODIES[i] : NULL;
     return NULL;
 }
 static uint32_t body_float(int n, int of) { float f = (float)n / (float)of; uint32_t v; memcpy(&v, &f, 4); return v; }
 /* All numbers as they are with this body, in the order they are written when it goes in: first the preset, which nobody has on yet but at one level of the training. Out: from the end. */
 static int body_image(int who, const struct body *b, uint32_t *v) {
     const struct body_lead *l = &BODY_LEAD[who];
+    const int height = b && b->tall ? b->height : l->height;
     uint8_t slider[BODY_SLOTS];
     int n = 0, more = 0;
+    if (b && !b->build) b = NULL;
     for (int i = 0; i < l->slots; i++) slider[i] = l->slot[i].slider;
     for (int i = 0; b && i < l->slots; i++) {                /* a slider the preset has no place for takes that of one that is 0 */
         if (b->by[slider[i]]) continue;
@@ -78,7 +76,7 @@ static int body_image(int who, const struct body *b, uint32_t *v) {
         else for (int j = 0; j < l->slots; j++) if (l->slot[j].slider == k) by = l->slot[j].by;
         v[n++] = BODY_SLIDER[k].bone[less]; v[n++] = body_float(abs(by), 100);
     }
-    for (int i = 0; BODY_HEIGHT && i < l->sets; i++) v[n++] = body_float(b ? b->height : l->height, 1000);
+    for (int i = 0; i < l->sets; i++) v[n++] = body_float(height, 1000);
     for (int i = 0; who == FACE_OF_JASON && i < BODY_RELIEFS; i++) {
         memcpy(&v[n], !b ? BODY_RELIEF[i].own : i < 2 ? &b->relief[2 * i] : BODY_RELIEF[i].plain, 16);
         n += 4;
@@ -154,9 +152,10 @@ static int body_look(int who, struct body_seen *s) {
     for (uint32_t i = 0; i < n && !record[0]; i++) record[0] = face_record(list = lists + i * 0x30, l->state[0][0], 0x58);
     for (int i = 0; i < l->states; i++) if (!record[i] && !(record[i] = face_record(list, l->state[i][0], 0x58))) return body_no("the training piece %08X is not in the game's list", l->state[i][0]);
     if (body_look_preset(l, s)) return -1;
-    for (int i = 0; BODY_HEIGHT && i < l->sets; i++) {       /* sets of clothes: a list like that of the pieces, one more value in them */
+    if (face_ptr(g_base + BODY_CLOTHES, &lists)) return body_no("the game has no list of sets of clothes yet");
+    for (int i = 0; i < l->sets; i++) {                      /* three lists like those of the pieces */
         at = 0;
-        for (int k = 0; !face_ptr(g_base + BODY_CLOTHES, &lists) && !at && k < 3; k++) at = face_record(lists + 0x30u * (unsigned)k, l->set[i], 0x50);
+        for (int k = 0; !at && k < 3; k++) at = face_record(lists + 0x30u * (unsigned)k, l->set[i], 0x50);
         if (!at || phys_rw(at += 0x4C, &now, 4, 0)) return body_no("the set of clothes %08X is not in the game's list", l->set[i]);
         body_saw(s, at, &now);
     }
