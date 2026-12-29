@@ -206,8 +206,8 @@ the other person could end up in the save. With the looks the save has nothing o
 - **Your save:** nothing of it goes into your save. Back up your save first all the same.
 - **Build and height:** heavy, thin or strong, taller or shorter, as that person is. While a look is on you do not see how trained Jason or Lucia are. The
   training itself goes on, and it shows again once the look is off.
-- **Walk:** ten of them walk in their own way. You see it well with Donnie and the Skunk Ape, with Cal it is a small difference. Kent Paul and Kirk
-  walk like Jason, Mandy and Vicki like Lucia. Running, stairs, aiming and sneaking stay as they are for everybody.
+- **Walk:** ten of them walk in their own way. You see it well with Donnie and the Skunk Ape, with Cal and Bae-Luxe the difference is small. Kent Paul
+  and Kirk walk like Jason, Mandy and Vicki like Lucia. Running, aiming and sneaking stay as they are for everybody.
 - **Skunk Ape:** has fur all over the body, and it comes through the clothes.
 - **Kirk:** has no hair and no beard.
 - **Vicki:** has her tattoos.
