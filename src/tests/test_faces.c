@@ -1,7 +1,8 @@
 /* needs: HAS_WORLD */
 /* Jason's Look and Lucia's Look: a piece list of the game on the PC, laid out as in both versions, and the game's own way to build the two from it.
    What is seen of them, the skin tone too, with the row off, on and switched, at the first load and later, and what faces.h does with a list that is not as we know it.
-   Hair and beard: whose numbers the hook would take, for every look with every choice of the rows for them alone. */
+   Hair and beard: whose numbers the hook would take, for every look with every choice of the rows for them alone.
+   The body: only that it is asked for with the face; test_looks_body.c has the rest, in this made-up game with more in it (WITH_BODY). */
 #define _GNU_SOURCE
 #include <assert.h>
 #include <stdarg.h>
@@ -18,11 +19,14 @@
 #pragma GCC diagnostic pop
 
 /* ---- the game's memory */
-static struct { uint64_t at; uint8_t b[0x11000]; } g_mem[4];
+#ifndef WITH_BODY
+#define MEM_PARTS 4
+#endif
+static struct { uint64_t at; uint8_t b[0x11000]; } g_mem[MEM_PARTS];
 static const uint64_t g_base = 0x7000000, LISTS = 0x20000000, TABLE = 0x21000000, RECORDS = 0x22000000;
 static int g_own_gone, g_writes, g_reads, g_stopped, g_dead, g_fail_at, g_fail_how;      /* how: 0 = refused, 1 = half of it arrives, 2 = refused from then on */
 static uint8_t *mem(uint64_t a, size_t n) {
-    for (int i = 0; i < 4; i++) if (a >= g_mem[i].at && a + n <= g_mem[i].at + sizeof g_mem[i].b) return g_mem[i].b + (a - g_mem[i].at);
+    for (int i = 0; i < MEM_PARTS; i++) if (a >= g_mem[i].at && a + n <= g_mem[i].at + sizeof g_mem[i].b) return g_mem[i].b + (a - g_mem[i].at);
     return NULL;
 }
 static void put(uint64_t a, uint64_t v, size_t n) { memcpy(mem(a, n), &v, n); }
@@ -74,6 +78,12 @@ static int g_other_code;                  /* the cave of the hook is not ours */
 enum { S_ORIG, S_DONE, S_MIXED };
 static int lines_state(const struct pline *l, int n) { assert(l == gLH && n == 1); return g_other_code ? S_MIXED : S_DONE; }
 static int live_write(const struct pline *l, int n, int on) { assert(l == gLH && n == 3 && g_own && !g_own_gone); g_hook = on; return 0; }
+#ifndef WITH_BODY
+#define LEONIDA_LOOKS_BODY_H
+static int g_body[2]; static const char g_body_why[] = "";      /* whose body was asked for last */
+static int body_put(int who, int set) { g_body[who] = set; return 0; }
+static const char *body_of(int who, int set) { (void)who; return set ? "" : NULL; }
+#endif
 #include "faces.h"
 static int P;                             /* the one that is looked at: FACE_OF_JASON or FACE_OF_LUCIA */
 #define F (&FACES[P])
@@ -146,6 +156,10 @@ static int tone_half(void) {              /* the key of a tone with the class be
 static void own_numbers(void) {
     for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0; i < FACES[w].places; i++) put(number_of(w, i), FACES[w].set[0].v[FACES[w].place[i].n], face_size(&FACES[w].place[i]));
 }
+#ifdef WITH_BODY
+static void body_memory(void);
+static void body_files(void);
+#endif
 static int g_unfilled;                    /* the list is there, its worn pieces are still empty */
 static void read_files(int list) {        /* the game reads its piece file into one of its lists */
     uint64_t l = LISTS + 0x30 * (uint64_t)list;
@@ -180,6 +194,9 @@ static void read_files(int list) {        /* the game reads its piece file into 
         int h = first_record(w) + FACES[w].place[i].piece; uint64_t e = states_at(h) + 0x340;
         put(record_at(h) + 0x30, e, 8); put(record_at(h) + 0x38, 3, 2); if (!get(e, 4)) put(e, 0x0E56E910, 4); put(e + 0x18, 0x2D497CDB, 4); put(e + 0x38, 1, 4); put(e + 0x40, number_of(w, i), 8);
     }
+#ifdef WITH_BODY
+    body_files();
+#endif
     own_numbers();
     for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0; i < FACES[w].places; i++) if (FACES[w].place[i].kind == FACE_WORN) put(number_of(w, i), 0, 8);
     if (!g_unfilled) fill(0, WORN_N);
@@ -209,6 +226,9 @@ static void build(void) {             /* a load, a change of clothes */
 static void new_game(void) {
     memset(g_mem, 0, sizeof g_mem);
     g_mem[0].at = (g_base + FACE_LISTS) & ~0xFFFull; g_mem[1].at = LISTS; g_mem[2].at = TABLE; g_mem[3].at = RECORDS;
+#ifdef WITH_BODY
+    body_memory();
+#endif
     memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_unfilled = g_fail_at = g_no_stop = g_closes = g_own_gone = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
     memset(g_block, 0, sizeof g_block); g_own = 1; g_own_pending = g_hook = g_block_fail = g_other_code = 0;
     face_new_game();
@@ -217,6 +237,9 @@ static void second(int seconds) { while (seconds--) { if (g_mem[0].at && g_play_
 static int row(int v) {                   /* orow_tick: a switch in the tab */
     int r = P == FACE_OF_JASON ? jar_set(v) : lur_set(v);
     if (!r) for (int w = 1; w < F->sets; w++) ON(w) = v == w;
+#ifndef WITH_BODY
+    if (!r) assert(g_body[P] == v);
+#endif
     return r;
 }
 static int row_is(void) { return P == FACE_OF_JASON ? jar_get() : lur_get(); }

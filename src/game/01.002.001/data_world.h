@@ -12,6 +12,8 @@
 #define GYM_SAVES          0xC3420D0u   /* what the scripts put into a save: u32 how many, the list at +8 (workout.h) */
 #define GYM_POOLS          0xABC28C8u   /* pointer to the pools of script objects (workout.h) */
 #define FACE_LISTS         0xE55FB00u   /* pointer to the lists of body pieces, u32 how many before it (faces.h) */
+#define BODY_PRESETS       0xE67D168u   /* pointer to the list of presets: u32 how many groups, the groups at +8 (looks_body.h) */
+#define BODY_CLOTHES       0xE55FB70u   /* pointer to the lists of sets of clothes, as those of the pieces */
 #define WF_DAYOFS          0xD796CC0u
 #define WF_TARGET          0xD796D30u
 #define WF_HOLD            0xD796D48u
