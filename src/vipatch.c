@@ -1172,6 +1172,7 @@ static int gdr_set(int v) { return live_set("Gore dead bodies", v); }
 static int hhr_get(void) { return live_get("No Heat Haze"); }
 static int hhr_set(int v) { return live_set("No Heat Haze", v); }
 #include "fps_counter.h"
+#include "vrr.h"
 static int ytr_get(void) { return g_own ? live_get("No Yellow Tint") : -1; }
 static int ytr_set(int v) { return live_set("No Yellow Tint", v); }
 #include "prone.h"
@@ -1234,6 +1235,7 @@ static const char *const OR_MENU[] = { "on (the game's)", "off", "off, the radio
 static const struct orow OROWS[] = {
     { OWNTOG_TITLE_23, OWNTOG_VAL_23, "vip_frame_rate", "Frame rate", { "60 FPS", "40 FPS" }, OR_FPS, NULL, NULL },
     { OWNTOG_TITLE_24, OWNTOG_VAL_24, "vip_120hz", "120 Hz", { "120 Hz" }, NULL, NULL, NULL },
+    { OWNTOG_TITLE_67, OWNTOG_VAL_67, "vip_vrr_low_fps", "VRR low FPS", { "VRR low FPS" }, NULL, vrr_get, vrr_set },
     { OWNTOG_TITLE_25, OWNTOG_VAL_25, "vip_resolution", "Resolution", { "1080p", "720p" }, OR_RES, NULL, NULL },
     { OWNTOG_TITLE_26, OWNTOG_VAL_26, "vip_pro_preset", "PS5 Pro preset",
       { "PS5 preset on PS5 Pro with PSSR", "PS5 preset on PS5 Pro with TAA" }, OR_PRO, NULL, NULL },
@@ -1629,6 +1631,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
     mk_new_game();
     ca_reset();
     look_new_game();
+    vrr_new_game();
     memset(g_guard_told, 0, sizeof g_guard_told);
     for (;;) {
         int64_t t0 = now_ms();
@@ -1676,6 +1679,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
             int nap = g_ca.op.phase ? 1 : g_ca.drive ? 4 : 50;     /* ATM picker open: ca_fast every 4 ms, 1 ms during a step */
             usleep((useconds_t)(wait < nap ? wait : nap) * 1000);
             if (proc_cr3(g_pid) != g_cr3) { alive = 0; break; }   /* game gone: never walk its freed page tables */
+            if (!g_ca.drive) vrr_tick();
             face_early();
             if (g_own_gone) { alive = 0; break; }                  /* it closed during the look at the faces' numbers */
             if (!g_ca.drive) ws_tick();

@@ -14,6 +14,7 @@
 #define HZ_S               0xE6E3E80u   /* bss: real, isp, cfg (u64), stat, r1, r2, handle, opens, kept (u32) */
 #define FRAME_US           0xE2DA8A0u
 #define FRAMELOCK          0xE6D8228u   /* u8 requested frame lock, 0xFF = auto: writing it makes the game redo SetFlipRate */
+#define FLIP_TIMES         0xE2DA8B0u   /* the last 16 pictures, 0x90 bytes each, the picture's number & 15 is its place: s64 number at +0, u64 time on the screen (TSC) at +0x78 */
 #define FC_S               0xE6E3E00u
 #define CF_MODS_PTR        0xD6B2BC0u   /* u64 -> array of modifier pointers (index = what the override slot takes) */
 #define CF_MODS_N          0xD6B2BC8u   /* u16 count */

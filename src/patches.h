@@ -76,6 +76,7 @@ static const struct pgroup GROUPS[] = {
   {"Prone", 0, LINES(gPRN)},
   {"Gyro aim", 0, LINES(gGY)},
   {"120 Hz", 1, LINES(gHZ)},
+  {"VRR low FPS", 0, PAYLOAD_DATA(IN_SHAPE(gHZ))},   /* vrr.h: the frame lock alone */
   {"Custom radio", 0, LINES(gCRG)},
   {"Skip intro logos", 0, LINES(g5)},
   {"Weather fix", 1, PAYLOAD_DATA(HAS_WORLD)},
