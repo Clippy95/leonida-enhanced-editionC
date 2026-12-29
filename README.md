@@ -7,7 +7,7 @@ the game's settings. Focused on fixes and quality of life.
 **For GTA VI versions 01.003.001 and 01.002.001.** Leonida checks the game first: on any other version, or
 when another mod changed the code it checks, it changes nothing and says so in a notification.
 
-- **01.003.001:** tested on `PPSA38500` and, in a shorter test, on `PPSA01547`. `PPSA29660` is not tested.
+- **01.003.001:** tested on `PPSA38500` and `PPSA01547`. What is new in 3.3.0 was tested on `PPSA01547` only. `PPSA29660` is not tested.
 - **01.002.001:** tested on `PPSA38500` too, and a user played a test build on it for about 4 hours, on a PS5 Pro with
   firmware 14.00. See [GTA VI 01.002.001](#gta-vi-01002001).
 
@@ -102,6 +102,7 @@ The rows are in the order of the two tabs. A row switches live unless it says "f
 | **Performance** | | | |
 | Frame Rate | 1 | 0 = 30 FPS (the game's own), 1 = 60 FPS, 2 = 40 FPS. 60 takes the 30 fps cap away: on a base PS5 at 1440p the game then runs at about 30 to 40 fps (measured). 40 is the steady one, with Resolution on 1080p. At 1440p a base PS5 or a Slim makes only about 30, and Leonida says so once. 40 FPS needs 120 Hz. From the next game start. | Yes |
 | 120 Hz | on | Switches the video output to 120 Hz so frames are paced evenly; needed for 40 FPS. With Frame Rate on 0 the screen stays at 60 Hz. The screen must support it. From the next game start. | Yes |
+| VRR Low FPS | off | For a TV with VRR, with Frame Rate 1 (60 FPS) and 120 Hz on: drops below 36 FPS look more even. It does not give more FPS. The PS5 needs two settings for it, see below this table. | Yes |
 | Resolution | 0 | 0 = 1440p (the game's own), 1 = 1080p, 2 = 720p. A lower one gives a higher frame rate. With 60 FPS on, one spot ran at 33 fps at 1440p, 44 at 1080p and 55 at 720p (measured). From the next game start. | Yes |
 | PS5 Pro Preset | 0 | Shows on a PS5 Pro only: the graphics preset of the base PS5, for more fps. 1 = with PSSR, 2 = with TAA. From the next game start. | Not yet |
 | PSSR Auto Exposure | off | Shows on a PS5 Pro only, for PSSR: less sky flashing when driving fast. From the next game start. | Not yet |
@@ -143,6 +144,14 @@ The rows are in the order of the two tabs. A row switches live unless it says "f
 | Update Check | on | Says after the jailbreak when a newer Leonida is out. It installs nothing. Switched off, it stops from the next time Leonida is loaded. See [Update check](#update-check). | Yes |
 | On / Off Messages | on | The message when you switch something, such as Freecam or a row in the tab. Off: only `payload.log` has it. Problems, updates and what changes from the next game start are always shown. | Yes |
 
+VRR Low FPS, what to set:
+
+- On the PS5, before you start the game: Settings > Screen and Video > Video Output, **VRR** on Automatic and **Apply to Unsupported Games** on.
+- In Leonida: Frame Rate on 1 (60 FPS), 120 Hz on, VRR Low FPS on. 40 FPS does not need it. Without VRR it does nothing.
+- It starts after about half a minute of play, sometimes later, because it first measures whether VRR really runs. `payload.log` then says `Screen: variable`.
+- The Hz number of the TV can stay at 119 or 120 the whole time. It did on the LG TV it was tested on, and 30 to 35 FPS were clearly smoother there all the same.
+- Some TVs flicker in dark scenes with VRR or go black for a moment. If yours does, switch Apply to Unsupported Games off again.
+
 Limits of Menu Music on 2 (radio):
 
 - Picked while the menu is open, it starts the next time you open the menu.
@@ -178,15 +187,19 @@ Limits of Menu Music on 2 (radio):
 | Cash Keypad | off | Needs Cash Steps. Triangle at an ATM opens the number pad: type the amount you want. An amount the ATM does not allow changes nothing. | Yes |
 | More Map Markers | off | Up to 60 markers of your own on the map instead of 10. Saves keep them, also without Leonida. With this off, new ones work again once fewer than 10 are left. It goes off by itself if the game runs short of map icons. | Yes |
 
-"Tested" is for `PPSA38500` 01.003.001 on a base PS5 (FW 13.00). `PPSA01547` got a shorter test on the same console. 01.002.001 got a shorter test on the same console, without the options that are new since 3.1.0. Yes: seen working or measured in the game.
+"Tested" is for 01.003.001 on a base PS5 (FW 13.00): on `PPSA01547` for 3.3.0, on `PPSA38500` up to 3.2.0. 01.002.001 got a shorter test on the same console, without the options that are new since 3.1.0. Yes: seen working or measured in the game.
 Partly: switched on and checked in the game's memory or the log, not seen on screen.
 
 ### Looks
 
 One row changes a character: Jason's Look for him, Lucia's Look for her. It brings everything that belongs to that person: face, eyes, brows, hair,
-beard, hair color and skin tone. Build, height, clothes and voice stay as they are, and so does the story.
+beard, hair color and skin tone. Build, height, clothes, voice and walk stay as they are, and so does the story.
 
 ![Jason's nine looks and Lucia's five, with their names](images/screens/looks.jpg)
+
+**How it works:** for the game Jason and Lucia stay Jason and Lucia. Leonida only changes what is drawn on them. An older way was to swap the whole
+model. The game then has another person in that place, and because clothes, scenes and saves belong to the model, clothes could go missing and parts of
+the other person could end up in the save. With the looks the save has nothing of it, and Off brings the game's own back.
 
 - **When you see it:** after you load a save, or when they put on another outfit. The same outfit again is not enough. It is the same when you switch
   it off.
