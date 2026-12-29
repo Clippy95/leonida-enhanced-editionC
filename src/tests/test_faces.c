@@ -2,7 +2,7 @@
 /* Jason's Look and Lucia's Look: a piece list of the game on the PC, laid out as in both versions, and the game's own way to build the two from it.
    What is seen of them, the skin tone too, with the row off, on and switched, at the first load and later, and what faces.h does with a list that is not as we know it.
    Hair and beard: whose numbers the hook would take, for every look with every choice of the rows for them alone.
-   The body: only that it is asked for with the face; test_looks_body.c has the rest, in this made-up game with more in it (WITH_BODY). */
+   The body and the walk: only that they are asked for with the face; test_looks_body.c and test_looks_walk.c have the rest, in this made-up game with more in it (WITH_BODY, WITH_WALK). */
 #define _GNU_SOURCE
 #include <assert.h>
 #include <stdarg.h>
@@ -84,6 +84,13 @@ static int g_body[2]; static const char g_body_why[] = "";      /* whose body wa
 static int body_put(int who, int set) { g_body[who] = set; return 0; }
 static const char *body_of(int who, int set) { (void)who; return set ? "" : NULL; }
 #endif
+#ifndef WITH_WALK
+#define LEONIDA_LOOKS_WALK_H
+#define WALK_LATER (-3)
+static int g_walk[2]; static const char g_walk_why[] = "";      /* whose walk was asked for last */
+static int walk_put(int who, int set) { g_walk[who] = set; return 0; }
+static const char *walk_of(int who, int set) { (void)who; return set ? "" : NULL; }
+#endif
 #include "faces.h"
 static int P;                             /* the one that is looked at: FACE_OF_JASON or FACE_OF_LUCIA */
 #define F (&FACES[P])
@@ -160,6 +167,10 @@ static void own_numbers(void) {
 static void body_memory(void);
 static void body_files(void);
 #endif
+#ifdef WITH_WALK
+static void walk_memory(void);
+static void walk_files(void);
+#endif
 static int g_unfilled;                    /* the list is there, its worn pieces are still empty */
 static void read_files(int list) {        /* the game reads its piece file into one of its lists */
     uint64_t l = LISTS + 0x30 * (uint64_t)list;
@@ -197,6 +208,9 @@ static void read_files(int list) {        /* the game reads its piece file into 
 #ifdef WITH_BODY
     body_files();
 #endif
+#ifdef WITH_WALK
+    walk_files();
+#endif
     own_numbers();
     for (int w = 0; w < FACE_PLAYERS; w++) for (int i = 0; i < FACES[w].places; i++) if (FACES[w].place[i].kind == FACE_WORN) put(number_of(w, i), 0, 8);
     if (!g_unfilled) fill(0, WORN_N);
@@ -229,6 +243,9 @@ static void new_game(void) {
 #ifdef WITH_BODY
     body_memory();
 #endif
+#ifdef WITH_WALK
+    walk_memory();
+#endif
     memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_unfilled = g_fail_at = g_no_stop = g_closes = g_own_gone = g_closed = g_close_at = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
     memset(g_block, 0, sizeof g_block); g_own = 1; g_own_pending = g_hook = g_block_fail = g_other_code = 0;
     face_new_game();
@@ -239,6 +256,9 @@ static int row(int v) {                   /* orow_tick: a switch in the tab */
     if (!r) for (int w = 1; w < F->sets; w++) ON(w) = v == w;
 #ifndef WITH_BODY
     if (!r) assert(g_body[P] == v);
+#endif
+#ifndef WITH_WALK
+    if (!r) assert(g_walk[P] == v);
 #endif
     return r;
 }

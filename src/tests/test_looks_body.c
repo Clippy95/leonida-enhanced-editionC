@@ -4,7 +4,9 @@
    With a file in PRESETS (the game's own anim_animblackboard_presets) the names of the bones are compared with every preset of the game too.
    Everything here goes by body_numbers.h: with a build or a height switched off there (1 to 0) the tests stay right. */
 #define WITH_BODY
+#ifndef MEM_PARTS
 #define MEM_PARTS 7
+#endif
 #define main faces_main
 #include "test_faces.c"
 #undef main
@@ -186,6 +188,7 @@ static void presets_of_the_game(const char *path) {
     printf("%llu presets of the game, %llu values of the 34 sliders stand behind the bone they should\n", (unsigned long long)seen, (unsigned long long)right); free(g_file);
 }
 
+#ifndef WITH_WALK                         /* test_looks_walk.c takes all above */
 int main(void) {
     /* the names of the bones: each slider's two against the game's own presets */
     assert(WITNESSES == BODY_BY);
@@ -356,3 +359,4 @@ int main(void) {
     puts("body of the looks: tests passed");
     return 0;
 }
+#endif

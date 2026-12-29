@@ -14,6 +14,8 @@
 #define FACE_LISTS         0xE55FB00u   /* pointer to the lists of body pieces, u32 how many before it (faces.h) */
 #define BODY_PRESETS       0xE67D168u   /* pointer to the list of presets: u32 how many groups, the groups at +8 (looks_body.h) */
 #define BODY_CLOTHES       0xE55FB70u   /* pointer to the lists of sets of clothes, as those of the pieces */
+#define WALK_MOTIONS       0xC3DEDC0u   /* pointer to the movement files: the motions at +0x10, loaded at +0x88 (looks_walk.h) */
+#define WALK_LISTS         0xC3DF708u   /* pointer to the loading lists of the motions: u32 how many at +0x4C, the array at +0x50, its lock at +0x58 */
 #define WF_DAYOFS          0xD796CC0u
 #define WF_TARGET          0xD796D30u
 #define WF_HOLD            0xD796D48u

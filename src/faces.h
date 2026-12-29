@@ -6,7 +6,7 @@
    They stay themselves for the story and in a save, which holds piece numbers only. The skin of the body comes along: the
    skin tone, and its pictures where the lead's own do not fit the face. The tone is one name for the whole person, in an entry that any
    piece worn may have. Their own lower body has an entry with the skin's class that three more of their pieces have as well: that one is made the
-   tone. The class itself stays theirs: it picks variants of clothes, not the color. The build comes along too (looks_body.h).
+   tone. The class itself stays theirs: it picks variants of clothes, not the color. The build comes along too (looks_body.h), and the walk (looks_walk.h).
    Lucia has two head pieces with the same head, one for a set of clothes of its own. Jason's second one is left out, because another person has it
    too. His brows and lashes are shared with a few people, who change with him.
    Most of these records are not worn themselves: a piece is worn that is based on them. What such a piece leaves empty the game takes from the base,
@@ -96,9 +96,9 @@ static const struct face {
 };
 _Static_assert(FACE_N(LUCIA_PIECES) <= FACE_PIECES && FACE_N(LUCIA_PLACES) <= FACE_PLACES && FACE_N(JASON_PLACES) <= FACE_PLACES, "faces.h: more places than there is room for");
 struct face_seen { int set; uint64_t at[FACE_PLACES], now[FACE_PLACES]; };   /* whose numbers stand there (sets = of more than one), where, and the numbers */
-/* this game: the look off and nothing of ours in the face; the same for the hair and the body; the look whose face went in; a fault was said, one of the hair, of the body; bad
-   looks at the face in a row, at the body; the body is right, and looks at the face since then */
-static struct { int off, hair_off, body_off, in, told, hair_told, body_told, looks, body_looks, body_in, body_rest; } g_face[FACE_PLAYERS];
+/* this game: the look off and nothing of ours in the face; the same for the hair, the body and the walk; the look whose face went in; a fault was said, one of the hair, of the body, of
+   the walk; bad looks at the face in a row, at the body, at the walk; the body is right, and looks at the face since then; the same for the walk */
+static struct { int off, hair_off, body_off, walk_off, in, told, hair_told, body_told, walk_told, looks, body_looks, walk_looks, body_in, body_rest, walk_in, walk_rest; } g_face[FACE_PLAYERS];
 static char g_face_why[160];               /* why the last look found no known set */
 
 #include "looks_hair.h"
@@ -231,6 +231,7 @@ static int face_put(const struct face *f, int set, int mix) {
     return 1;
 }
 #include "looks_body.h"
+#include "looks_walk.h"
 
 /* A row's value: its first setting that is on, as at a start. -1 = one of them is not known. */
 static int face_choice(const char *const *cfg, int n) {
@@ -256,14 +257,28 @@ static int body_check(int who, int fresh) {
     if (in && late && !g_face[who].body_told++) lg("%s's look: the body of %s not in: %s", FACES[who].who, FACES[who].set[in].name, g_body_why);
     return r >= 0 ? 1 : late ? -1 : 0;
 }
+/* The same for the walk (g_walk_why). While the one now is in use it waits, that is no fault, and it is tried with every look at the face. */
+static int walk_check(int who, int fresh) {
+    int in = g_face[who].in;
+    if (g_face[who].walk_off && !in) return 1;
+    if (g_face[who].walk_in && !fresh && ++g_face[who].walk_rest % BODY_REST) return 1;
+    int r = walk_put(who, in), late = check_late(&g_face[who].walk_looks, (r == -1 || (in && r == FACE_REFUSED)) && g_play_s >= FACE_PLAY_S, 3);
+    g_face[who].walk_in = r >= 0;
+    if (!in) g_face[who].walk_off = r >= 0 || late;
+    if (in && late && !g_face[who].walk_told++) lg("%s's look: the walk of %s not in: %s", FACES[who].who, FACES[who].set[in].name, g_walk_why);
+    return r >= 0 ? 1 : late ? -1 : 0;
+}
 static int face_set(int who, int v) {
     int set[LH_PARTS];
-    g_face[who].off = g_face[who].hair_off = g_face[who].body_off = g_face[who].body_in = g_face[who].told = g_face[who].hair_told = g_face[who].body_told = 0;   /* face_tick does it later when the list is not there yet */
+    g_face[who].off = g_face[who].hair_off = g_face[who].body_off = g_face[who].walk_off = g_face[who].body_in = g_face[who].walk_in = g_face[who].told = g_face[who].hair_told = g_face[who].body_told = g_face[who].walk_told = 0;   /* face_tick does it later when the list is not there yet */
     int r = face_put(&FACES[who], v, 1);                   /* a mix is mended only here, when the player switches: it could be another mod's */
     if (r >= 0 || !v) {                                    /* what does not go in face_check says */
         g_face[who].in = v;
         hair_wanted(who, set); hair_put(who, set);
         if (body_put(who, v) < 0 && !v && g_play_s) lg("%s's look: off, but the body was not changed: %s", FACES[who].who, g_body_why);
+        int w = walk_put(who, v);
+        if (w == WALK_LATER && g_play_s) lg("%s's walk: %s comes in when the one now has not been in use for 10 seconds", FACES[who].who, walk_of(who, v) ? "the look's" : "the own one");
+        else if (w < 0 && !v && g_play_s) lg("%s's look: off, but the walk was not changed: %s", FACES[who].who, g_walk_why);
     }
     if (r >= 0 || !g_play_s) return 0;
     lg("%s's look row: %s%s", FACES[who].who, v ? "" : "off, but nothing was changed: ", g_face_why);
@@ -326,11 +341,13 @@ static void face_check(int who) {
     /* started again while the list is away: whose face is in is not known yet, so the hair an earlier run chose stays until it is */
     if (want && r < 0 && !g_face[who].in && !late && hair_chosen(who)) return;
     hair_wanted(who, set);
-    int hair = hair_check(who, set), body = r >= 0 || !want ? body_check(who, r > 0) : 0;
+    int hair = hair_check(who, set), body = r >= 0 || !want ? body_check(who, r > 0) : 0, walk = r >= 0 || !want ? walk_check(who, r > 0) : 0;
     if (!want) return;
     if (r >= 0) {
         const char *of = f->set[want].name;
-        if (hair > 0 && body > 0) check_value(f->cfg[want], CHECK_OK, "all %d numbers are those of %s%s; %s: %u pieces drawn", f->places, of, body_of(who, want) ? ", the body too" : "", hair_text(who, set), hair_done());
+        if (hair > 0 && body > 0 && walk < 0) check_value(f->cfg[want], CHECK_WRONG, "all %d numbers are those of %s, but not the walk: %s", f->places, of, g_walk_why);
+        else if (hair > 0 && body > 0) check_value(f->cfg[want], walk ? CHECK_OK : CHECK_WAITS, "all %d numbers are those of %s%s%s; %s: %u pieces drawn", f->places, of, body_of(who, want) ? ", the body too" : "",
+                                                  !walk ? ", not yet the walk" : walk_of(who, want) ? ", the walk too" : "", hair_text(who, set), hair_done());
         else if (hair > 0) check_value(f->cfg[want], body ? CHECK_WRONG : CHECK_WAITS, "all %d numbers are those of %s, but not the body: %s", f->places, of, g_body_why);
         else check_value(f->cfg[want], hair || !g_own_pending ? CHECK_WRONG : CHECK_WAITS, "all %d numbers are those of %s, but not the hair: %s", f->places, of, hair ? g_hair_why : "Leonida's memory block is not in the game");
         return;
@@ -345,12 +362,12 @@ static void face_check(int who) {
 static int face_on(int who) { return face_get(who) > 0 || hair_get(who, LH_HAIR) > 1 || hair_get(who, LH_BEARD) > 1; }      /* a row brings something of somebody else */
 /* At the start: the hook is in the own block. Also with every row off while an earlier run's hook is in the game: it has to be found to take the hair out. */
 static int looks_need_block(void) { return face_on(FACE_OF_JASON) || face_on(FACE_OF_LUCIA) || live_state(gLH, N_LINES(gLH)) == 1; }
-/* One player a second, in turn: a look is 180 to 220 reads, every fourth one 130 to 160 more for the body, and no button is looked at meanwhile. */
+/* One player a second, in turn: a look is 180 to 220 reads, every fourth one 130 to 160 more for the body and about 30 for the walk, and no button is looked at meanwhile. */
 static void face_tick(void) {
     static int last;
     for (int k = 1; k <= FACE_PLAYERS; k++) {
         int who = (last + k) % FACE_PLAYERS;
-        if (g_face[who].off && g_face[who].hair_off && g_face[who].body_off && !face_on(who)) continue;
+        if (g_face[who].off && g_face[who].hair_off && g_face[who].body_off && g_face[who].walk_off && !face_on(who)) continue;
         last = who;
         face_check(who);
         return;
