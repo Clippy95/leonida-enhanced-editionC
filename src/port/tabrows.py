@@ -101,14 +101,18 @@ DROPPED = {0x4EFABB6A, 0xDB978DFC, 0x3D69EFD6, 0x10F5829C, 0x0FDCBE8C, 0x57A7FFE
 MARKERS = 60                      # More Map Markers: the same number as in the versions' gMK (check_asm.py), 60 at most: the room in the game's list
 NEXT = " Applies from the next game start."
 # The new rows: (slot, key, title, description, section, row priority, max or 0 for on/off). The slot numbers the
-# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. Free: 67 to 127. The section says which tab. Order inside a section: priority, high first.
+# OWNTOG_TITLE_n / OWNTOG_VAL_n defines and the value slot. Free: 68 to 127. The section says which tab. Order inside a section: priority, high first.
 ROWS = [
     (23, "vip_frame_rate", "Frame Rate",
-     "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz). Without a PS5 Pro, 40 FPS only holds at 1080p." + NEXT, "performance", 0x3E8, 2),
+     "0 = 30 FPS (the game), 1 = 60 FPS, 2 = 40 FPS (needs 120 Hz). Without a PS5 Pro, 40 FPS only holds at 1080p." + NEXT, "performance", 0x3E9, 2),
     (24, "vip_120hz", "120 Hz",
      "Switches the video output to 120 Hz so frames are paced evenly. The TV must support it. 40 FPS needs it. "
      "With Frame Rate 0 (30 FPS) the screen stays at 60 Hz." + NEXT,
-     "performance", 0x3E7, 0),
+     "performance", 0x3E8, 0),
+    (67, "vip_vrr_low_fps", "VRR Low FPS",
+     "For a TV with VRR, with Frame Rate 1 (60 FPS) and 120 Hz on: drops below 36 FPS can look more even. "
+     "Set the PS5 first: Screen and Video > Video Output > VRR Automatic, Apply to Unsupported Games on. "
+     "Without VRR it does nothing. 40 FPS does not need it.", "performance", 0x3E7, 0),
     (25, "vip_resolution", "Resolution",
      "0 = 1440p (the game), 1 = 1080p, 2 = 720p. A lower resolution keeps the frame rate steadier. Without a PS5 Pro, 40 FPS only holds at 1080p." + NEXT,
      "performance", 0x3E6, 2),
@@ -253,7 +257,7 @@ NEEDS = {
     "vip_first_person": "g2", "vip_fp_sights": "gSI", "vip_freecam": "gFC", "vip_prone": "gPRN",
     "vip_gyro": "gGY", "vip_gyro_tp": "gGY", "vip_gyro_fp": "gGY", "vip_gyro_sens": "gGY", "vip_gyro_sens_y": "gGY",
     "vip_gyro_inv_x": "gGY", "vip_gyro_inv_y": "gGY",
-    "vip_frame_rate": "g0 g40", "vip_120hz": "gHZ", "vip_resolution": "g1 g720", "vip_pro_preset": "gPS gPT",
+    "vip_frame_rate": "g0 g40", "vip_120hz": "gHZ", "vip_vrr_low_fps": "gHZ", "vip_resolution": "g1 g720", "vip_pro_preset": "gPS gPT",
     "vip_pssr_exposure": "gPAE",
     "vip_weather": "HAS_WORLD gWR", "vip_time_of_day": "HAS_WORLD gWR", "vip_weather_fix": "HAS_WORLD",
     "vip_rain_fix": "HAS_WORLD", "vip_no_workout": "HAS_WORLD", "vip_jason_look": "HAS_WORLD", "vip_lucia_look": "HAS_WORLD", "vip_jason_hair": "HAS_WORLD", "vip_jason_beard": "HAS_WORLD", "vip_lucia_hair": "HAS_WORLD", "vip_water_sun": "HAS_WORLD",
