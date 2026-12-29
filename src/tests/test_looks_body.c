@@ -234,7 +234,7 @@ int main(void) {
         /* on before the start: in before anybody is built, also when the game reads its files over it, and the presets come later than the pieces */
         new_game(); ON(w) = 1; read_files(0); put(g_base + BODY_PRESETS, 0, 8); face_early(); build(); assert(g_seen == w && wears(P, 0) && verdict == CHECK_WAITS && strstr(text, "not the body"));
         put(g_base + BODY_PRESETS, PRESETS + 0x40, 8); face_early(); assert(wears(P, w) && verdict == CHECK_OK && !strstr(text, "the body too") == !line_of(P, w));
-        own_numbers(); body_own(); face_early(); assert(wears(P, w)); g_play_s = 1; second(2);
+        own_numbers(); body_own(); face_early(); assert(wears(P, w)); body_own(); for (int k = 0; k < BODY_REST; k++) face_early(); assert(wears(P, w)); g_play_s = 1; second(2);
         /* and in play: with the face at once, alone after a few looks. A quiet game has nothing written and nothing said */
         own_numbers(); body_own(); second(1); assert(wears(P, w)); body_own(); second(BODY_REST + 1); assert(wears(P, w));
         g_writes = said = 0; second(300); assert(!g_writes && !said && !notes && wears(!P, 0));

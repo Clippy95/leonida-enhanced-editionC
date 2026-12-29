@@ -246,7 +246,7 @@ static void hair_wanted(int who, int set[LH_PARTS]) { for (int p = 0; p < LH_PAR
 static int body_check(int who, int fresh) {
     int in = g_face[who].in;
     if (g_face[who].body_off && !in) return 1;
-    if (g_face[who].body_in && !fresh && g_play_s && ++g_face[who].body_rest % BODY_REST) return 1;
+    if (g_face[who].body_in && !fresh && ++g_face[who].body_rest % BODY_REST) return 1;
     int r = body_put(who, in), late = check_late(&g_face[who].body_looks, (in ? r < 0 : r == -1) && g_play_s >= FACE_PLAY_S, 3);
     g_face[who].body_in = r >= 0;
     if (!in) g_face[who].body_off = r >= 0 || late;        /* as the face: numbers nobody knows are left alone, a refused write is tried again */
