@@ -2,10 +2,12 @@
    that takes all of it out. Data only, nothing in the save.
    The game has a list of motions, each names a set of clips and the clip in it. Written are the lead's everyday walk and idle; run, sprint, start, stop, stairs, aiming, crouch,
    stealth, injured and fighting are motions of their own and stay.
-   When: before it uses a motion the game makes a loading list for it, with the set that stands there at that moment, and asks for its clips. The list stays while somebody uses
-   the motion and 10 seconds more. A set written meanwhile would be played while only the clips of the old one are known to be loaded. So nothing is written while there is a
-   list for one of these motions: then the next list is made from our numbers and the game waits for those clips itself. That holds at the start of the game, before there is
-   a lead, and later whenever he has not walked or stood for so long: during a load, in a car, while the other lead is played. It is looked at with every look at the face. */
+   When: for a motion that is used the game keeps a loading list. It is filled with the sets that stand there when somebody first asks for its clips, and stays filled until the end of
+   a session (a load), or until nobody has used it for 10 seconds and it is thrown away. A set written meanwhile would be played while only the clips of the old one are known to be
+   loaded. So nothing is written while there is a filled list for one of these motions, or one that is just being filled. Without one the game reads our numbers the next time and
+   waits for those clips itself. That holds at the start of the game, before there is a lead, and during a load. It is looked at with every look at the face, and every 50 ms while
+   there is no player.
+   Passers-by without a walk or an idle of their own in some state (low stamina and a few without a name yet) take the lead's, and with them that of the look. */
 #ifndef LEONIDA_LOOKS_WALK_H
 #define LEONIDA_LOOKS_WALK_H
 #include "walk_numbers.h"
@@ -92,7 +94,32 @@ static int walk_look(int who, struct walk_seen *s) {
     }
     return 0;
 }
-/* Is there a loading list for one of these motions? The game keeps them all in one array: entries of 0x20 bytes that begin with the motion they are for, 0 = free.
+/* Is loading list number i filled, or can it be just now? It is empty when all of its parts are (their byte at +0x30, set behind the last read of a set, and "are the clips loaded"
+   says no without it). Only two fill it: who asks for the clips at once, and has counted himself in before (8 counts at +8), and the game's upkeep, for the numbers in its own list.
+   So empty, nobody counted in and not in that list: whoever fills it next reads what stands there then. 0 = empty, 1 = not, -1 = not known. */
+static int walk_filled(uint64_t lists, uint32_t i) {
+    static uint16_t busy[WALK_CHUNK];
+    struct { uint64_t at; uint32_t size, n; } pool;
+    struct { uint64_t kind; uint16_t users[8]; uint32_t most, n; uint64_t part; } l;
+    struct { uint64_t at; uint16_t n; } work;
+    uint64_t p, part[8];
+    if (face_ptr(g_base + WALK_POOL, &p) || phys_rw(p, &pool, sizeof pool, 0) || !body_ptr(pool.at) || pool.size < sizeof l || pool.size > 0x1000 || i >= pool.n
+        || phys_rw(pool.at + (uint64_t)i * pool.size, &l, sizeof l, 0) || !l.n || l.n > 8 || !body_ptr(l.part) || phys_rw(l.part, part, 8u * l.n, 0) || phys_rw(lists + 0x70, &work, 10, 0) || (work.n && !body_ptr(work.at)))
+        return walk_no("a loading list of the game is not as it should be");
+    for (int k = 0; k < 8; k++) if (l.users[k]) return 1;
+    for (uint32_t k = 0; k < l.n; k++) {
+        uint8_t filled = 1;
+        if (!body_ptr(part[k]) || phys_rw(part[k] + 0x30, &filled, 1, 0)) return walk_no("a loading list of the game is not as it should be");
+        if (filled) return 1;
+    }
+    for (uint32_t at = 0; at < work.n; at += WALK_CHUNK) {
+        const uint32_t n = work.n - at < WALK_CHUNK ? work.n - at : WALK_CHUNK;
+        if (phys_rw(work.at + 2 * at, busy, 2 * n, 0)) return walk_no("the game's loading lists could not be read");
+        for (uint32_t k = 0; k < n; k++) if (busy[k] == i) return 1;
+    }
+    return 0;
+}
+/* Is there such a list for one of these motions? They all stand in one array: entries of 0x20 bytes that begin with the motion they are for, 0 = free.
    0 = none, 1 = yes, or the game is just making or deleting one, -1 = not known. */
 static int walk_used(const struct walk_seen *s) {
     static uint64_t e[WALK_CHUNK][4];
@@ -103,7 +130,11 @@ static int walk_used(const struct walk_seen *s) {
     for (uint32_t i = 0; i < a.n; i += WALK_CHUNK) {
         const uint32_t n = a.n - i < WALK_CHUNK ? a.n - i : WALK_CHUNK;
         if (phys_rw(a.at + (uint64_t)i * sizeof *e, e, n * sizeof *e, 0)) return walk_no("the game's loading lists could not be read");
-        for (uint32_t k = 0; k < n; k++) for (int m = 0; e[k][0] && m < s->motions; m++) if (e[k][0] == s->motion[m] || (e[k][0] >= s->moves[m] && e[k][0] < s->moves_end[m])) return 1;
+        for (uint32_t k = 0; k < n; k++) for (int m = 0; e[k][0] && m < s->motions; m++) if (e[k][0] == s->motion[m] || (e[k][0] >= s->moves[m] && e[k][0] < s->moves_end[m])) {
+            const int r = walk_filled(lists, i + k);
+            if (r) return r;
+            break;
+        }
     }
     return 0;
 }
@@ -133,7 +164,7 @@ static int walk_put(int who, int set) {
         }
         game_cont();
     }
-    if (r > 0) { walk_no("the one now is in use"); return WALK_LATER; }
+    if (r > 0) { walk_no("the game holds the clips of the one now until a load"); return WALK_LATER; }
     if (r) return r;
     lg("%s: walk of %s, %d numbers written", FACES[who].who, w ? w->name : FACES[who].who, wrote);
     return 1;

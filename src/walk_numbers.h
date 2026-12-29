@@ -26,8 +26,9 @@
 
 /* Where they stand: the lead's everyday walk and idle in the game's list of motions. Collection, motion, 1 = an idle, which number of it (the motion's own, that of one foot
    position, or what that position is mixed from), the foot position, and the lead's own set and clip.
-   Left out: two walks of Jason's (5EF95725/D3D625E3 and /17585A87) and one of Lucia's (83FDD314/7D399112) for going while facing something else, which passers-by use too, and
-   the tired walk (B52A33AD/970EFB1A), which is mixed from two and would change by half. */
+   Left out: two walks of Jason's (5EF95725/D3D625E3 and /17585A87) and one of Lucia's (83FDD314/7D399112) for going while facing something else, which many passers-by use, and
+   the tired walk (B52A33AD/970EFB1A), which is mixed from two and would change by half. These here are not the lead's alone either: 183 kinds of men and 83 of women take Jason's or
+   Lucia's walk or idle in a state that has none of their own (low stamina, and a few without a name yet), and have the look's while it is on. */
 #define JASON_WALK_SPOTS \
     { 0x5EF95725u, 0x68F2781Bu, 0, WALK_OWN, 0, { 0x0654165Au, 0xCF1168B0u } }, \
     { 0x5EF95725u, 0x68F2781Bu, 0, WALK_FOOT, 2, { 0x0654165Au, 0xCF1168B0u } }, \

@@ -70,7 +70,13 @@ static void game_cont(void) { assert(g_stopped); g_stopped = 0; }
 static void lg(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(logged, sizeof logged, f, a); va_end(a); said++; }
 static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(told, sizeof told, f, a); va_end(a); notes++; }
 enum { CHECK_WRONG, CHECK_OK, CHECK_WAITS };
-static void check_value(const char *n, int ok, const char *f, ...) { noted = n; verdict = ok; va_list a; va_start(a, f); vsnprintf(text, sizeof text, f, a); va_end(a); }
+static char off_text[2][192];             /* the line for a look that is off, Jason's and Lucia's */
+static void check_value(const char *n, int ok, const char *f, ...) {
+    const int off = !strcmp(n, "Jason's Look") ? 1 : !strcmp(n, "Lucia's Look") ? 2 : 0; char *to = off ? off_text[off - 1] : text;
+    if (off) assert(ok == 2); else { noted = n; verdict = ok; }
+    va_list a; va_start(a, f); vsnprintf(to, sizeof text, f, a); va_end(a);
+}
+__attribute__((unused)) static void check_none(const char *n) { assert(!strcmp(n + 5, "'s Look")); off_text[*n == 'L'][0] = 0; }
 static int check_late(int *looks, int bad, int most) { *looks = !bad ? 0 : *looks <= most ? *looks + 1 : *looks; return *looks > most; }   /* log_check.h */
 __attribute__((unused)) static int own_gone(int pid) { (void)pid; return g_own_gone |= g_closed; }
 static int live_state(const struct pline *l, int n) { assert(l == gLH && n == 3 && !g_own_gone); return g_hook; }
@@ -247,7 +253,7 @@ static void new_game(void) {
     walk_memory();
 #endif
     memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_unfilled = g_fail_at = g_no_stop = g_closes = g_own_gone = g_closed = g_close_at = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
-    memset(g_block, 0, sizeof g_block); g_own = 1; g_own_pending = g_hook = g_block_fail = g_other_code = 0;
+    memset(g_block, 0, sizeof g_block); g_own = 1; g_own_pending = g_hook = g_block_fail = g_other_code = 0; memset(off_text, 0, sizeof off_text);
     face_new_game();
 }
 static void second(int seconds) { while (seconds--) { if (g_mem[0].at && g_play_s) g_play_s++; face_tick(); for (int i = 0; i < 20; i++) face_early(); } }

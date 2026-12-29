@@ -97,8 +97,8 @@ static const struct face {
 _Static_assert(FACE_N(LUCIA_PIECES) <= FACE_PIECES && FACE_N(LUCIA_PLACES) <= FACE_PLACES && FACE_N(JASON_PLACES) <= FACE_PLACES, "faces.h: more places than there is room for");
 struct face_seen { int set; uint64_t at[FACE_PLACES], now[FACE_PLACES]; };   /* whose numbers stand there (sets = of more than one), where, and the numbers */
 /* this game: the look off and nothing of ours in the face; the same for the hair, the body and the walk; the look whose face went in; a fault was said, one of the hair, of the body, of
-   the walk; bad looks at the face in a row, at the body, at the walk; the body is right, and looks at the face since then; the same for the walk */
-static struct { int off, hair_off, body_off, walk_off, in, told, hair_told, body_told, walk_told, looks, body_looks, walk_looks, body_in, body_rest, walk_in, walk_rest; } g_face[FACE_PLAYERS];
+   the walk; bad looks at the face in a row, at the body, at the walk; the body is right, and looks at the face since then; the same for the walk; it waits, 2 = and that was said */
+static struct { int off, hair_off, body_off, walk_off, in, told, hair_told, body_told, walk_told, looks, body_looks, walk_looks, body_in, body_rest, walk_in, walk_rest, walk_waits; } g_face[FACE_PLAYERS];
 static char g_face_why[160];               /* why the last look found no known set */
 
 #include "looks_hair.h"
@@ -257,14 +257,32 @@ static int body_check(int who, int fresh) {
     if (in && late && !g_face[who].body_told++) lg("%s's look: the body of %s not in: %s", FACES[who].who, FACES[who].set[in].name, g_body_why);
     return r >= 0 ? 1 : late ? -1 : 0;
 }
-/* The same for the walk (g_walk_why). While the one now is in use it waits, that is no fault, and it is tried with every look at the face. */
+/* walk_put, and once in the log when it has to wait: that is no fault, it is tried with every look at the face. */
+static int walk_try(int who, int set) {
+    int r = walk_put(who, set);
+    if (r != WALK_LATER) g_face[who].walk_waits = 0;
+    else if (!g_play_s) g_face[who].walk_waits = 1;
+    else if (g_face[who].walk_waits < 2) g_face[who].walk_waits = 2, lg("%s's walk: %s waits for a load. At the latest it comes with the next start of the game", FACES[who].who, walk_of(who, set) ? "the look's" : "the own one");
+    return r;
+}
+/* While it waits and there is no player, in a load, it is tried every 50 ms: until he is made again nobody uses his walk. */
+static void walk_early(void) {
+    uint64_t ped;
+    if (!g_face[FACE_OF_JASON].walk_waits && !g_face[FACE_OF_LUCIA].walk_waits) return;
+    if (g_own_gone || !g_play_s || phys_rw(g_base + PLAYER_PED, &ped, 8, 0) || ped) return;
+    for (int who = 0; !g_own_gone && who < FACE_PLAYERS; who++) if (g_face[who].walk_waits) walk_try(who, g_face[who].in);
+}
+/* The same for the walk (g_walk_why). With the look off CHECK has a line of its own as long as the look's walk is still in. */
 static int walk_check(int who, int fresh) {
     int in = g_face[who].in;
     if (g_face[who].walk_off && !in) return 1;
     if (g_face[who].walk_in && !fresh && ++g_face[who].walk_rest % BODY_REST) return 1;
-    int r = walk_put(who, in), late = check_late(&g_face[who].walk_looks, (r == -1 || (in && r == FACE_REFUSED)) && g_play_s >= FACE_PLAY_S, 3);
+    const char *row = who == FACE_OF_JASON ? "Jason's Look" : "Lucia's Look";
+    int r = walk_try(who, in), late = check_late(&g_face[who].walk_looks, (r == -1 || (in && r == FACE_REFUSED)) && g_play_s >= FACE_PLAY_S, 3);
     g_face[who].walk_in = r >= 0;
     if (!in) g_face[who].walk_off = r >= 0 || late;
+    if (!in && r == WALK_LATER) check_value(row, CHECK_WAITS, "off, but not yet the walk: %s", g_walk_why);
+    else check_none(row);
     if (in && late && !g_face[who].walk_told++) lg("%s's look: the walk of %s not in: %s", FACES[who].who, FACES[who].set[in].name, g_walk_why);
     return r >= 0 ? 1 : late ? -1 : 0;
 }
@@ -276,9 +294,9 @@ static int face_set(int who, int v) {
         g_face[who].in = v;
         hair_wanted(who, set); hair_put(who, set);
         if (body_put(who, v) < 0 && !v && g_play_s) lg("%s's look: off, but the body was not changed: %s", FACES[who].who, g_body_why);
-        int w = walk_put(who, v);
-        if (w == WALK_LATER && g_play_s) lg("%s's walk: %s comes in when the one now has not been in use for 10 seconds", FACES[who].who, walk_of(who, v) ? "the look's" : "the own one");
-        else if (w < 0 && !v && g_play_s) lg("%s's look: off, but the walk was not changed: %s", FACES[who].who, g_walk_why);
+        g_face[who].walk_waits = 0;
+        int w = walk_try(who, v);
+        if (w < 0 && w != WALK_LATER && !v && g_play_s) lg("%s's look: off, but the walk was not changed: %s", FACES[who].who, g_walk_why);
     }
     if (r >= 0 || !g_play_s) return 0;
     lg("%s's look row: %s%s", FACES[who].who, v ? "" : "off, but nothing was changed: ", g_face_why);
@@ -373,6 +391,9 @@ static void face_tick(void) {
         return;
     }
 }
-/* Every 50 ms until there is a player: the numbers have to be in before the game builds them for the first time. */
-static void face_early(void) { for (int who = 0; !g_play_s && !g_own_gone && who < FACE_PLAYERS; who++) if (face_on(who)) face_check(who); }
+/* Every 50 ms until there is a player: the numbers have to be in before the game builds them for the first time. Later only a walk that waits. */
+static void face_early(void) {
+    for (int who = 0; !g_play_s && !g_own_gone && who < FACE_PLAYERS; who++) if (face_on(who)) face_check(who);
+    walk_early();
+}
 #endif
