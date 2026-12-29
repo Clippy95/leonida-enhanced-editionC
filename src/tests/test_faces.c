@@ -25,6 +25,7 @@
 static struct { uint64_t at; uint8_t b[0x11000]; } g_mem[MEM_PARTS];
 static const uint64_t g_base = 0x7000000, LISTS = 0x20000000, TABLE = 0x21000000, RECORDS = 0x22000000;
 static int g_own_gone, g_writes, g_reads, g_stopped, g_dead, g_fail_at, g_fail_how;      /* how: 0 = refused, 1 = half of it arrives, 2 = refused from then on */
+static int g_pid, g_closed, g_close_at;       /* the game closed, and nobody has asked yet; it does at this write */
 static uint8_t *mem(uint64_t a, size_t n) {
     for (int i = 0; i < MEM_PARTS; i++) if (a >= g_mem[i].at && a + n <= g_mem[i].at + sizeof g_mem[i].b) return g_mem[i].b + (a - g_mem[i].at);
     return NULL;
@@ -51,7 +52,7 @@ static int phys_rw(uint64_t a, void *b, size_t n, int w) {
     if (!p || g_dead) return -1;
     if (!w) { memcpy(b, p, n); return 0; }
     assert(g_stopped);
-    g_writes++;
+    if (++g_writes == g_close_at) g_closed = 1;
     if (g_fail_how == 2 && g_fail_at && g_writes >= g_fail_at) return -1;
     if (g_writes == g_fail_at) { if (g_fail_how) memcpy(p, b, n / 2); return g_fail_how ? 0 : -1; }   /* refused, or only half of it arrives */
     int half = tone_half();
@@ -71,7 +72,6 @@ static void notify(const char *f, ...) { va_list a; va_start(a, f); vsnprintf(to
 enum { CHECK_WRONG, CHECK_OK, CHECK_WAITS };
 static void check_value(const char *n, int ok, const char *f, ...) { noted = n; verdict = ok; va_list a; va_start(a, f); vsnprintf(text, sizeof text, f, a); va_end(a); }
 static int check_late(int *looks, int bad, int most) { *looks = !bad ? 0 : *looks <= most ? *looks + 1 : *looks; return *looks > most; }   /* log_check.h */
-static int g_pid, g_closed;               /* the game closed, and nobody has asked yet */
 __attribute__((unused)) static int own_gone(int pid) { (void)pid; return g_own_gone |= g_closed; }
 static int live_state(const struct pline *l, int n) { assert(l == gLH && n == 3 && !g_own_gone); return g_hook; }
 static int g_other_code;                  /* the cave of the hook is not ours */
@@ -229,7 +229,7 @@ static void new_game(void) {
 #ifdef WITH_BODY
     body_memory();
 #endif
-    memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_unfilled = g_fail_at = g_no_stop = g_closes = g_own_gone = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
+    memset(g_on, 0, sizeof g_on); g_play_s = 0; g_writes = g_reads = said = notes = 0; g_dead = g_unfilled = g_fail_at = g_no_stop = g_closes = g_own_gone = g_closed = g_close_at = 0; text[0] = logged[0] = told[0] = 0; verdict = -1; noted = NULL; g_seen = -1;
     memset(g_block, 0, sizeof g_block); g_own = 1; g_own_pending = g_hook = g_block_fail = g_other_code = 0;
     face_new_game();
 }
@@ -247,6 +247,7 @@ static uint8_t g_was[sizeof g_mem];
 static void keep(void) { memcpy(g_was, g_mem, sizeof g_mem); }
 static int changed(void) { return memcmp(g_was, g_mem, sizeof g_mem) != 0; }
 static void playing(int list) { new_game(); read_files(list); g_play_s = 1; second(20); build(); keep(); g_writes = said = 0; }
+static void between_closes(void) { g_closed = 1; }
 static void between_numbers(void) { put(number_at(4), 0x77777777, 4); }
 
 /* the hair: what the hook (asm/looks_hair.asm, test_looks_hair.c) would take now, hair and beard << 8. -1 = something is not as it should be */
@@ -458,6 +459,12 @@ int main(void) {
         /* it changes between our look and the stop; the game cannot be stopped */
         playing(0); g_between = between_numbers; assert(row(w) == -1 && !g_writes && get(number_at(4), 4) == 0x77777777 && !g_stopped);
         playing(0); g_no_stop = 1; assert(row(w) == -1 && !changed());
+        /* it closes while it stands still: nothing is written any more, also not back; in the middle of the writes, and with a write that is refused by that */
+        playing(0); g_between = between_closes; assert(face_put(F, w, 0) == FACE_REFUSED && !changed() && !g_writes && !g_stopped);
+        for (int n = 1; n <= F->places; n++) for (int how = 0; how < 2; how++) {
+            playing(0); g_close_at = n; if (how) { g_fail_at = n; g_fail_how = 2; }
+            int r = face_put(F, w, 0); assert(!g_stopped && (r == 1 ? g_writes == F->places && F->places - n < 16 : r == FACE_REFUSED && g_own_gone && (how ? g_writes == n : g_writes - n < 16)));
+        }
         /* the second list; a list that is gone for a moment */
         playing(1); assert(!row(w)); build(); assert(g_seen == w);
         put(LISTS + 0x30 + 0x28, 0, 1); g_writes = 0; second(1); assert(!g_writes); put(LISTS + 0x30 + 0x28, 1, 1); second(1); assert(verdict == CHECK_OK);

@@ -226,7 +226,7 @@ Known limits of the looks:
 - One set of Jason's clothes has a head of its own. In that one he has his own face, hair and beard, with the other man's eyes, brows and lashes.
 - A few passers-by and side characters share their brows and lashes with Jason, so they get those of the look too. Off puts that back.
 - In a few outfits the height stays that of Jason or Lucia.
-- Four side characters share a piece with Jason or Lucia that says how trained they are, so they can get the build of the look too. Off puts that back.
+- Five side characters share a piece with Jason or Lucia that says how trained they are, so they can get the build of the look too. Off puts that back.
 - Scenes that use another model of Jason or Lucia do not change.
 
 ### OpenLeonidaMenu

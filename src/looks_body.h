@@ -194,10 +194,11 @@ static int body_put(int who, int set) {
     for (; !r && k < s.n; k++) {
         int i = b ? k : s.n - 1 - k;
         if (s.now[i] == want[i]) continue;
+        if (face_gone(wrote)) { body_no("the game has closed"); r = FACE_REFUSED; break; }
         if (body_write(s.at[i], want[i])) { body_no("number %d of %d could not be written", i, s.n); r = FACE_REFUSED; }
         else wrote++;
     }
-    if (r == FACE_REFUSED) for (int bad = 0; k--;) {         /* back, the last one first, with the one that was refused */
+    if (r == FACE_REFUSED && !own_gone(g_pid)) for (int bad = 0; k-- && !face_gone(k);) {      /* back, the last one first, with the one that was refused */
         int i = b ? k : s.n - 1 - k;
         uint32_t is;
         if (s.now[i] == want[i] || !body_write(s.at[i], s.now[i]) || (!phys_rw(s.at[i], &is, 4, 0) && is == s.now[i])) continue;      /* or it never got there */

@@ -149,6 +149,13 @@ static int numbers(int who, int from, int to) {      /* how many of them have to
     for (int i = 0; i < n; i++) d += a[i] != b[i];
     return d;
 }
+/* the order of the writes: no training piece names the preset before all of it is that person's, on the way in and out. A Leonida that could neither go on nor put back leaves it so */
+static int in_order(int who, int set) {
+    const struct body_lead *l = &BODY_LEAD[who]; uint32_t v[BODY_NUMBERS]; int whole = 1; body_image(who, line_of(who, set), v);
+    for (int i = 0; i < l->slots; i++) for (int k = 0; k < 2; k++) whole &= get(slider_at(who, i) + 0xC + 4 * (uint64_t)k, 4) == v[2 * i + k] && get(bone_at(who, i) + 0x10 * (uint64_t)k, 4) == v[2 * (l->slots + i) + k];
+    for (int i = 0; i < l->states; i++) if (l->state[i][1] != l->preset && get(training_entries(who, i) + 0x80, 4) == l->preset && !whole) return 0;
+    return 1;
+}
 static void between_bones(void) { put(bone_at(P, 2), 0x77777777, 4); }
 static uint64_t place(int who, int i) { static struct body_seen s; assert(!body_look(who, &s) && i < s.n); return s.at[i]; }
 
@@ -199,7 +206,7 @@ int main(void) {
         { "Kent Paul", 0x8b7fde59da39946full },
         { "Raul", 0x3788a1dee44401e7ull },
         { "Donnie", 0x80e5fe70b054d110ull },
-        { "Dre'Quan", 0x6cca10ff97955153ull },
+        { "Dre'Quan", 0xcc3fbb765721ddabull },
         { "Boobie", 0xabb0370869e322adull },
         { "Skunk Ape", 0x2c9ec5ea546db380ull },
         { "Kirk", 0x80e5a346ff7ebb69ull },
@@ -256,6 +263,7 @@ int main(void) {
             g_writes = 0; g_fail_at = n; g_fail_how = how; int r = body_put(P, to);
             if (r == 1) { assert(how == 1 && wears(P, to)); continue; }      /* the half that arrived was all there was to it */
             assert(r == FACE_REFUSED && !g_stopped && (how == 2 ? n == 1 || strstr(logged, "NOT put back") : !memcmp(start, g_mem, sizeof g_mem)));
+            assert(how < 2 || k == 1 || in_order(P, to ? to : from));
             g_fail_at = 0; assert(body_put(P, to) == 1 && wears(P, to) && !body_put(P, to)); assert(body_put(P, 0) >= 0 && wears(P, 0));
         }
         /* the same through the row: the face goes in and stays, the body follows as soon as it can; off too */
@@ -268,6 +276,13 @@ int main(void) {
         /* the game cannot be stopped, or it closes */
         playing(0); g_no_stop = 1; assert((body_put(P, w) == FACE_REFUSED || !numbers(P, 0, w)) && !changed()); g_no_stop = 0;
         g_closed = 1; g_reads = 0; assert(body_put(P, w) == FACE_REFUSED && !g_reads); g_closed = g_own_gone = 0;
+        /* it closes while it stands still: nothing is written any more, also not back; in the middle of the writes, and with a write that is refused by that */
+        const int most = numbers(P, 0, w);
+        if (most) { playing(0); g_between = between_closes; assert(body_put(P, w) == FACE_REFUSED && !changed() && !g_writes && !g_stopped); }
+        for (int n = 1; n <= most; n++) for (int how = 0; how < 2; how++) {
+            playing(0); g_close_at = n; if (how) { g_fail_at = n; g_fail_how = 2; }
+            int r = body_put(P, w); assert(!g_stopped && (r == 1 ? g_writes == most && most - n < 16 : r == FACE_REFUSED && g_own_gone && (how ? g_writes == n : g_writes - n < 16)));
+        }
     }
     /* a number nobody knows, in each place: the body is left as it is, all of it; the face goes in. Said once, in the log and in CHECK, and never on the screen. Off is taken */
     int w = 1; while (!numbers(P, 0, w)) w++;
@@ -325,6 +340,7 @@ int main(void) {
     if (P == FACE_OF_JASON) { playing(0); put(record_of(BODY_RELIEF[1].piece) + 0xC, 2, 4); keep(); assert(body_put(P, w) == -1 && !changed() && strstr(g_body_why, "relief")); }
     /* hair and beard alone leave the body as it is */
     playing(0); assert(!hair_row(LH_HAIR, 3) && !changed() && wears(P, 0));
+    second(8); g_reads = 0; second(40); assert(g_reads < 100);      /* and it is not looked at any more */
     if (!g_scatter) {
         playing(0); g_reads = 0; assert(!body_put(P, 0)); int look = g_reads; g_reads = 0; g_writes = 0; assert(!row(w)); int face = F->places, most = g_writes - face;
         for (int a = 0; a < F->sets; a++) for (int b = 0; b < F->sets; b++) if (numbers(P, a, b) > most) most = numbers(P, a, b);

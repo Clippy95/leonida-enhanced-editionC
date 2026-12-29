@@ -201,6 +201,8 @@ static int face_nth(const struct face *f, int set, int n) {
     return f->set[set].v[f->place[key].n] == SKIN_TONE ? n : key - n;
 }
 #define FACE_REFUSED (-2)
+/* A game that stands still can be ended all the same, and its page tables are somebody else's memory then: asked before the first and every 16th write. */
+static int face_gone(int n) { return n % 16 ? g_own_gone : own_gone(g_pid); }
 /* Gives Jason or Lucia the numbers of this set: 0 = they are there already, 1 = written, -1 = not (g_face_why), FACE_REFUSED = not this time: the numbers
    are known, but the game could not be stopped or did not take a write. The game stands still meanwhile, so
    that it never builds anybody from half a set.
@@ -214,10 +216,11 @@ static int face_put(const struct face *f, int set, int mix) {
     r = face_look(f, &s, mix);
     for (; !r && n < f->places; n++) {
         int i = face_nth(f, set, n);
+        if (face_gone(n)) { face_no("the game has closed"); r = FACE_REFUSED; break; }
         if (face_empty(&f->place[i], s.now[i])) continue;
         if (face_write(&f->place[i], s.at[i], f->set[set].v[f->place[i].n])) { face_no("%s could not be written", f->place[i].what); r = FACE_REFUSED; }
     }
-    if (r) for (int bad = 0; n--;) {
+    if (r && !own_gone(g_pid)) for (int bad = 0; n-- && !face_gone(n);) {
         int i = face_nth(f, set, n);
         if (face_empty(&f->place[i], s.now[i])) continue;
         if (face_write(&f->place[i], s.at[i], s.now[i]) && !bad++) lg("%s's look: %s NOT put back", f->who, f->place[i].what);
