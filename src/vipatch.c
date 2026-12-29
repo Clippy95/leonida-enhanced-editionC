@@ -1327,6 +1327,7 @@ static void orow_tick(void) {
         }
         int failed = cur < 0 ? -1 : 0;                     /* cur < 0: the game's bytes are neither ours nor its own */
         if (!failed && r->get && (int)v != cur) failed = r->set((int)v);
+        if (g_own_gone) return;                            /* the game closed meanwhile: the row is not put back either */
         if (failed) {                                      /* not switched: the row goes back */
             lg("%s row: %s %s (state %d)", r->name, or_val(r, (int)v), failed == -2 ? "not possible right now" : "FAILED", cur);
             if (failed != -2) notify("%s: not switched (see payload.log)", r->name);
@@ -1444,6 +1445,7 @@ static void rows_tick(void) {
     tog_tick();
     if (IS_HERE(gW21)) uw_tick();
     orow_tick();
+    if (g_own_gone) return;
     world_tick();
     tabs_tick();
 }
@@ -1599,7 +1601,7 @@ static void fov_tick(void) {
     if (g_tab_ready) fpfov_tick();
     if (IS_HERE(gSN)) store_tick();
     fov_read(&t, &p);
-    if (g_tab_ready) { rows_tick(); tpfov_tick(t); }
+    if (g_tab_ready) { rows_tick(); if (g_own_gone) return; tpfov_tick(t); }
     if (g_own) { if (IS_HERE(gDM)) dm_tick(); nc_tick(); }
     if (IS_HERE(gGY) && g_own) gy_tick();
     if (g_game && g_cave && g_mem_t) {
@@ -1669,6 +1671,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
             }
         }
         fov_tick();
+        if (g_own_gone) break;              /* it closed while a row was switched */
         if (g_stations_ready) rc_tick();
         world_check();
         if (!g_ca.drive) look_tick();       /* no CHECK over an open cash screen */

@@ -465,6 +465,10 @@ int main(void) {
             playing(0); g_close_at = n; if (how) { g_fail_at = n; g_fail_how = 2; }
             int r = face_put(F, w, 0); assert(!g_stopped && (r == 1 ? g_writes == F->places && F->places - n < 16 : r == FACE_REFUSED && g_own_gone && (how ? g_writes == n : g_writes - n < 16)));
         }
+        for (int n = 1; n <= F->places; n++) {       /* a write is refused, and it closes while the others are put back */
+            playing(0); g_fail_at = n; g_fail_how = 0; g_close_at = n + 1;
+            assert(face_put(F, w, 0) == FACE_REFUSED && !g_stopped && g_writes <= n + 16);
+        }
         /* the second list; a list that is gone for a moment */
         playing(1); assert(!row(w)); build(); assert(g_seen == w);
         put(LISTS + 0x30 + 0x28, 0, 1); g_writes = 0; second(1); assert(!g_writes); put(LISTS + 0x30 + 0x28, 1, 1); second(1); assert(verdict == CHECK_OK);

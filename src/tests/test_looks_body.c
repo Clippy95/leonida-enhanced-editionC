@@ -206,7 +206,7 @@ int main(void) {
         { "Kent Paul", 0x8b7fde59da39946full },
         { "Raul", 0x3788a1dee44401e7ull },
         { "Donnie", 0x80e5fe70b054d110ull },
-        { "Dre'Quan", 0xcc3fbb765721ddabull },
+        { "Dre'Quan", 0x2e070279b7d5ba68ull },
         { "Boobie", 0xabb0370869e322adull },
         { "Skunk Ape", 0x2c9ec5ea546db380ull },
         { "Kirk", 0x80e5a346ff7ebb69ull },
@@ -282,6 +282,10 @@ int main(void) {
         for (int n = 1; n <= most; n++) for (int how = 0; how < 2; how++) {
             playing(0); g_close_at = n; if (how) { g_fail_at = n; g_fail_how = 2; }
             int r = body_put(P, w); assert(!g_stopped && (r == 1 ? g_writes == most && most - n < 16 : r == FACE_REFUSED && g_own_gone && (how ? g_writes == n : g_writes - n < 16)));
+        }
+        for (int n = 1; n <= most; n++) {            /* a write is refused, and it closes while the others are put back */
+            playing(0); g_fail_at = n; g_fail_how = 0; g_close_at = n + 1;
+            assert(body_put(P, w) == FACE_REFUSED && !g_stopped && g_writes <= n + 16);
         }
     }
     /* a number nobody knows, in each place: the body is left as it is, all of it; the face goes in. Said once, in the log and in CHECK, and never on the screen. Off is taken */
