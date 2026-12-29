@@ -187,10 +187,10 @@ ROWS = [
      "not come back.", "rules", 0x3E0, 0),
     (48, "vip_jason_look", "Jason's Look",
      "0 = Off, 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie, 6 = Dre'Quan, 7 = Boobie, 8 = Skunk Ape, 9 = Kirk. "
-     "Gives Jason that face, hair, beard, skin, build and height. Kirk: no hair or beard. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E1, 9),
+     "Gives Jason that face, hair, beard, skin, build, height and walk. Kent Paul, Kirk: Jason's walk. Seen after a load. Not in your save.", "looks", 0x3E1, 9),
     (57, "vip_lucia_look", "Lucia's Look",
      "0 = Off, 1 = Mandy, 2 = Vicki, 3 = Andrea, 4 = Roxy, 5 = Bae-Luxe. "
-     "Gives Lucia that face, hair, build and height, with the skin to match, and Vicki's tattoos. Seen after a load or a change of clothes. Not in your save.", "looks", 0x3E0, 5),
+     "Gives Lucia that face, hair, build, height and walk, with the skin to match, and Vicki's tattoos. Mandy, Vicki: Lucia's walk. Seen after a load. Not in your save.", "looks", 0x3E0, 5),
     (64, "vip_jason_hair", "Jason's Hair",
      "0 = as Jason's Look says, 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie, 9 = Skunk Ape, 10 = Kirk. "
      "Only to mix, a look brings its own. Works alone too. Kirk has none. Seen after a load or a change of clothes.", "advanced_looks", 0x3E8, 10),

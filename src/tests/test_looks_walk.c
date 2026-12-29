@@ -189,7 +189,8 @@ int main(void) {
         for (int o = 0; has && o < 2; o++) for (int player = 0; player < 2; player++) {
             playing(0); if (o) assert(!row(w));
             for (int k = 0; k < WRITTEN; k++) use(k);
-            row(o ? 0 : w); g_clock_stands = 1; seconds(30); for (int i = 0; i < 40; i++) face_early();
+            row(o ? 0 : w); g_clock_stands = 1; seconds(30); g_reads = 0; for (int i = 0; i < 40; i++) face_early();
+            assert(g_reads == 40);      /* with a player only one read each time: is he there */
             assert(walks_as(P, o ? w : 0)); session_ends(); if (!player) put(g_base + PLAYER_PED, 0, 8);
             if (player) seconds(2); else face_early();
             assert(walks_as(P, o ? 0 : w) && !g_face[P].walk_waits); for (int k = 0; k < WRITTEN; k++) use(k);

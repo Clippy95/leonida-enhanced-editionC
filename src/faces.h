@@ -69,7 +69,7 @@ static const struct face_place LUCIA_PLACES[] = {
 #define FACE_PLACES 40                     /* the most there are */
 #define FACE_PLAY_S 10                     /* so long in the game the records have to be there: from then on it is said when they are not */
 #define FACE_BLOCK_S 60                    /* and so long an own memory block that an earlier run of Leonida made can take to be found */
-#define FACE_WHEN ", seen after a load or a change of clothes"
+#define FACE_WHEN ", seen after a load"
 #define FACE_ROW(name, ...) name FACE_WHEN,
 #define FACE_SET(name, ...) { name, { __VA_ARGS__ } },
 static const char *const OR_JASON[] = { "off" FACE_WHEN, JASON_FACES(FACE_ROW) };      /* the rows' values in messages */

@@ -164,7 +164,7 @@ Limits of Menu Music on 2 (radio):
 |---|---|---|---|
 | **Looks** | | | |
 | Jason's Look (experimental) | 0 | 1 = Cal, 2 = Brian, 3 = Kent Paul, 4 = Raul, 5 = Donnie, 6 = Dre'Quan, 7 = Boobie, 8 = Skunk Ape, 9 = Kirk: Jason looks like that man. See [Looks](#looks). | Yes |
-| Lucia's Look (experimental) | 0 | 1 = Mandy, 2 = Vicki, 3 = Andrea, 4 = Roxy, 5 = Bae-Luxe: Lucia looks like that woman. See [Looks](#looks). | Yes (not yet: Mandy's lighter skin) |
+| Lucia's Look (experimental) | 0 | 1 = Mandy, 2 = Vicki, 3 = Andrea, 4 = Roxy, 5 = Bae-Luxe: Lucia looks like that woman. See [Looks](#looks). | Yes |
 | No Clothing | off | R3 + D-pad Up takes Jason's or Lucia's clothes off and puts them back on. | Yes |
 | **Advanced Looks** | | | |
 | Jason's Hair (experimental) | 0 | 1 = his own, 2 = Cal, 3 = Brian, 4 = Kent Paul, 5 = Raul, 6 = Donnie, 7 = Dre'Quan, 8 = Boobie, 9 = Skunk Ape, 10 = Kirk: only the hair, in its own color. Kirk has none, so 10 makes Jason bald. 0 = as Jason's Look says. | Yes |
@@ -193,7 +193,8 @@ Partly: switched on and checked in the game's memory or the log, not seen on scr
 ### Looks
 
 One row changes a character: Jason's Look for him, Lucia's Look for her. It brings everything that belongs to that person: face, eyes, brows, hair,
-beard, hair color, skin tone, build and height. Clothes, voice and walk stay as they are for now, and so does the story.
+beard, hair color, skin tone, build and height, and for ten of them the way they walk. Clothes and voice stay as they are for now, and so does the
+story.
 
 ![Jason's nine looks and Lucia's five, with their names](images/screens/looks.jpg)
 
@@ -201,11 +202,12 @@ beard, hair color, skin tone, build and height. Clothes, voice and walk stay as 
 model. The game then has another person in that place, and because clothes, scenes and saves belong to the model, clothes could go missing and parts of
 the other person could end up in the save. With the looks the save has nothing of it, and Off brings the game's own back.
 
-- **When you see it:** after you load a save, or when they put on another outfit. The same outfit again is not enough. It is the same when you switch
-  it off.
+- **When you see it:** after you load a save. Another outfit can show a part of it sooner, but not the walk. It is the same when you switch it off.
 - **Your save:** nothing of it goes into your save. Back up your save first all the same.
 - **Build and height:** heavy, thin or strong, taller or shorter, as that person is. While a look is on you do not see how trained Jason or Lucia are. The
   training itself goes on, and it shows again once the look is off.
+- **Walk:** ten of them walk in their own way. You see it well with Donnie and the Skunk Ape, with Cal it is a small difference. Kent Paul and Kirk
+  walk like Jason, Mandy and Vicki like Lucia. Running, stairs, aiming and sneaking stay as they are for everybody.
 - **Skunk Ape:** has fur all over the body, and it comes through the clothes.
 - **Kirk:** has no hair and no beard.
 - **Vicki:** has her tattoos.
@@ -227,6 +229,7 @@ Known limits of the looks:
 - A few passers-by and side characters share their brows and lashes with Jason, so they get those of the look too. Off puts that back.
 - In a few outfits the height stays that of Jason or Lucia.
 - Five side characters share a piece with Jason or Lucia that says how trained they are, so they can get the build of the look too. Off puts that back.
+- Now and then a passer-by can walk like the look too. That ends when you switch the look off and load.
 - Scenes that use another model of Jason or Lucia do not change.
 
 ### OpenLeonidaMenu
