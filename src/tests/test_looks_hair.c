@@ -125,7 +125,15 @@ int main(void) {
     assert(run(p, N, STUBBLE, NULL, 6) == 105 && run(p, N, STUBBLE, c, 4) == 105 && c[5] == OWN_B); LINES3();    /* no line for the beard */
     assert(paint(p, 0, HAIR, USUAL) == OWN && paint(p, 256, HAIR, USUAL) == OWN && paint(NULL, N, HAIR, USUAL) == OWN);
     box->slot[4].skin[1] = box->slot[4].tint = 0; assert(!paint(p, N, BEARD, USUAL) && !answer[1]);   /* clean-shaven */
-    c[2] = 9; assert(run(p, N, CUT, c, 6) == 3 && c[3] == OWN_H && run(p, N, CUT, c, 5) == 3 && c[5] == OWN_B);
+    /* a beard with a colour of its own that paints nothing: its name goes into the player's line for the beard, or the line of the lashes is made that line; the picture stays away */
+    slots(); box->slot[7].skin[1] = 0; const uint32_t LASHES = 0x83A664E7, THEIRS = 0xE0008; CHOOSE(0, 3, 8); FILL(JASON);
+    LINES3(); assert(run(p, N, STUBBLE, c, 6) == 108 && c[4] == BEARD && c[5] == THEIRS && c[0] == 5 && c[1] == 6 && c[3] == 0xC0003); assert(!paint(p, N, BEARD, USUAL) && !paint(p, N, BEARD, HIDDEN));
+    LINES3(); c[0] = LASHES; assert(run(p, N, STUBBLE, c, 6) == 108 && c[0] == LASHES && c[1] == 6 && c[5] == THEIRS);      /* he has both: the lashes keep theirs */
+    for (int again = 0; again < 2; again++) { if (!again) { LINES3(); c[4] = LASHES; } assert(run(p, N, STUBBLE, c, 6) == 108 && c[4] == BEARD && c[5] == THEIRS && c[0] == 5 && c[1] == 6 && c[2] == HAIR); }
+    LINES3(); c[4] = 7; assert(run(p, N, STUBBLE, c, 6) == 108 && c[4] == 7 && c[5] == OWN_B); assert(run(p, N, STUBBLE, NULL, 6) == 108 && run(p, N, STUBBLE, c, 0) == 108 && run(p, N, STUBBLE, c, 511) == 108 && c[4] == 7);   /* neither */
+    LINES3(); c[4] = LASHES; assert(run(p, N, CUT, c, 6) == 3 && c[4] == LASHES && c[5] == OWN_B); p[STUBBLE].form = HAT; assert(!run(p, N, STUBBLE, c, 6) && c[4] == LASHES && c[5] == OWN_B); p[STUBBLE].form = HIDDEN; assert(!run(p, N, STUBBLE, c, 6) && c[4] == BEARD && c[5] == THEIRS);
+    CHOOSE(0, 3, 5); LINES3(); c[4] = LASHES; p[STUBBLE].form = USUAL; assert(run(p, N, STUBBLE, c, 6) == 105 && c[4] == LASHES && c[5] == OWN_B);      /* all others: the lashes stay */
+    LINES3(); c[2] = 9; assert(run(p, N, CUT, c, 6) == 3 && c[3] == OWN_H && run(p, N, CUT, c, 5) == 3 && c[5] == OWN_B);
     uint32_t *line = room(1, 510 * 4); memset(line, 0, 510 * 4); line[0] = HAIR; assert(run(p, N, CUT, line, 510) == 3 && line[1] == 0xC0003);
     struct piece *most = room(0, 255 * sizeof *most); memset(most, 0, 255 * sizeof *most); most[254] = P(JASON, 0, USUAL); most[0] = P(5, HAIR, USUAL); assert(run(most, 255, 0, line, 2) == 3);
     most[254].number = 6; assert(!run(most, 255, 0, line, 2));

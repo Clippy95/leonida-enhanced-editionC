@@ -104,7 +104,7 @@ static const struct { uint32_t worn, base; int who, states; } WORN[] = {
 static uint32_t base_of(uint32_t piece) { for (int i = 0; i < WORN_N; i++) if (WORN[i].worn == piece) return WORN[i].base; return 0; }
 static uint32_t states_of(uint32_t piece) {
     for (int i = 0; i < WORN_N; i++) if (WORN[i].worn == piece) return (uint32_t)WORN[i].states;
-    return piece == 0xCB3B9D2C || piece == 0xB5725A4F || piece == 0xA0A8A4CA ? 3 : piece == 0x5BA5864B ? 4 : piece == 0x7D49E472 ? 2 : 1;
+    return piece == 0xCB3B9D2C || piece == 0xB5725A4F || piece == 0xA0A8A4CA ? 3 : piece == 0x5BA5864B ? 4 : piece == 0x7D49E472 || piece == 0x0C3EF4A5 ? 2 : 1;
 }
 static uint64_t record_of(uint32_t piece) { for (int k = 0; k < 40; k++) if (get(record_at(k), 4) == piece) return record_at(k); return 0; }
 /* the game, once after it has read the file (0x2A7A450): what a state of a worn piece leaves empty it takes from the same state of the base */
@@ -184,7 +184,7 @@ static void read_files(int list) {        /* the game reads its piece file into 
    0 = no tone of ours, Cal keeps Jason's */
 static const struct { const char *name; uint32_t tone; } TONES[] = {
     { "Jason", 0 }, { "Cal", 0 }, { "Brian", 0xC9575610 }, { "Kent Paul", 0xC9575610 }, { "Raul", 0xF0D8A63D }, { "Donnie", 0x45904F60 },
-    { "Dre'Quan", 0x1FA4F56F }, { "Boobie", 0x0B8C7E94 }, { "Kirk", 0xB061EE76 },
+    { "Dre'Quan", 0x1FA4F56F }, { "Boobie", 0x0B8C7E94 }, { "Skunk Ape", 0 }, { "Kirk", 0xB061EE76 },
     { "Lucia", 0 }, { "Mandy", 0xC9575610 }, { "Vicki", 0xEFA5445E }, { "Andrea", 0xCD7A3A1D }, { "Roxy", 0x6F55C0B9 }, { "Bae-Luxe", 0xC988FFD6 },
 };
 static uint32_t tone_of(const char *name) { size_t k = 0; while (strcmp(TONES[k].name, name)) assert(++k < sizeof TONES / sizeof *TONES); return TONES[k].tone; }
@@ -229,7 +229,7 @@ static int hair_is(int who) {
     for (int p = 0; p < FACE_PLAYERS; p++) for (int w = 1; w < FACES[p].sets; w++) {
         const struct lh_slot *t = &b->slot[p * LH_EACH + w - 1]; const uint64_t *v = FACES[p].set[w].v + FACE_HAIR;
         if (memcmp(t->of[LH_HAIR], v, 32) || memcmp(t->of[LH_BEARD], v + 4, 32) || t->colour != v[8] || t->skin[LH_HAIR] != v[9] || t->skin[LH_BEARD] != v[10] || t->tint != v[11]) return -1;
-        if (!t->skin[LH_HAIR] != !strcmp(FACES[p].set[w].name, "Kirk") || (!t->skin[LH_HAIR] && memcmp(v, v + 4, 32)) || !v[0] || !v[1] || !v[2] || !v[3] || !t->colour || !v[4] != (p == FACE_OF_LUCIA) || !t->tint != !t->skin[LH_BEARD]) return -1;
+        if (!t->skin[LH_HAIR] != !strcmp(FACES[p].set[w].name, "Kirk") || (!t->skin[LH_HAIR] && memcmp(v, v + 4, 32)) || !v[0] || !v[1] || !v[2] || !v[3] || !t->colour || !v[4] != (p == FACE_OF_LUCIA) || (!t->tint != !t->skin[LH_BEARD]) != !strcmp(FACES[p].set[w].name, "Skunk Ape")) return -1;
     }
     if (g_hook != 1) return -1;
     for (int part = 0; part < LH_PARTS; part++) {
@@ -276,21 +276,22 @@ int main(void) {
 
     /* the numbers themselves: compared with the piece files of both versions, so a slip of the finger shows here. One sum for each face, by name */
     static const struct { const char *name; uint64_t sum; } SUMS[] = {
-        { "Jason", 0xa9226e60662748dfull },
-        { "Cal", 0x48ae514195cc0208ull },
-        { "Brian", 0xb2dc82c757de03f4ull },
-        { "Kent Paul", 0xf5fb45c293a73d12ull },
-        { "Raul", 0xde1a1964269f7fa7ull },
-        { "Donnie", 0x4336771abe97451dull },
-        { "Dre'Quan", 0x9a16b781d6f32da5ull },
-        { "Boobie", 0x4a9ad202556f12c1ull },
-        { "Kirk", 0x967f17fe7792363full },
-        { "Lucia", 0x9419dee10d0a0128ull },
-        { "Mandy", 0xd7042de613ca04c5ull },
-        { "Vicki", 0xefce783e4af96aafull },
-        { "Andrea", 0x5a90a72868477d52ull },
-        { "Roxy", 0xe8d9fbd5693fb2b7ull },
-        { "Bae-Luxe", 0x026f1baac024d4beull },
+        { "Jason", 0xa7b4d6199f98ee9full },
+        { "Cal", 0x78b38e62ce8d8938ull },
+        { "Brian", 0x205d870d10e8697cull },
+        { "Kent Paul", 0x7834ae9b301aa5e2ull },
+        { "Raul", 0x47652d9e4e20dbd7ull },
+        { "Donnie", 0x6c905f5ac494e76dull },
+        { "Dre'Quan", 0xb28a24071dcbccd5ull },
+        { "Boobie", 0xcfba964170c240c9ull },
+        { "Skunk Ape", 0x17a9aa60d40ff885ull },
+        { "Kirk", 0x8df71bee55a0c11full },
+        { "Lucia", 0xbf11dda9faccca28ull },
+        { "Mandy", 0x480855fc2db5a765ull },
+        { "Vicki", 0xaa4f93230e83bd8full },
+        { "Andrea", 0x6256ae9f3c446912ull },
+        { "Roxy", 0x76e305878d5380d7ull },
+        { "Bae-Luxe", 0x88d9c998f51d625eull },
     };
     for (P = 0; P < FACE_PLAYERS; P++) for (int w = 0; w < F->sets; w++) {
         uint64_t sum = 0xcbf29ce484222325ull; size_t k = 0;
@@ -355,7 +356,7 @@ int main(void) {
         }
         /* off late in the game, and refused for a while: it goes on until it is done. Numbers that nobody knows end it after four looks */
         for (int how = 0; how < 2; how++) {
-            playing(0); row(w); if (how) { g_fail_at = 1; g_writes = 0; } else g_no_stop = 1;
+            playing(0); row(w); if (how) { g_fail_at = 1; g_fail_how = g_writes = 0; } else g_no_stop = 1;
             assert(!row(0)); for (int k = 0; k < 30; k++) { g_writes = 0; second(1); } build(); assert(g_seen == w && !notes);
             g_no_stop = g_fail_at = 0; second(2); build(); assert(!g_seen && !changed()); g_reads = 0; second(50); assert(!g_reads);
         }
@@ -445,7 +446,10 @@ int main(void) {
 #define NAME(e, k) (uint32_t)get(get((e) + 0x10, 8) + 4 * (k), 4)
         playing(0); assert(!hair_row(LH_HAIR, 7) && !hair_row(LH_BEARD, 8) && !changed() && NAME(eyes, 0) == 0xA1C395D3 && NAME(arms, 1) == 0xC91DC6D8 && NAME(brows, 1) == 0x0627EC50);
         assert(!row(7) && NAME(eyes, 0) == 0xE7DCB546 && NAME(eyes + 0x18, 0) == 0xE7DCB546 && NAME(arms, 0) == 0x775184B7 && NAME(arms, 1) == 0x2F94D443 && NAME(brows, 1) == 0x0627EC50);
-        assert(!row(8) && NAME(eyes, 0) == 0x908972CF && NAME(eyes + 0x18, 0) == 0x492C6416 && NAME(arms, 1) == 0xC91DC6D8 && NAME(brows, 0) == 0x775184B7 && NAME(brows, 1) == 0x883778BB);
+        const uint64_t fur = get(record_of(0x0C3EF4A5) + 0x10, 8) + 8; int ape = 8;      /* the fur in both forms, and Off or anybody else takes it away */
+        assert(!row(ape) && NAME(eyes, 0) == 0x4235A15D && NAME(brows, 1) == 0xB19B3C23 && get(fur, 8) == 0x13DA4826E6969A1B && !memcmp(mem(fur + 0xB8, 32), F->set[ape].v + 23, 32) && get(fur + 0xB8, 8) == get(fur, 8));
+        for (int w = 0; w < F->sets; w++) if (w != ape) { assert(!row(ape) && !row(w) && get(fur, 8) == 0x9BC84578FC72D48D && get(fur + 0xB8, 8) == 0x1A49A1C5BB7DA0A2); }
+        assert(!row(9) && NAME(eyes, 0) == 0x908972CF && NAME(eyes + 0x18, 0) == 0x492C6416 && NAME(arms, 1) == 0xC91DC6D8 && NAME(brows, 0) == 0x775184B7 && NAME(brows, 1) == 0x883778BB);
         assert(!row(6) && !NAME(eyes, 0) && !NAME(eyes + 0x18, 0)); assert(!row(0) && !changed());
     }
     /* hair and beard alone: every look with every choice of the rows, in every order, and one changed while the others stay */

@@ -38,18 +38,22 @@ struct face_place { const char *what; int piece, kind, state; uint32_t key; int 
 #define COLOUR_PLACES(eyes, arms, brows) \
     { "left eye colour", eyes, FACE_VALUE, 0, 0xC5984846u, 18 }, { "right eye colour", eyes, FACE_VALUE, 0, 0x60A7EC66u, 19 }, \
     { "arm hair colour", arms, FACE_VALUE, 1, 0xB28C2B3Fu, 20 }, { "brow colour", brows, FACE_VALUE, 1, 0xB28C2B3Fu, 21 }
+/* the hair under his clothes, see JASON_FUR; what is not here is the same for all */
+#define FUR_PLACES(piece) \
+    { "fur", piece, FACE_FIELD, 0, 0x08, 22 }, { "fur under clothes", piece, FACE_FIELD, 1, 0x08, 23 }, { "fur's picture", piece, FACE_FIELD, 1, 0x10, 24 }, \
+    { "fur's relief", piece, FACE_FIELD, 1, 0x18, 25 }, { "fur's material", piece, FACE_FIELD, 1, 0x20, 26 }
 /* What goes along with the face comes last in each list (JASON_ALONG, LUCIA_ALONG: how many), the key of the tone at the very end: face_put goes by it. */
 #define TONE_PLACES(piece) { "skin tone", piece, FACE_TONE, 0, 0, 12 }, { "key of the skin tone", piece, FACE_TONE_KEY, 0, 0, 13 }
 /* head, eyes, brows, lashes, lower body, second head; worn: head, second head, eyes; upper body, hands,
-   for Lucia the details of the lower body and the small upper part, for Jason the undressed one and the ones that name the colours of the arm hair and of the brows */
-static const uint32_t JASON_PIECES[] = { 0x39A585A5u, 0xCB3B9D2Cu, 0xF63C8256u, 0x1C25D5E8u, 0x25789079u, 0x90355D25u, 0xB9BAB173u, 0x6F26D753u, 0x7D49E472u, 0xBB795106u, 0xBDBFEF4Du };
+   for Lucia the details of the lower body and the small upper part, for Jason the undressed one and the ones that name the colours of the arm hair and of the brows, and the hair under his clothes */
+static const uint32_t JASON_PIECES[] = { 0x39A585A5u, 0xCB3B9D2Cu, 0xF63C8256u, 0x1C25D5E8u, 0x25789079u, 0x90355D25u, 0xB9BAB173u, 0x6F26D753u, 0x7D49E472u, 0xBB795106u, 0xBDBFEF4Du, 0x0C3EF4A5u };
 static const uint32_t LUCIA_PIECES[] = { 0x202CC73Fu, 0xDDE93772u, 0xAACA11B0u, 0xD76E68C3u, 0x07D27AF3u, 0xB6693D58u, 0x144E6EE3u, 0xA4EE28A8u, 0x9B098D4Eu,
     0x492EEE75u, 0x343C3D48u, 0x5BA5864Bu, 0xC4A50FF5u };
 static const struct face_place JASON_PLACES[] = {
     HEAD_PLACES("", 0), EYE_PLACES("", 0), EYE_PLACES(", left only", 1), EYE_PLACES(", right only", 2), SMALL_PLACES,
     WORN_EYES("", 5, 0), WORN_EYES(", left only", 5, 1), WORN_EYES(", right only", 5, 2),
     SKIN_PLACE("upper body", 6, 0, 14), SKIN_PLACE("lower body", 4, 0, 15), SKIN_PLACE("hands", 7, 0, 16),
-    SKIN_PLACE("undressed 1", 8, 0, 17), SKIN_PLACE("undressed 2", 8, 1, 17), COLOUR_PLACES(5, 9, 10), TONE_PLACES(4),
+    SKIN_PLACE("undressed 1", 8, 0, 17), SKIN_PLACE("undressed 2", 8, 1, 17), COLOUR_PLACES(5, 9, 10), FUR_PLACES(11), TONE_PLACES(4),
 };
 static const struct face_place LUCIA_PLACES[] = {
     HEAD_PLACES("", 0), EYE_PLACES("", 0), SMALL_PLACES, HEAD_PLACES("second ", 5),
@@ -58,10 +62,10 @@ static const struct face_place LUCIA_PLACES[] = {
     SKIN_PLACE("detail 1", 11, 0, 15), SKIN_PLACE("detail 2", 11, 1, 15), SKIN_PLACE("detail 3", 11, 2, 15), SKIN_PLACE("detail 4", 11, 3, 15),
     SKIN_PLACE("small part", 12, 0, 17), TONE_PLACES(4),
 };
-#define JASON_ALONG 17
+#define JASON_ALONG 22
 #define LUCIA_ALONG 16
 #define FACE_PIECES 13
-#define FACE_PLACES 36                     /* the most there are */
+#define FACE_PLACES 38                     /* the most there are */
 #define FACE_PLAY_S 10                     /* so long in the game the records have to be there: from then on it is said when they are not */
 #define FACE_BLOCK_S 60                    /* and so long an own memory block that an earlier run of Leonida made can take to be found */
 #define FACE_WHEN ", seen after a load or a change of clothes"
@@ -313,7 +317,7 @@ static void face_check(int who) {
 static int face_on(int who) { return face_get(who) > 0 || hair_get(who, LH_HAIR) > 1 || hair_get(who, LH_BEARD) > 1; }      /* a row brings something of somebody else */
 /* At the start: the hook is in the own block. Also with every row off while an earlier run's hook is in the game: it has to be found to take the hair out. */
 static int looks_need_block(void) { return face_on(FACE_OF_JASON) || face_on(FACE_OF_LUCIA) || live_state(gLH, N_LINES(gLH)) == 1; }
-/* One player a second, in turn: a look is 140 to 190 reads, and no button is looked at meanwhile. */
+/* One player a second, in turn: a look is 180 to 200 reads, and no button is looked at meanwhile. */
 static void face_tick(void) {
     static int last;
     for (int k = 1; k <= FACE_PLAYERS; k++) {
