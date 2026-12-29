@@ -44,7 +44,7 @@ static int phys_rw(uint64_t va, void *b, size_t n, int wr) {
 #include "vrr.h"
 
 /* ---- the game and the screen */
-#define R 8341.67
+static double R = 8341.67;                             /* us a refresh */
 #define LOCK image[FRAMELOCK]
 static int variable, frozen, on3; static double work = 20, spread = 2, shown, grid; static int64_t number;
 static double jitter(void) { double s = 0; for (int i = 0; i < 6; i++) s += (double)rand() / RAND_MAX - .5; return s; }
@@ -69,7 +69,7 @@ static int has(const char *s) { return strstr(logged, s) != NULL; }
 static int count(const char *s) { int n = 0; for (const char *p = logged; (p = strstr(p, s)); p++) n++; return n; }
 static void start(int fps, int row, int vrr) {
     memset(g_on, 0, sizeof g_on); if (fps) g_on[cfg_index(fps == 60 ? "60 FPS" : "40 FPS")] = 1;
-    g_on[cfg_index(VRR_LOW)] = row; variable = vrr; hz = 1; code = S_DONE; g_hz_off = NULL; g_again = frozen = unread = writes = on3 = 0; cr3 = 1; logged[0] = 0; work = 20; spread = 2; held = 0;
+    g_on[cfg_index(VRR_LOW)] = row; variable = vrr; hz = 1; code = S_DONE; g_hz_off = NULL; g_again = frozen = unread = writes = on3 = 0; cr3 = 1; logged[0] = 0; work = 20; spread = 2; held = 0; R = 8341.67;
     memset(image + FLIP_TIMES, 0, 16 * 0x90); for (int i = 0; i < 16; i++) put(i, 0, (uint64_t)-1);
     LOCK = fps == 40 ? 3 : 2; memset(image + PLAYER_PED, 1, 8); vrr_new_game();
 }
@@ -105,13 +105,25 @@ int main(void) {
     fps(31); run(3); assert(LOCK == 3); w = writes;
     assert(!vrr_set(0) && vrr_get() == 0); run(.5); assert(LOCK == 2 && writes == w + 1); run(20); assert(writes == w + 1);   /* switched off: back at once */
     /* the screen becomes fixed in the middle (another input, the PS5 setting) */
-    vrr_set(1); run(3); assert(LOCK == 3); variable = 0; grid = shown; fps(30); run(30); assert(has("Screen: fixed") && LOCK == 2); w = writes; run(30); assert(writes == w && said == CHECK_WAITS);
+    vrr_set(1); fps(45); run(20); fps(31); run(3); assert(LOCK == 3); variable = 0; grid = shown; fps(30); run(30); assert(has("Screen: fixed") && LOCK == 2); w = writes; run(30); assert(writes == w && said == CHECK_WAITS);
+
+    /* the output goes to 60 Hz in the middle: 3 would be 20 FPS there. 2 again within 3 s, and it stays */
+    for (int f = 25; f <= 55; f += 10) {
+        start(60, 1, 1); fps(45); run(40); fps(31); run(3); assert(LOCK == 3 && said == CHECK_OK);
+        variable = 0; R *= 2; grid = shown; fps(f); run(3); assert(LOCK == 2 && has("measured anew") && said == CHECK_WAITS); w = writes; run(300); assert(LOCK == 2 && writes == w);
+        start(60, 1, 1); fps(45); run(40); variable = 0; R *= 2; grid = shown; fps(f); on3 = 0; run(300); assert(LOCK == 2 && writes <= 2 && on3 <= 60);   /* at most 3 s of it */
+    }
+    start(60, 1, 1); fps(45); run(40); fps(31); run(3); fps(22); run(3); assert(LOCK == 2); fps(45); run(20); fps(31); run(3); assert(LOCK == 3);   /* too slow for 3; later it helps again */
+    /* switched on long after the measurement: nothing before a new one */
+    start(60, 0, 1); fps(45); run(40); assert(has("variable")); variable = 0; grid = shown; fps(31); run(60); vrr_set(1); run(120); assert(!writes);
+    start(60, 0, 1); fps(45); run(40); vrr_set(1); fps(31); spread = 3; run(1); assert(!writes); run(90); assert(LOCK == 3);
 
     /* the frame lock or the code is another mod's */
     start(60, 1, 1); fps(45); run(40); fps(31); LOCK = 3; run(20); assert(!writes); LOCK = 4; run(20); LOCK = 1; run(20); assert(!writes);
     start(60, 1, 1); fps(45); run(40); code = S_MIXED; fps(31); run(20); assert(!writes); code = S_FAIL; run(5); assert(!writes); code = S_DONE; run(2); assert(writes == 1);
-    code = S_MIXED; fps(50); run(20); assert(writes == 1);              /* it came while our 3 stood: not touched any more */
+    code = S_MIXED; fps(50); run(20); assert(writes == 1 && said == CHECK_WAITS && strstr(check, "another mod"));              /* it came while our 3 stood: not touched any more */
     start(60, 1, 1); fps(45); run(40); fps(31); for (int i = 0; i < 600; i++) { run(.1); if (LOCK == 3) LOCK = 2; } assert(writes == 3 && has("something else sets the frame lock"));
+    start(60, 1, 1); fps(45); run(40); fps(31); for (int i = 0; i < 6; i++) { run(3); assert(LOCK == 3); fps(50); LOCK = 2; run(80); fps(31); } assert(!has("something else"));   /* taken back at once, but far between */
     start(60, 1, 1); fps(45); run(40); fps(31); for (int i = 0; i < 8; i++) { run(20); assert(LOCK == 3); LOCK = 0xFF; run(.05); LOCK = 2; } assert(writes == 8);   /* the game's settings now and then: goes on */
     start(60, 1, 1); g_hz_off = HZ_THEIRS; fps(45); run(40); fps(31); run(20); assert(!writes);
     start(60, 1, 1); hz = 0; fps(31); run(60); assert(!writes && !logged[0] && said == CHECK_WAITS);
