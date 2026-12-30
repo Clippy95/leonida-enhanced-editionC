@@ -12,6 +12,7 @@ QS_GAME uint8_t qs_selected;
 QS_GAME uint32_t qs_default_scale, qs_lod;
 QS_GAME uint8_t qs_lod_mode;
 QS_GAME uintptr_t qs_provider;
+QS_GAME uint16_t qs_mask_slot;
 QS_GAME void qs_continue_startup(void);
 QS_GAME uintptr_t qs_update_dimensions(void *settings);
 
@@ -218,6 +219,27 @@ void qs_attempt(union qs_view *view,uintptr_t *in,uintptr_t dest) {
     pass.w[72]=3;
     pass.w[73]=qs_lod;
     pass.b[300]=qs_lod_mode;
+    /* With masks requested, the stock resolve also writes two auxiliary
+       images. Let the native PSML recorder handle them, including the
+       input-to-output conversion and history update. It uses the same
+       TAA2 constants slot as the base renderer. Never reuse a frame's
+       texture handles. */
+    if (((const uint8_t *)in)[96]==1) {
+        if (!qs_mask_slot || !in[14] || !in[17]) {
+            qs_skip();
+            return;
+        }
+        pass.b[332]=1;
+        pass.w[140]=qs_mask_slot;
+        pass.w[111]=3;
+        /* The two constructors use the same 40 bytes of shader defaults
+           at offset 144 in the 208-byte constant block. */
+        for (int i=0;i<5;i++) pass.q[62+i]=view->q[41+i];
+        /* The native view has already advanced its two selectors. Only
+           carry a selector forward if GTA accepted its previous value. */
+        for (int i=0;i<2;i++)
+            pass.w[107+i]=view->w[67+i] ? view->w[65+i] : UINT32_MAX;
+    }
     uint32_t before=r->frames;
     r->stage=1; /* entering the game recorder */
     qs_record(unused,&pass,in);
@@ -274,14 +296,7 @@ int qs_draw(void *context,void *commands,const void *parameters) {
 #ifdef LEONIDA_QSSR_DEBUG
     /* Record values only. GTA owns the descriptors and the command buffer.
        No retained frame pointers or GPU readback. */
-    int trace=qs.report.phase==QS_BOUND || !(qs.report.frames&31);
-    if (trace) {
-        for (int i=0;i<4;i++) {
-            if (!f->texture[i]) return qs_skip();
-            for (int j=0;j<8;j++) qs.report.textures[i][j]=f->texture[i][j];
-        }
-        for (int i=0;i<15;i++) qs.report.constants[i]=f->constants[i];
-    }
+    for (int i=0;i<15;i++) qs.report.constants[i]=f->constants[i];
 #endif
     /* Refuse aliased targets, a smaller allocation or a compressed
        destination. Leave these frames to the native pass. */
@@ -291,9 +306,13 @@ int qs_draw(void *context,void *commands,const void *parameters) {
             ((t[1]>>30)|((t[2]&4095)<<2))+1!=(i?qs.report.view_w:qs.report.width) ||
             ((t[2]>>14)&16383)+1!=(i?qs.report.view_h:qs.report.height) ||
             (i<2 && ((t[1]>>20)&511)!=71)) return qs_skip();
+#ifdef LEONIDA_QSSR_DEBUG
+        for (int j=0;j<8;j++) qs.report.textures[i][j]=t[j];
+#endif
     }
     if (f->texture[0][6] || f->texture[0][7]) return qs_skip();
     uintptr_t before=((const uintptr_t *)commands)[2];
+    qs.report.command_offset=(uint32_t)(before-((const uintptr_t *)commands)[0]);
     qs.report.stage=3;
     int rc=qs.api.dispatch(context,commands,f);
     qs.report.stage=4;

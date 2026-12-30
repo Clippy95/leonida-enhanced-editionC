@@ -9,7 +9,7 @@
 struct qs_state qs;
 uint32_t qs_output_width,qs_output_height;
 uint32_t qs_canvas_width,qs_canvas_height;
-static int pro, failure, init_count, allocations, releases, submits;
+static int pro, failure, init_count, allocations, releases, submits, pad_only;
 static uintptr_t commands[4];
 uintptr_t *qs_commands(void) { return commands; }
 static uint32_t words[2048];
@@ -27,6 +27,7 @@ static uint32_t tex[4][8]={
     {45,0xc1600000,0x10dc1df,0x91800204}
 };
 union qs_view qs_taa;
+uint16_t qs_mask_slot;
 uint32_t qs_lod=0x3e800000, qs_default_scale=0x3f2aaaab;
 uint8_t qs_lod_mode=1;
 #define FRAME(n) { .texture={tex[0],tex[1],tex[2],tex[3]},.constants={[0]=(n),[3]=1920,[4]=1080,[14]=1} }
@@ -89,7 +90,7 @@ static int dispatch(void *p,void *cmd,const void *params) {
     assert(f->sharpness==qs.report.sharpness && f->constants[14]==(f->sharpness ? 11u : 3u));
     if (failure!=QS_SKIPPED) {
         uint32_t *program=(uint32_t *)commands[2];
-        program[0]=0xc0031502;
+        program[0]=pad_only ? 0xc0031000 : 0xc0031502;
         program[1]=program[2]=program[3]=program[4]=1;
         program[5]=0xc3f91000; /* pad the rest of 1024 words */
         commands[2]+=4096;
@@ -166,13 +167,24 @@ void *qs_record(uintptr_t *out,union qs_view *v,uintptr_t *in) {
     ++records;
     if (no_callback) return out;
     assert(v->q[11]==handle(override?6:0) && !v->q[17] && !v->q[42]);
-    assert(v->q[18]==(uintptr_t)&context && !v->b[332]);
+    assert(v->q[18]==(uintptr_t)&context);
+    assert(v->b[332]==((const uint8_t *)in)[96]);
+    if (v->b[332]) {
+        assert(v->w[140]==qs_mask_slot && qs_mask_slot && in[14] && in[17]);
+        assert(v->w[111]==3 && !memcmp(v->q+62,qs_taa.q+41,40));
+        assert(v->w[107]==2 && v->w[108]==UINT32_MAX);
+    } else assert(!v->w[140]);
     assert(v->w[56]==0xbe800000 && v->w[56]==v->w[57]);
     assert(v->w[58]==0x3f000000 && v->w[58]==v->w[59]);
     assert(v->w[66]==(unsigned)!fresh && !memcmp(v->w+68,qs_taa.w+17,16));
     assert(v->w[72]==3 && v->w[73]==qs_lod && v->b[300]==qs_lod_mode);
     for (int i=0;i<7;i++) out[i]=0;
     qs_draw((void *)v->q[18],&commands,&parameters);
+    /* The recorder appends its own mask dispatch after the PSML callback. */
+    if (v->b[332]) {
+        memcpy((void *)commands[2],stock+3,20);
+        commands[2]+=20;
+    }
     return out;
 }
 static void render(int record, int bypass) {
@@ -402,10 +414,32 @@ int main(void) {
     failure=0;
     render(1,1);
     fresh=0;
+    /* Simulate an overlay entering, stale selector in channel two, missing
+       bindings, PSML padding only, and leaving while the picture is live. */
+    ((uint8_t *)raw)[96]=1;
+    qs_taa.w[65]=2; qs_taa.w[66]=0; qs_taa.w[67]=0x3f666666; qs_taa.w[68]=0;
+    for (int n=0;n<5;n++) qs_taa.q[41+n]=n+1;
+    render(0,0);
+    qs_mask_slot=0x334;
+    render(0,0);
+    raw[14]=handle(4);
+    render(0,0);
+    raw[17]=handle(5);
+    fresh=1;
+    render(1,1);
+    assert(qs.report.launches==1);
+    fresh=0;
+    pad_only=1;
+    render(1,0);
+    assert(qs.report.launches==0 && qs.report.reason==7);
+    pad_only=0;
+    render(1,1);
+    ((uint8_t *)raw)[96]=0;
+    render(1,1);
     failure=QS_DISPATCH;
     render(1,0); render(0,0);
-    assert(qs.report.frames==12 && submits==14 && qs.report.phase==QS_DISPATCH);
-    assert(qs.report.bypasses==12 && qs.report.skipped==12);
+    assert(qs.report.frames==16 && submits==18 && qs.report.phase==QS_DISPATCH);
+    assert(qs.report.bypasses==15 && qs.report.skipped==15);
     failure=QS_RELEASE;
     assert(qs_drop() && !releases && qs.context==&context);
     failure=0;
@@ -424,5 +458,5 @@ int main(void) {
         assert(submits==i+1 && qs.report.frames==(unsigned)submits);
     }
     assert(!qs_drop() && releases==1);
-    puts("QSSR exclusive pass, both outputs, missing/empty dispatch, reset, standby, sizes and live switching passed");
+    puts("QSSR exclusive pass, overlay masks, both outputs, missing/empty dispatch, reset, standby, sizes and live switching passed");
 }

@@ -109,12 +109,14 @@ void *qs_apply(uintptr_t *out,union qs_view *view) {
     r->launches=0;
     r->words=(uint32_t)((end-start)>>2);
     r->reason=6;
-    uintptr_t final=cb[2];
-    if (bottom && cb[0]==bottom && bottom<=start && start<end && end<final &&
+    /* GTA can append mask work after the PSML callback. Only commands
+       in the callback itself can prove the colour pass ran. */
+    uintptr_t final=cb[2],submit=bottom+r->command_offset,done=submit+r->command_bytes;
+    if (bottom && cb[0]==bottom && bottom<=start && start<end && end<=submit && submit<done && done<=final &&
         final<=cb[3] && cb[3]<=cb[1] && end-start<=4096 && final-end<=0x20000 &&
-        !((start|end|final)&3)) {
+        !((start|end|submit|done|final)&3)) {
         uint32_t *pair[2];
-        r->launches=qs_launches((uint32_t *)end,(uint32_t *)final);
+        r->launches=qs_launches((uint32_t *)submit,(uint32_t *)done);
         r->reason=qs_pair(r,(uint32_t *)start,(uint32_t *)end,pair);
         if (!r->reason && !r->launches) r->reason=7;
         if (!r->reason) {

@@ -126,6 +126,11 @@ def check(base, offsets, iw, ih, oh):
     write(raw,'6Q',target+128,target+192,0,0,0,target+256)
     write(view+68,'4I',iw,ih,ow,oh)
     write(view+248,'ff',0.25,-0.5)
+    write(base+0xb32fd36,'H',0x634)
+    write(view+328,'5Q',1,2,3,4,5)
+    write(view+260,'4I',0,2,0,0x3f666666)
+    write(raw+112,'Q',target+128)
+    write(raw+136,'Q',target+192)
     write(state,'BBHH',1,offsets['standby'],ow,oh)
     # The simulated startup has already latched the preset. Put a different
     # size in the inactive copy to catch unintended changes on an Off/On.
@@ -187,7 +192,13 @@ def check(base, offsets, iw, ih, oh):
             assert c==raw and a<top and b!=view
             assert get(b+264,'I')==(int(drawing and not rebuild),)
             assert get(b+88,'Q')==(override or target,)
-            assert get(b+144,'Q')==(context,) and get(b+332,'B')==(0,)
+            assert get(b+144,'Q')==(context,) and get(b+332,'B')==(int(masks),)
+            if masks:
+                assert get(b+560,'H')==(0x634,) and get(b+444,'I')==(3,)
+                assert get(b+496,'5Q')==(1,2,3,4,5)
+                assert get(b+428,'ii')==(-1,2)
+            else:
+                assert get(b+560,'H')==(0,)
             assert get(b+224,'4f')==(-0.25,-0.25,0.5,0.5)
             assert get(b+272,'4I')==(iw,ih,ow,oh)
             for k,v in zip(regs,[context,cmd,params]):
@@ -246,6 +257,8 @@ def check(base, offsets, iw, ih, oh):
         write(view+464,'BB',slot,slot^1)
         write(view+88,'7Q',*outputs)
         write(view+152,'B',int(problem=='extra'))
+        masks=bool(override or problem=='padding')
+        write(raw+96,'B',int(masks))
         write(raw+61,'B',0)
         write(cmd,'4Q',gpu,gpu+65536,gpu,gpu+65536)
         stock=[0xc0031502,(iw+7)//8,(ih+7)//8,1,1,0xc0007602,0x91,0xc0031502,(ow+7)//8,(oh+7)//8,1,1]
@@ -287,4 +300,4 @@ if __name__=='__main__':
         for width,height in [(2560,1440),(1920,1080),(1706,960),(1600,900),(1504,846),(1280,720),(853,480)]:
             for output in (1440,2160):
                 check(address,fields,width,height,output)
-        print(f'{address:#x} all 14 size pairs, TAA skip, map history, live toggles and fallbacks passed')
+        print(f'{address:#x} all 14 size pairs, mask bindings, TAA skip, map history, live toggles and fallbacks passed')

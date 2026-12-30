@@ -27,7 +27,7 @@ GAME = dict(qs_allocate=0x8ec6980, qs_free=0x8ec6990, qs_is_pro=0x8ec7540,
             qs_canvas_width=0xbf9fc78, qs_canvas_height=0xcc8fff0,
             qs_selected=0xb32ed08, qs_provider=0xb32ed18, qs_taa=0xb32f990,
             qs_record=0x61f5780, qs_copy=0x61fbe40, qs_lod=0xe2af0c8, qs_lod_mode=0xe2af0c4,
-            qs_default_scale=0x9bda204,
+            qs_default_scale=0x9bda204, qs_mask_slot=0xb32fd36,
             qs_continue_startup=0x6e7f4e0, qs_update_dimensions=0x64143a0)
 
 def read_checked(path, expected):
@@ -65,6 +65,19 @@ def routes(text, symbols, state):
     yield checked(site,exposure,bytes.fromhex('31d2eb0d'))
     site=0x61f5ca0
     yield checked(site,jump(0xe8,site,0x423bd70),jump(0xe8,site,symbols['qs_draw']))
+    # Native PSML mask path. Verify the shared TAA2 constant binding,
+    # view flag, scene flag, and the same-size and scaled branches. None
+    # of these instructions are replaced.
+    checked(0x2889cf1,bytes.fromhex('bf92dcebe4be03000000'),b'')
+    checked(0x2889d0e,bytes.fromhex('668905')+struct.pack('<i',GAME['qs_mask_slot']-0x2889d15),b'')
+    checked(0x61f5e3f,bytes.fromhex('4180bf4c010000010f85b5060000'),b'')
+    checked(0x61f5f03,bytes.fromhex('410fb7b730020000'),b'')
+    checked(0x61f5f12,bytes.fromhex('498d9760010000b9d0000000'),b'')
+    checked(0x61f5f4b,bytes.fromhex('41807d60010f8580050000'),b'')
+    for site,target in ((0x61f5f59,0x61d2990),(0x61f5faa,0x61c8a40),
+                        (0x61f5fc5,0x61c8a40),(0x61f61be,0xd57850),
+                        (0x61f64e7,0x61d3120),(0x61f64fd,0x61c8a40)):
+        checked(site,jump(0xe8,site,target),b'')
     site=0x61f98e0
     scale=b'\xc4\xe2\x79\x18\x05'+struct.pack('<i',GAME['qs_default_scale']-site-9)
     yield checked(site,scale+bytes.fromhex('c5f8138790000000c3'),jump(0xe9,site,symbols['qs_scale']))
@@ -112,7 +125,10 @@ def build(elf, module, *, debug=False, live_input=False):
         /DISCARD/ : { *(.comment) *(.note*) *(.eh_frame*) *(.llvm_addrsig) }
     }\n'''
     (work/'qssr.ld').write_text(script)
-    flags=['-DLEONIDA_QSSR_DEBUG'] if debug else []
+    # Keep the adapter inside the existing reservations in both modes.
+    # The target CPU supports POPCNT for the alignment check.
+    flags=['-fomit-frame-pointer','-mpopcnt']
+    if debug: flags.append('-DLEONIDA_QSSR_DEBUG')
     if live_input: flags.append('-DLEONIDA_QSSR_LIVE_INPUT')
     blob,symbols=compile_device('qssr',code,limit,here,'-Oz',*flags)
     # Keep the packet validator separate from the startup adapter. The
@@ -121,7 +137,7 @@ def build(elf, module, *, debug=False, live_input=False):
     script+=f"qs_attempt = {symbols['qs_attempt']:#x};\n"
     script+=f"qs_snapshot = {symbols['qs_snapshot']:#x};\n"
     (work/'qssr_pm4.ld').write_text(script)
-    packets,helper=compile_device('qssr_pm4',pm4,pm4_end,here,'-Oz')
+    packets,helper=compile_device('qssr_pm4',pm4,pm4_end,here,'-Oz','-fomit-frame-pointer','-fno-inline-functions')
     symbols['qs_apply']=helper['qs_apply']
     entries=list(routes(text,symbols,state))
     def values(data):
