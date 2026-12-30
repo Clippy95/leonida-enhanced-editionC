@@ -6,7 +6,8 @@
 #include "data_qssr.h"
 #include "../qssr/qssr.h"
 static int g_late,g_own_gone,g_pid,stopped,writes,fail,model,live,bad_symbol,pro;
-static int invalid_file,checked,preloaded;
+static int invalid_file,checked,preloaded,qs_available,reads,lookups,stops;
+static void qs_select_menu(int enabled) { qs_available=enabled; }
 static int qs_module_ok(const char *path,size_t n,const uint8_t digest[32]) {
     assert(!strcmp(path,"/data/leonida-ee/qssr/libScePsmlMfsr2b.prx"));
     assert(n==927818 && digest[0]==0x3e && digest[31]==0x18);
@@ -20,6 +21,7 @@ static uint32_t current,caps;
 static uint64_t provider;
 static int refused;
 static int qs_read(uint64_t addr,void *data,size_t n) {
+    ++reads;
     memset(data,0,n);
     if (addr==QS_MODEL_KNOWN) *(unsigned char *)data=model;
     if (addr==QS_IS_PRO) *(unsigned char *)data=pro;
@@ -32,7 +34,7 @@ static int qs_read(uint64_t addr,void *data,size_t n) {
     if (addr==QS_PROVIDER) memcpy(data,&provider,n);
     return 0;
 }
-static int game_stop(void) { assert(!stopped); stopped=1; return 0; }
+static int game_stop(void) { assert(!stopped); ++stops; stopped=1; return 0; }
 static void game_cont(void) { assert(stopped); stopped=0; }
 static unsigned char *at(uint64_t addr,size_t n);
 static int qs_matches(uint64_t addr,const void *value,size_t n) { return !memcmp(at(addr,n),value,n); }
@@ -57,6 +59,7 @@ static int is_on(const char *s) {
 }
 static int kernel_dynlib_handle(int p,const char *s,uint32_t *m) {
     (void)p;
+    ++lookups;
     if (!strcmp(s,QS_MODULE)) {
         if (!preloaded) return -1;
         *m=3;
@@ -89,7 +92,8 @@ static unsigned char *at(uint64_t addr,size_t n) {
     assert(0);return NULL;
 }
 static void reset(void) {
-    invalid_file=checked=preloaded=0;
+    invalid_file=checked=preloaded=reads=lookups=stops=0;
+    qs_begin_launch("PPSA01547");
     provider=current=caps=render_ready=0;
     memset(refresh,0,sizeof refresh);
     writes=stopped=qs_installed=live=pro=bad_symbol=fail=0;
@@ -142,8 +146,24 @@ int main(void) {
     reset(); model=0; qs_start(); assert(!writes);
     reset(); pro=1; qs_start(); assert(!writes);
     reset(); live=1; qs_start(); assert(!writes);
-    reset(); invalid_file=1; qs_start(); assert(checked==1 && !writes && !qs_installed);
-    reset(); preloaded=1; qs_start(); assert(!checked && qs_installed);
+    for (int loaded=0;loaded<=1;loaded++) {
+        reset();
+        preloaded=loaded;
+        qs_installed=qs_waiting=1;    /* the previous game had a valid module */
+        invalid_file=1;
+        qs_begin_launch("PPSA01547");
+        qs_start(); qs_tick(100);
+        assert(!qs_publish(&higher));
+        assert(checked==2 && !qs_available && !qs_installed && !qs_waiting);
+        assert(!reads && !lookups && !stops && !writes);
+        invalid_file=0;
+        qs_begin_launch("PPSA38500");
+        qs_start();
+        assert(checked==2 && !qs_available && !reads && !lookups && !stops && !writes);
+        qs_begin_launch("PPSA01547");
+        qs_start();
+        assert(checked==3 && qs_available && qs_installed && writes==NR);
+    }
     reset(); packets[0]=1; qs_start(); assert(!writes && !qs_installed);
     reset(); arena[0]=1; qs_start(); assert(!writes && !qs_installed);
     reset(); state[0]=1; qs_start(); assert(!writes && !qs_installed);

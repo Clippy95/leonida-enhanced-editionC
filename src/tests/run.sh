@@ -14,6 +14,11 @@ for game in "$@"; do
   for t in tests/test_*.c; do
     name=$(basename "$t" .c) args=() extra=() why=
     case $name in
+      test_tab_base|test_weather_names)
+        if [ "$version" = 01.003.001 ] && [ -f "obj/$version/qssr_tab.h" ]; then
+          extra=(-DLEONIDA_QSSR -I"obj/$version")
+        fi
+        ;;
       test_qssr|test_qssr_host)
         [ "$version" = 01.003.001 ] || continue
         if [ "$name" = test_qssr_host ] && [ ! -f "obj/$version/qssr_code.h" ]; then

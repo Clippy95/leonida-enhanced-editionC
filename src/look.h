@@ -33,7 +33,7 @@ static int line_look(uint64_t base, const struct pline *group, const struct plin
     if (l->rva == UW_CAVE && uw_cave_state(base) == S_DONE) return L_OURS;             /* its aspect follows the row */
     if (group == gGY && l == gGY) return L_OURS;                                       /* constants, set by gy_tick */
     if (group == gCRG && track_moved_on(l, cur)) return L_OURS;
-    if (group == g_names) {
+    if (group == TAB_LINES) {
         line_new(base, l, b, sizeof b);
         if (tab_obj_ours(base, l, cur, b)) return L_OURS;
 #if HAS_RADIO
@@ -296,7 +296,7 @@ static void ck_line(void) {
 static const char *ck_next(int i) {
     int radio = cfg_index("Custom radio");
     if (g_only_tab || g_cfg[i] == g_on[i]) return "";                        /* a safe start: its own line says it for all */
-    if (GROUPS[i].l == g_names && radio >= 0 && g_cfg[radio]) return "";     /* Custom radio keeps the tab */
+    if (GROUPS[i].l == TAB_LINES && radio >= 0 && g_cfg[radio]) return "";     /* Custom radio keeps the tab */
     return g_cfg[i] ? "; on from the next game start" : "; off from the next game start";
 }
 static void ck_say(void) {             /* all lines of an option are read */

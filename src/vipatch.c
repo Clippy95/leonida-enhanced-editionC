@@ -60,7 +60,12 @@ static int cfg_line(char *b, int n, int *val, const char **k) {
     if (!strcasecmp(s, "No Dynamic Gradient")) *k = "No Dark Edges";   /* old name from 1.6 test builds */
     if (dropped_key(*k)) return -2;
     *val = atoi(eq + 1) != 0;
-    for (int i = 0; i < n; i++) if (!strcasecmp(*k, GROUPS[i].name)) return i;
+    for (int i = 0; i < n; i++) if (!strcasecmp(*k, GROUPS[i].name)) {
+#ifdef LEONIDA_QSSR
+        if (qs_hidden_setting(&GROUPS[i])) return -1;   /* preserve saved choices until the module returns */
+#endif
+        return i;
+    }
     return -3;
 }
 /* settings.txt edited while the game runs (FTP): the LEONIDA start rows follow it through g_cfg, once a second. The
@@ -75,9 +80,14 @@ static void cfg_follow(int n) {
     while (fgets(b, sizeof b, f)) { int i = cfg_line(b, n, &v, &k); if (i >= 0) g_cfg[i] = v; }
     fclose(f);
 }
-/* The one default that is not the same in every version: settings.txt gets no line for it before the player sets it, or the
-   version that ran first would decide for the other one. */
-static int default_by_version(const struct pgroup *g) { return g->l == gX; }
+/* Leave out settings for absent modules. Close game fix has different defaults
+   per game version, so add it only when the player explicitly sets it. */
+static int default_by_version(const struct pgroup *g) {
+#ifdef LEONIDA_QSSR
+    if (qs_hidden_setting(g)) return 1;
+#endif
+    return g->l == gX;
+}
 static void load_config(int n) {
     static int logged_dropped;
     for (int i = 0; i < n; i++) g_on[i] = GROUPS[i].def;
@@ -142,7 +152,7 @@ static int group_state(uint64_t base, const struct pgroup *g) {
         hexb(l->orig, o, sizeof o); line_new(base, l, nw, sizeof nw);
         if (phys_rw(base + l->rva, cur, l->n, 0)) return S_FAIL;
         if (!memcmp(cur, o, l->n)) orig++;
-        else if (!memcmp(cur, nw, l->n) || (g->l == g_names && tab_obj_ours(base, l, cur, nw)) ||
+        else if (!memcmp(cur, nw, l->n) || (g->l == TAB_LINES && tab_obj_ours(base, l, cur, nw)) ||
                  (g->l == gCRG && track_moved_on(l, cur))) done++;
         else if (!g_odd_rva) g_odd_rva = l->rva;
     }
@@ -1516,8 +1526,8 @@ static int tab_area(uint64_t base, uint32_t *at, uint8_t *byte) {
     static uint8_t want[TAB_HI - TAB_LO], cur[TAB_HI - TAB_LO];
     uint32_t lo = TAB_HI, hi = TAB_LO;
     memset(want, 0, sizeof want);
-    for (size_t i = 0; i < sizeof g_names / sizeof g_names[0]; i++) {
-        const struct pline *l = &g_names[i];
+    for (size_t i = 0; i < (size_t)TAB_COUNT; i++) {
+        const struct pline *l = &TAB_LINES[i];
         if (l->rva < TAB_LO || l->rva + l->n > TAB_HI) continue;
         line_new(base, l, want + (l->rva - TAB_LO), (int)l->n);
         if (l->rva < lo) lo = l->rva;
@@ -1538,8 +1548,8 @@ static int tab_other_build(uint64_t base) {
     static const uint8_t SIG[8] = { 0xfe, 0xed, 0xc8, 0xf2, 0xfe, 0xed, 0xc8, 0xf2 };   /* row record start */
     static uint8_t want[2048], cur[2048];
     int records = 0, differs = 0;
-    for (size_t i = 0; i < sizeof g_names / sizeof g_names[0]; i++) {
-        const struct pline *l = &g_names[i];
+    for (size_t i = 0; i < (size_t)TAB_COUNT; i++) {
+        const struct pline *l = &TAB_LINES[i];
         if (l->rva < TAB_LO || l->rva + l->n > TAB_HI || l->n == 104) continue;
         line_new(base, l, want, sizeof want);
         if (phys_rw(base + l->rva, cur, l->n, 0)) return 0;
@@ -1666,8 +1676,8 @@ static void own_tick(void) {
         const struct pgroup *g = &GROUPS[i];
         if (own_gone(g_pid)) return;                    /* game closed: never write through its page tables */
         if (!g_on[i] || !in_own(g)) continue;
-        if (g->l == g_names) tab_on = 1;
-        if (g->l == g_names && !g_own) { lg("LEONIDA tabs skipped (requires its own block)"); bad++; continue; }
+        if (g->l == TAB_LINES) tab_on = 1;
+        if (g->l == TAB_LINES && !g_own) { lg("LEONIDA tabs skipped (requires its own block)"); bad++; continue; }
         if (g->l == gCA) {
             int r = g_own ? ca_on() : -1;
             if (g_own_gone) return;
@@ -1678,10 +1688,10 @@ static void own_tick(void) {
             continue;
         }
         int st = !g_own ? S_FAIL : g->l == gSN ? sn_state() : group_state(g_base, g);
-        if (st == S_MIXED && g->l != gCA && g->l != g_names && live_state(g->l, g->n) == 0) st = S_ORIG;   /* row-switched off */
+        if (st == S_MIXED && g->l != gCA && g->l != TAB_LINES && live_state(g->l, g->n) == 0) st = S_ORIG;   /* row-switched off */
         if (st == S_DONE) {
             lg("%s: already in place (own memory block)", g->name);
-            if (g->l == g_names) tab_here();
+            if (g->l == TAB_LINES) tab_here();
             if (g->l == gCRG) g_stations_ready = 1;
             if (g->l == gSN) {                           /* payload restarted mid-game: follow store.txt again */
                 store_text_write();
@@ -1689,7 +1699,7 @@ static void own_tick(void) {
             }
             continue;
         }
-        if (g->l == g_names && st == S_ORIG) {
+        if (g->l == TAB_LINES && st == S_ORIG) {
             uint32_t at = 0; uint8_t byte = 0;
             int ta = tab_area(g_base, &at, &byte);
             if (ta) {
@@ -1712,7 +1722,7 @@ static void own_tick(void) {
         if (st != S_ORIG || (g->l == gSS ? ss_apply() : g->l == gNC || g->l == gFC || g->l == gCAK || g->l == gPRN || g->l == gYT || g->l == gRL || g->l == gSI ? live_write(g->l, g->n, 1) :
                              g->l == gMR ? mm_set(2) : apply_group(g_base, g))) {
             lg("%s: SKIPPED (own memory block %s, state %d)", g->name, g_own ? "there" : "not made", st);
-            if (g->l == g_names && g_own) {
+            if (g->l == TAB_LINES && g_own) {
                 int other = st == S_MIXED && tab_other_build(g_base);
                 tab_why = st != S_MIXED ? "its memory could not be read or written"
                         : other ? "the tab of another Leonida version is in this game. Restart GTA VI to get this one"
@@ -1722,7 +1732,7 @@ static void own_tick(void) {
             bad++; continue;
         }
         lg("%s: applied (own memory block)", g->name); ok++;
-        if (g->l == g_names) tab_here();
+        if (g->l == TAB_LINES) tab_here();
         if (g->l == gCRG) g_stations_ready = 1;
     }
     if (g_stations_ready && radio_wanted()) radio_attach();   /* the station, playback and controls need no tab */
@@ -1746,7 +1756,7 @@ static void fov_tick(void) {
         rows_tick();
         if (g_own_gone) return;
 #ifdef LEONIDA_QSSR
-        qs_picture_tick();
+        if (qs_available) qs_picture_tick();
         if (g_own_gone) return;
 #endif
         tpfov_tick(t);
@@ -1795,7 +1805,7 @@ static void game_loop(pid_t pid, uint64_t base, const struct pgroup *fovg) {
         }
 #ifdef LEONIDA_QSSR
         if (qs_pending) qs_attempt();
-        if (!g_own_gone) qs_tick(t0);
+        if (qs_installed && !g_own_gone) qs_tick(t0);
         if (g_own_gone) break;
 #endif
         if (g_own_pending) own_tick();
@@ -1881,16 +1891,13 @@ static int patch_game(uint64_t base, int n) {
     g_tab_ready = g_stations_ready = 0;
     g_own = g_own_pending = 0; g_own_tries = g_own_mapped = g_own_claimed = g_own_gone = 0; g_own_last_n = -1;
 #ifdef LEONIDA_QSSR
-    qs_installed=qs_announced=qs_pending=qs_waiting=0;
-    qs_picture_load();
-    qs_last_phase=-1;
-    qs_change_until=0;
-    qs_next_check=0;
+    qs_pending=0;
+    if (qs_available) qs_picture_load();
     int prepare_qssr=is_on("QSSR");
 #ifdef QS_ARMED_OFF
     prepare_qssr=1;
 #endif
-    if (!g_only_tab && prepare_qssr && !strcmp(g_gta_title,"PPSA01547")) {
+    if (qs_available && !g_only_tab && prepare_qssr) {
         if (g_late || is_on("1080p") || is_on("720p") || is_on("PS5 preset on PS5 Pro with TAA") ||
             is_on("PS5 preset on PS5 Pro with PSSR") || is_on("PSSR auto exposure"))
             lg("QSSR: late launch or conflicting resolution or Pro option, skipped");
@@ -2011,6 +2018,9 @@ static void play_game(pid_t pid, uint64_t base, uint64_t cr3) {
     g_base = 0;
     g_cr3 = cr3;
     uc_new_game();
+#ifdef LEONIDA_QSSR
+    qs_begin_launch(g_gta_title);
+#endif
     g_late = gta_age_ms() >= GTA_STARTED_MS;
     /* Uncensored has to be in before the game's own start. So the settings are read once without a word and the game is stopped
        here, before load_config and look_top write their lines: each one takes time. */

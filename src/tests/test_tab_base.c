@@ -40,7 +40,7 @@ static const char *label(uint32_t hash) {                      /* the text looku
 }
 static void put_all(void) {
     memset(image, 0, IMAGE);
-    for (int i = 0; i < N(g_names); i++) assert(line_new(base, &g_names[i], image + g_names[i].rva, (int)g_names[i].n) == (int)g_names[i].n);
+    for (int i = 0; i < TAB_COUNT; i++) assert(line_new(base, &TAB_LINES[i], image + TAB_LINES[i].rva, (int)TAB_LINES[i].n) == (int)TAB_LINES[i].n);
 }
 /* One text for the whole tab: every row's place, value, name, section and description, without a word about base. */
 static int describe(char *out, size_t size) {
@@ -70,7 +70,33 @@ int main(void) {
     static char first[1 << 16], text[1 << 16];
     static uint8_t cur[2048 + 8], nw[2048], plain[2048];
     assert((image = calloc(1, IMAGE)));
-    for (size_t i = 1; i < N_TAB_PTRS; i++) assert(g_names_ptrs[i] >= g_names_ptrs[i - 1] + 8);
+#ifdef LEONIDA_QSSR
+    base = BASES[1];
+    int normal = 0;
+    for (int on = 0; on < 3; on++) {
+        qs_select_menu(on == 1);
+        put_all();
+        int n = describe(text, sizeof text);
+        if (!on) normal = n;
+        assert(n == normal + (on == 1 ? 4 : 0));
+        assert((strstr(text, "Performance / QSSR / ") != NULL) == (on == 1));
+        int tab = 0, extras = 0;
+        for (int i = 0; i < N(GROUPS); i++) {
+            if (!strcmp(GROUPS[i].name, "Unlock hidden settings")) {
+                assert(GROUPS[i].l == TAB_LINES && GROUPS[i].n == TAB_COUNT);
+                tab++;
+            }
+            if (!strncmp(GROUPS[i].name, "QSSR", 4)) {
+                assert(supported_setting(&GROUPS[i]) == (on == 1));
+                extras++;
+            }
+        }
+        assert(tab == 1 && extras == QS_INPUT_COUNT + 1);
+        if (on != 1) assert(TAB_LINES == g_names && TAB_PTRS == g_names_ptrs);
+    }
+    qs_select_menu(1);
+#endif
+    for (size_t i = 1; i < N_TAB_PTRS; i++) assert(TAB_PTRS[i] >= TAB_PTRS[i - 1] + 8);
     for (int b = 0; b < N(BASES); b++) {
         base = BASES[b];
         size_t moved = 0, same = 0;
@@ -101,12 +127,12 @@ int main(void) {
         }
         g_no_pro = g_no_au = 0; put_all();
         assert(describe(text, sizeof text) == rows && !strcmp(first, text));   /* the next game is another copy: all of it again */
-        for (int i = 0; i < N(g_names); i++) {
-            const struct pline *l = &g_names[i];
+        for (int i = 0; i < TAB_COUNT; i++) {
+            const struct pline *l = &TAB_LINES[i];
             hexb(l->new_, plain, sizeof plain); line_new(base, l, nw, sizeof nw);
             for (uint32_t o = 0; o < l->n; ) {                 /* only the pointers differ, and by the distance */
                 size_t p = tab_ptr_first(&(struct pline){ l->rva + o, 8, "", "" });
-                if (p == N_TAB_PTRS || g_names_ptrs[p] != l->rva + o) { assert(nw[o] == plain[o]); o++; same++; continue; }
+                if (p == N_TAB_PTRS || TAB_PTRS[p] != l->rva + o) { assert(nw[o] == plain[o]); o++; same++; continue; }
                 uint64_t v, w; memcpy(&v, plain + o, 8); memcpy(&w, nw + o, 8);
                 assert(w - base == v - TAB_BASE && v - TAB_BASE < IMAGE); o += 8; moved++;
             }
@@ -134,7 +160,7 @@ int main(void) {
     /* any other line: its bytes as they stand, whatever the place */
     for (int i = 0; i < N(GROUPS); i++) for (int k = 0; k < GROUPS[i].n; k++) {
         const struct pline *l = &GROUPS[i].l[k];
-        if (GROUPS[i].l == g_names) break;
+        if (GROUPS[i].l == TAB_LINES) break;
         hexb(l->new_, plain, sizeof plain); line_new(BASES[1], l, nw, sizeof nw);
         assert(!memcmp(nw, plain, l->n));
     }

@@ -108,7 +108,7 @@ static uint32_t *key(uint32_t option) {
 
 /* the tab's lines, as they stand in the version's folder */
 static int hex(const char *h, uint32_t o) { unsigned v; assert(sscanf(h + 2 * o, "%2x", &v) == 1); return (int)v; }
-static int tab8(uint32_t rva) { for (size_t i = 0; i < sizeof g_names / sizeof *g_names; i++) if (rva - g_names[i].rva < g_names[i].n) return hex(g_names[i].new_, rva - g_names[i].rva); assert(0); return 0; }
+static int tab8(uint32_t rva) { for (size_t i = 0; i < (size_t)TAB_COUNT; i++) if (rva - TAB_LINES[i].rva < TAB_LINES[i].n) return hex(TAB_LINES[i].new_, rva - TAB_LINES[i].rva); assert(0); return 0; }
 static uint64_t tab(uint32_t rva, int n) { uint64_t v = 0; while (n--) v = v << 8 | (uint64_t)tab8(rva + (uint32_t)n); return v; }
 static void label(uint32_t hash, char *out) {
     uint32_t n = (uint32_t)tab(0xE806400, 8), at = 0; int found = 0;
@@ -128,6 +128,7 @@ int main(void) {
 
 #ifdef LEONIDA_QSSR
     {
+        qs_select_menu(1);
         static const char *sizes[] = {"1440p","1080p","960p","900p","846p","720p","480p","1440p","2160p"};
         fresh(193, 81, 2);
         assert(wn_put()==1 && named() && WN_N==14 && WN_OPTIONS==23);
@@ -136,6 +137,10 @@ int main(void) {
             label(text_of(in_array(),WN_N+i),text);
             assert(!strcmp(text,sizes[i]));
         }
+        qs_select_menu(0);
+        fresh(193, 81, 2);
+        assert(wn_put()==1 && named() && WN_OPTIONS==14);
+        for (int i=WN_N;i<WN_MAX;i++) assert(!text_of(in_array(),i));
     }
 #endif
     for (unsigned place = 0; place < 193; place += 24) for (int groups = 1; groups < 3; groups++) {   /* found wherever it stands */

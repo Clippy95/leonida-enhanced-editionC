@@ -12,22 +12,21 @@
 /* The tab's records, strings, lists and row values in Leonida's own block; the menu objects of 1.2.0's rows are in the bss tail. */
 #define TAB_LO      0xE804EC0u
 #define TAB_HI      0xE810000u   /* caves:ignore: exclusive upper bound (src/port/tabrows.py TAB_END) */
-#define N_TAB_PTRS  (sizeof g_names_ptrs / sizeof g_names_ptrs[0])
 
 /* The first of the line's pointers in g_names_ptrs, which is sorted; go on while tab_ptr_in. */
 static size_t tab_ptr_first(const struct pline *l) {
     size_t lo = 0, hi = N_TAB_PTRS;
     while (lo < hi) {
         size_t mid = (lo + hi) / 2;
-        if (g_names_ptrs[mid] < l->rva) lo = mid + 1; else hi = mid;
+        if (TAB_PTRS[mid] < l->rva) lo = mid + 1; else hi = mid;
     }
     return lo;
 }
-static int tab_ptr_in(const struct pline *l, size_t i) { return i < N_TAB_PTRS && g_names_ptrs[i] + 8 <= l->rva + l->n; }
+static int tab_ptr_in(const struct pline *l, size_t i) { return i < N_TAB_PTRS && TAB_PTRS[i] + 8 <= l->rva + l->n; }
 
 static void tab_move(uint64_t base, const struct pline *l, uint8_t *b) {
     for (size_t i = tab_ptr_first(l); tab_ptr_in(l, i); i++) {
-        uint8_t *at = b + (g_names_ptrs[i] - l->rva);
+        uint8_t *at = b + (TAB_PTRS[i] - l->rva);
         uint64_t v;
         memcpy(&v, at, 8);
         v += base - TAB_BASE;
@@ -41,8 +40,8 @@ static void tab_move(uint64_t base, const struct pline *l, uint8_t *b) {
 static int g_no_pro;             /* this console is a PS5 for sure (console_model.h) */
 static int g_no_au;              /* the running game is not the AU/NZ copy (uncensored.h uc_here) */
 static int tab_row_hidden(uint32_t object) {
-    for (size_t i = 0; i < sizeof g_names / sizeof g_names[0]; i++) {
-        const struct pline *l = &g_names[i];
+    for (size_t i = 0; i < (size_t)TAB_COUNT; i++) {
+        const struct pline *l = &TAB_LINES[i];
         uint8_t b[104];
         uint64_t record;
         if (l->rva != object || l->n != sizeof b || hexb(l->new_, b, sizeof b) != (int)sizeof b) continue;
@@ -82,7 +81,7 @@ static int tab_obj_ours(uint64_t base, const struct pline *l, const uint8_t *cur
         return 0;
     int sig = 0;
     for (size_t i = tab_ptr_first(l); tab_ptr_in(l, i); i++) {
-        uint32_t o = g_names_ptrs[i] - l->rva;
+        uint32_t o = TAB_PTRS[i] - l->rva;
         uint64_t v;
         memcpy(&v, nw + o, 8);
         v -= base;

@@ -44,9 +44,20 @@ static int qs_write_input(uint64_t size,uint64_t old) {
 }
 #endif
 
+/* Check the separate file once per game launch, including when a module of
+   the same name is already loaded. Missing files are a normal stock launch. */
+static void qs_begin_launch(const char *title) {
+    qs_installed=qs_announced=qs_waiting=0;
+    qs_last_phase=-1;
+    qs_change_until=0;
+    qs_next_check=0;
+    qs_select_menu(!strcmp(title,"PPSA01547") &&
+                   qs_module_ok(QS_MODULE_PATH,QS_MODULE_BYTES,qs_module_sha256));
+}
+
 /* Recognize only the exact code shared with the resolution and Pro settings. */
 static int qs_preset_overlap(uint32_t site,const uint8_t *current,unsigned n) {
-    if (n!=4 && n!=21) return 0;
+    if (!qs_available || (n!=4 && n!=21)) return 0;
     for (size_t i=0;i<sizeof qs_routes/sizeof *qs_routes;i++) {
         const struct qs_route *r=&qs_routes[i];
         if (n==21 && r->size==18 && site==r->site && !memcmp(current,r->after,18) &&
@@ -89,7 +100,7 @@ static int qs_publish(const struct qs_state *state) {
     static const uint8_t blank_packets[sizeof qs_packets]={0};
     static const uint8_t blank_code[sizeof qs_code]={0};
     static const uint8_t blank_state[sizeof *state]={0};
-    if (state->output_lines!=1440 && state->output_lines!=2160) return 0;
+    if (!qs_available || (state->output_lines!=1440 && state->output_lines!=2160)) return 0;
     const uint64_t budget=(uint64_t)qs_pool_mib(state)<<20;
     if (game_stop()) return 0;
     int ok=0;
@@ -147,6 +158,7 @@ static int qs_exports(uint32_t module,struct qs_api *api) {
 }
 
 static void qs_start(void) {
+    if (!qs_available) return;
     struct qs_state state={.module=QS_MODULE_PATH,.label="MainCTX"};
     state.start_disabled=!is_on("QSSR");
     static const char *const keys[]={QS_INPUT_KEYS};
@@ -174,10 +186,6 @@ static void qs_start(void) {
     uint32_t module=0;
     int loaded=!kernel_dynlib_handle(g_pid,QS_MODULE,&module) && module;
     if (!loaded) {
-        if (!qs_module_ok(state.module,QS_MODULE_BYTES,qs_module_sha256)) {
-            lg("QSSR: missing or mismatched %s, keeping TAA",state.module);
-            return;
-        }
         QS_TRACE("QSSR: verified %s (%u bytes)",state.module,QS_MODULE_BYTES);
         uint32_t kernel=0;
         intptr_t start=0;

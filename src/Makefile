@@ -74,7 +74,7 @@ ifeq ($(QSSR_LIVE_INPUT),1)
 QSSR_CFLAGS += -DLEONIDA_QSSR_LIVE_INPUT
 QSSR_ARGS += --live-input
 endif
-BUILD_ID := QSSR.17-$(BUILD_ID)-$(shell { cat qssr/*.[ch] qssr/*.py; echo '$(QSSR_CFLAGS)'; } | sha256sum | cut -c1-12)
+BUILD_ID := QSSR.18-$(BUILD_ID)-$(shell { cat qssr/*.[ch] qssr/*.py; echo '$(QSSR_CFLAGS)'; } | sha256sum | cut -c1-12)
 
 obj/01.003.001/core.o: obj/01.003.001/qssr_code.h
 obj/01.003.001/qssr_code.h: FORCE

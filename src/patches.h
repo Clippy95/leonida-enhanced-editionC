@@ -4,11 +4,20 @@
 #define LEONIDA_PATCHES_H
 #include <string.h>
 #include "data_code.h"
+#include "data_tab.h"
 #ifdef LEONIDA_QSSR
 #include "qssr_tab.h"
 #include "qssr_sizes.h"
+static int qs_available;
+#define TAB_LINES (qs_available ? qs_names : g_names)
+#define TAB_COUNT (qs_available ? N_LINES(qs_names) : N_LINES(g_names))
+#define TAB_PTRS (qs_available ? qs_names_ptrs : g_names_ptrs)
+#define N_TAB_PTRS (qs_available ? sizeof qs_names_ptrs / sizeof *qs_names_ptrs : sizeof g_names_ptrs / sizeof *g_names_ptrs)
 #else
-#include "data_tab.h"
+#define TAB_LINES g_names
+#define TAB_COUNT N_LINES(g_names)
+#define TAB_PTRS g_names_ptrs
+#define N_TAB_PTRS (sizeof g_names_ptrs / sizeof *g_names_ptrs)
 #endif
 #include "data_world.h"
 #include "data_radio.h"
@@ -62,7 +71,11 @@ _Static_assert(!IN_SHAPE(gHZ) || IN_SHAPE(gHZK), "120 Hz needs its frame pacing 
 
 /* The same list, in the same order, for every version: settings.txt is shared, and a setting a version does not have
    stays in the file. */
+#ifdef LEONIDA_QSSR
+static struct pgroup GROUPS[] = {   /* only the tab layout changes between launches */
+#else
 static const struct pgroup GROUPS[] = {
+#endif
   {"60 FPS", 1, LINES(g0)},
   {"40 FPS", 0, LINES(g40)},
   {"1080p", 0, LINES(g1)},
@@ -128,6 +141,27 @@ static const struct pgroup GROUPS[] = {
 };
 #define N_GROUPS (int)(sizeof GROUPS / sizeof GROUPS[0])
 
+#ifdef LEONIDA_QSSR
+/* Select both tables before reading settings or inspecting the running menu. */
+static inline void qs_select_menu(int available) {
+    for (int i = 0; i < N_GROUPS; i++) {
+        if (GROUPS[i].l != TAB_LINES) continue;
+        qs_available = available;
+        GROUPS[i].l = TAB_LINES;
+        GROUPS[i].n = TAB_COUNT;
+        return;
+    }
+}
+static inline int qs_hidden_setting(const struct pgroup *g) {
+    return !qs_available && !strncmp(g->name, "QSSR", 4);
+}
+#endif
+
 /* 1 = this version of the game has it: its lines, or the payload's data work */
-static int supported_setting(const struct pgroup *g) { return g->n ? IS_HERE(g->l) : !g->l; }
+static int supported_setting(const struct pgroup *g) {
+#ifdef LEONIDA_QSSR
+    if (qs_hidden_setting(g)) return 0;
+#endif
+    return g->n ? IS_HERE(g->l) : !g->l;
+}
 #endif

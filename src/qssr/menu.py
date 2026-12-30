@@ -124,5 +124,15 @@ def sizes_header():
 
 def generate(folder, *, live_input=False):
     (folder/'qssr_sizes.h').write_text(sizes_header(),encoding='utf-8')
-    original=src/'game/01.003.001/data_tab.h'
-    (folder/'qssr_tab.h').write_text(extend(original.read_text(),live_input=live_input),encoding='utf-8')
+    stock=(src/'game/01.003.001/data_tab.h').read_text()
+    header=extend(stock,live_input=live_input)
+    # Keep data_tab.h intact and emit only the alternate tables and new row IDs.
+    start,end=layout.g_names(header)
+    pointers=layout.POINTERS.search(header)[1]
+    extra=sorted(set(layout.DEFINE.findall(header))-set(layout.DEFINE.findall(stock)))
+    if len(extra)!=2*len(ROWS):
+        raise ValueError('QSSR changed existing row IDs')
+    alternate=['#pragma once', 'static const struct pline qs_names[] = {'+header[start:end]+'};',
+               'static const uint32_t qs_names_ptrs[] = {\n'+pointers+'};']
+    alternate.extend(f'{name}0x{value}u' for name,value in extra)
+    (folder/'qssr_tab.h').write_text('\n'.join(alternate)+'\n',encoding='utf-8')

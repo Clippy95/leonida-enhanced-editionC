@@ -19,9 +19,9 @@ static int names_site_read(uint64_t base, int *capture) {
 /* Only when this build's names code is there: every way through the site ends in it. In a game that an older Leonida
    patched it is not (2.0.0 has it at 0x8ECB880): the borrowed jump then stays, it still leads to that version's code. */
 static int names_site_set(uint64_t base, int capture) {
-    for (size_t i = 0; i < sizeof g_names / sizeof g_names[0]; i++) {
+    for (size_t i = 0; i < (size_t)TAB_COUNT; i++) {
         uint8_t want[128], cur[128];
-        const struct pline *l = &g_names[i];
+        const struct pline *l = &TAB_LINES[i];
         if (l->rva != NAMES_CODE) continue;
         if (l->n > sizeof want || line_new(base, l, want, sizeof want) != (int)l->n || phys_rw(base + l->rva, cur, l->n, 0) ||
             memcmp(cur, want, l->n)) return -1;

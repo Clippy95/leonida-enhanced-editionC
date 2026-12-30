@@ -14,8 +14,10 @@
 #define WN_LIST  0x6D126853u
 #define WN_N     14                 /* options of the row, as in tabrows.py */
 #ifdef LEONIDA_QSSR
-#define WN_OPTIONS (WN_N + QS_INPUT_COUNT + QS_OUTPUT_COUNT)
+#define WN_MAX (WN_N + QS_INPUT_COUNT + QS_OUTPUT_COUNT)
+#define WN_OPTIONS (qs_available ? WN_MAX : WN_N)
 #else
+#define WN_MAX WN_N
 #define WN_OPTIONS WN_N
 #endif
 #define WN_BOX   0xE818E00u         /* struct wn_own */
@@ -29,7 +31,7 @@ struct wn_list { uint64_t vt; uint32_t refs; uint8_t has_default, a[3]; uint32_t
 struct wn_group { int8_t full[16]; struct { uint32_t option, key; } o[16]; };
 struct wn_own { uint64_t vt[WN_SLOTS], pad; struct wn_list list; uint64_t pad2; struct wn_group g[2]; };
 _Static_assert(sizeof(struct wn_list) == 0x28 && offsetof(struct wn_list, groups) == 0x18 && sizeof(struct wn_group) == 0x90, "the game's option list");
-_Static_assert(sizeof(struct wn_own) == 0x1A0 && WN_OPTIONS <= 28, "its place in the own block, and an empty place in each group");
+_Static_assert(sizeof(struct wn_own) == 0x1A0 && WN_MAX <= 28, "its place in the own block, and an empty place in each group");
 
 static uint32_t wn_key(int option) {
     char s[24];
