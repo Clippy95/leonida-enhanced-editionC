@@ -292,7 +292,7 @@ int main(void) {
     qs_begin();
     assert(init_count==1 && allocations==1 && qs.report.enabled);
     assert(!qs_drop());
-    const unsigned choices[]={1440,1080,960,900,846,720,480};
+    const unsigned choices[]={1440,1112,1080,960,900,846,720,480};
     /* A display reset must leave the startup input alone in the default build. */
     setup(0);
     qs_after_pool();

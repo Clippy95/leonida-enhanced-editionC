@@ -41,8 +41,8 @@ def test_menu():
     assert labels.items()<=extended.items()
     assert rows.items()<=new.items()
     assert len(new)==len(rows)+4
-    assert SIZES==('1440p','1080p','960p','900p','846p','720p','480p','1440p','2160p')
-    assert BASES=={69:14,70:21}
+    assert SIZES==('1440p','1112p','1080p','960p','900p','846p','720p','480p','1440p','2160p')
+    assert BASES=={69:14,70:22}
     priorities = set()
     for _,_,words,_ in new.values():
         slot=(words[2],words[9])

@@ -297,7 +297,7 @@ if __name__=='__main__':
     exposure()
     fields=layout()
     for address in (0x400000,0x21248000,0x4400120000):
-        for width,height in [(2560,1440),(1920,1080),(1706,960),(1600,900),(1504,846),(1280,720),(853,480)]:
+        for width,height in [(2560,1440),(1976,1112),(1920,1080),(1706,960),(1600,900),(1504,846),(1280,720),(853,480)]:
             for output in (1440,2160):
                 check(address,fields,width,height,output)
-        print(f'{address:#x} all 14 size pairs, mask bindings, TAA skip, map history, live toggles and fallbacks passed')
+        print(f'{address:#x} all 16 size pairs, mask bindings, TAA skip, map history, live toggles and fallbacks passed')

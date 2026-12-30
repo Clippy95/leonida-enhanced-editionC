@@ -129,9 +129,9 @@ int main(void) {
 #ifdef LEONIDA_QSSR
     {
         qs_select_menu(1);
-        static const char *sizes[] = {"1440p","1080p","960p","900p","846p","720p","480p","1440p","2160p"};
+        static const char *sizes[] = {"1440p","1112p","1080p","960p","900p","846p","720p","480p","1440p","2160p"};
         fresh(193, 81, 2);
-        assert(wn_put()==1 && named() && WN_N==14 && WN_OPTIONS==23);
+        assert(wn_put()==1 && named() && WN_N==14 && WN_OPTIONS==24);
         for (int i=0;i<WN_OPTIONS-WN_N;i++) {
             char text[64];
             label(text_of(in_array(),WN_N+i),text);

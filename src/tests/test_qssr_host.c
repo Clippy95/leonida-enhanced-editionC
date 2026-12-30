@@ -103,9 +103,9 @@ static void reset(void) {
     for (unsigned i=0;i<NR;i++) memcpy(bytes[i],qs_routes[i].before,qs_routes[i].size);
 }
 int main(void) {
-    static const unsigned choices[]={1440,1080,960,900,846,720,480};
-    static const unsigned widths[]={2560,1920,1706,1600,1504,1280,853};
-    _Static_assert(QS_INPUT_COUNT==7 && QS_OUTPUT_COUNT==2,"review resolution presets");
+    static const unsigned choices[]={1440,1112,1080,960,900,846,720,480};
+    static const unsigned widths[]={2560,1976,1920,1706,1600,1504,1280,853};
+    _Static_assert(QS_INPUT_COUNT==8 && QS_OUTPUT_COUNT==2,"review resolution presets");
     for (unsigned i=0;i<QS_INPUT_COUNT;i++) for (unsigned k=0;k<2;k++) {
         reset();
         char key[40];
@@ -235,15 +235,15 @@ int main(void) {
     r.input_pair=qs_size(0); r.view_h=1080; r.view_w=1920;
     memcpy(state,&r,sizeof r);
     assert(qs_stage_input(-1,27000)==-1 && qs_stage_input(QS_INPUT_COUNT,27000)==-1);
-    assert(qs_stage_input(1,27000)==0 && qs_stage_input(2,28000)==0);
+    assert(qs_stage_input(2,27000)==0 && qs_stage_input(1,28000)==0);
     qs_size_tick(&r,29000);
-    assert(!refresh[0] && !qs_input_sent && qs_input_choice==2);
+    assert(!refresh[0] && !qs_input_sent && qs_input_choice==1);
     qs_size_tick(&r,29400);
     assert(refresh[0] && qs_input_sent && qs_stage_input(3,29500)==-2);
     refresh[0]=0;
-    r.input_pair=qs_size(2); ++r.rebuilds;
+    r.input_pair=qs_size(1); ++r.rebuilds;
     qs_size_tick(&r,29600); assert(qs_input_sent);
-    r.view_w=1706; r.view_h=960; ++r.frames;
+    r.view_w=1976; r.view_h=1112; ++r.frames;
     memcpy(state,&r,sizeof r);
     qs_size_tick(&r,29700);
     assert(!qs_input_due && !qs_input_sent && !refresh[0]);
@@ -263,29 +263,29 @@ int main(void) {
 #ifdef LEONIDA_QSSR_LIVE_INPUT
     assert(!qs_stage_input(4,30000));
     refused=1; qs_size_tick(&r,31500); refused=0;
-    assert(!qs_input_due && !qs_input_sent && restored==2 && qs_input_choice==2);
+    assert(!qs_input_due && !qs_input_sent && restored==1 && qs_input_choice==1);
 #endif
     assert(qs_request(0,32000)==0);
     refresh[0]=0;
     qs_tick(45000);
     assert(!qs_change_until && qs_mode()==1 && state[offsetof(struct qs_report,requested)]==1);
 #ifdef LEONIDA_QSSR_LIVE_INPUT
-    assert(!qs_stage_input(6,46000));
+    assert(!qs_stage_input(7,46000));
     qs_size_tick(&r,48000);
     assert(qs_input_sent && refresh[0]); refresh[0]=0;
     r.phase=QS_AUX; qs_size_tick(&r,64000);
     assert(qs_input_sent && !refresh[0]);
-    r.phase=QS_BOUND; r.input_pair=qs_size(6); r.stage=0;
+    r.phase=QS_BOUND; r.input_pair=qs_size(7); r.stage=0;
     qs_size_tick(&r,65000); assert(qs_input_sent && !refresh[0]);
     r.phase=QS_SKIPPED;
     qs_size_tick(&r,78000);
-    assert(!qs_input_sent && refresh[0] && qs_input_choice==2);
+    assert(!qs_input_sent && refresh[0] && qs_input_choice==1);
     refresh[0]=0;
     r.active=r.requested=0; r.phase=QS_STANDBY;
     memcpy(state,&r,sizeof r);
-    assert(!qs_stage_input(5,80000) && !qs_input_due && !refresh[0]);
+    assert(!qs_stage_input(6,80000) && !qs_input_due && !refresh[0]);
     memcpy(&s,state,sizeof s);
-    assert(s.input_request==qs_size(5) && s.report.input_pair==qs_size(6));
+    assert(s.input_request==qs_size(6) && s.report.input_pair==qs_size(7));
     r.enabled=0;
     memcpy(state,&r,sizeof r);
     assert(!qs_stage_input(0,81000) && !refresh[0] && qs_input_choice==0);

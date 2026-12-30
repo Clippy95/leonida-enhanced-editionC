@@ -9,7 +9,8 @@ sys.path.insert(0, str(src/'port'))
 import layout
 import tabrows as tab
 
-INPUTS = (1440,1080,960,900,846,720,480)
+# Near 1.30x at 1440p, GTA truncates to 1976x1112, both multiples of 8.
+INPUTS = (1440,1112,1080,960,900,846,720,480)
 OUTPUTS = (1440,2160)
 DEFAULT_INPUT = 1080
 
